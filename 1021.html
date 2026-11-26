@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>2.1. Deney: İş, Enerji ve Güç Arasındaki İlişki</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    .mono {
+      font-family: var(--font-mono);
+    }
+    /* Etkileşimli tahta ve dokunmatik ekranlar için geniş slider tutamaçları */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      touch-action: pan-y;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 4px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+      background: #0369a1;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 4px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    /* Etkileşimli tahtada büyük dokunma alanları */
+    .board-btn {
+      min-height: 48px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 245px;
+      max-height: 460px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    @media (max-width: 640px) {
+      .canvas-container {
+        aspect-ratio: 4 / 3;
+        min-height: 230px;
+        max-height: 315px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Üst Bilgi Çubuğu (MEB Deney Föyü Başlığı + Akıllı Tahta Tam Ekran) -->
+  <header class="bg-gradient-to-r from-emerald-800 via-teal-800 to-cyan-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 py-3 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-300/50 text-emerald-100 font-extrabold text-sm sm:text-base tracking-wide shrink-0">
+            2.1. DENEY
+          </span>
+          <div>
+            <h1 class="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight leading-tight">
+              İŞ, ENERJİ VE GÜÇ ARASINDAKİ İLİŞKİ
+            </h1>
+            <p class="text-xs sm:text-sm text-teal-100/90 mt-0.5">
+              9. Sınıf Fizik • Akıllı Tahta, Tablet, Telefon ve PC Uyumlu Sanal Laboratuvar (Sayfa 97–98)
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+          <button type="button" id="btn-fullscreen" onclick="toggleFullscreen()"
+            class="board-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-1.5">
+            <span id="fullscreen-icon">⛶</span> <span id="fullscreen-text">Tam Ekran (Tahta)</span>
+          </button>
+          <button type="button" onclick="toggleInfoModal()"
+            class="board-btn px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 text-xs sm:text-sm font-bold backdrop-blur-sm border border-white/25 transition flex items-center gap-1.5">
+            <span>📋</span> Yönerge
+          </button>
+          <button type="button" onclick="resetAllData()"
+            class="board-btn px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+            <span>↺</span> Sıfırla
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sekme Navigasyonu (Click, PointerUp ve TouchEnd %100 Uyumlu) -->
+  <nav class="bg-white border-b-2 border-slate-200 sticky top-0 z-30 shadow-sm w-full">
+    <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-3 py-2" role="tablist">
+        <button type="button" id="tab-btn-1" data-tab="1" role="tab" aria-selected="true"
+          class="tab-btn board-btn px-2 sm:px-4 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm lg:text-base transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-teal-700 text-white shadow-md cursor-pointer">
+          <span class="px-2 py-0.5 rounded-md bg-white/20 text-[10px] sm:text-xs">Şekil 1</span>
+          <span class="text-center leading-tight">1. Yatay Düzlem</span>
+        </button>
+        <button type="button" id="tab-btn-2" data-tab="2" role="tab" aria-selected="false"
+          class="tab-btn board-btn px-2 sm:px-4 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm lg:text-base transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 cursor-pointer">
+          <span class="px-2 py-0.5 rounded-md bg-slate-300/80 text-[10px] sm:text-xs">Şekil 2</span>
+          <span class="text-center leading-tight">2. Sabit Makara</span>
+        </button>
+        <button type="button" id="tab-btn-3" data-tab="3" role="tab" aria-selected="false"
+          class="tab-btn board-btn px-2 sm:px-4 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm lg:text-base transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 cursor-pointer">
+          <span class="px-2 py-0.5 rounded-md bg-slate-300/80 text-[10px] sm:text-xs">Sayfa 98</span>
+          <span class="text-center leading-tight">3. Hesap & Sorular</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Bildirim Kutusu (alert() yerine) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Ana İçerik Alanı -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+
+    <!-- ===================================================================== -->
+    <!-- SEKME 1: YATAY DÜZLEMDE ÇEKME (ŞEKİL 1 & TABLO 1)                     -->
+    <!-- ===================================================================== -->
+    <section id="panel-1" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Sol/Üst: İnteraktif Deney Sahnesi (Canvas) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="text-sm sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-teal-600 shrink-0"></span>
+                Şekil 1: Yatay Düzlemde Dinamometre ile Çekme
+              </h2>
+              <p class="text-[11px] sm:text-xs text-slate-600">
+                Dinamometre halkasına <strong>parmağınızla dokunun / sol tıklayın</strong> (otomatik çeker) veya <strong>sağa sürükleyin</strong>.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900 text-emerald-400 px-3.5 py-2 rounded-xl shadow-inner">
+              <span class="text-xs text-slate-300 font-bold">SÜRE:</span>
+              <span id="timer-1" class="mono text-lg sm:text-2xl font-extrabold">0.00 s</span>
+            </div>
+          </div>
+
+          <!-- Canvas Alanı -->
+          <div class="canvas-container bg-gradient-to-b from-sky-50 to-slate-100 rounded-xl border-2 border-slate-300 overflow-hidden">
+            <canvas id="canvas-1"></canvas>
+          </div>
+
+          <!-- Anlık Fiziksel Büyüklük Kartları -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-amber-900 uppercase">Dinamometre (F)</div>
+              <div id="readout-f1" class="mono text-base sm:text-xl font-extrabold text-amber-950">1.0 N</div>
+            </div>
+            <div class="bg-sky-50 border-2 border-sky-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-sky-900 uppercase">Alınan Yol (Δx)</div>
+              <div id="readout-x1" class="mono text-base sm:text-xl font-extrabold text-sky-950">0.00 / 1.00 m</div>
+            </div>
+            <div class="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-emerald-900 uppercase">Yapılan İş (W = F·Δx)</div>
+              <div id="readout-w1" class="mono text-base sm:text-xl font-extrabold text-emerald-950">0.00 J</div>
+            </div>
+            <div class="bg-purple-50 border-2 border-purple-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-purple-900 uppercase">Güç (P = W / t)</div>
+              <div id="readout-p1" class="mono text-base sm:text-xl font-extrabold text-purple-950">0.00 W</div>
+            </div>
+          </div>
+
+          <!-- Eylem Butonları (Akıllı Tahta İçin Büyük Yüksek Kontrastlı Butonlar) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
+            <button type="button" id="btn-start-1" onclick="startSim1()"
+              class="board-btn py-3.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2">
+              <span>▶</span> Çekmeyi Başlat
+            </button>
+            <button type="button" id="btn-reset-1" onclick="resetSim1()"
+              class="board-btn py-3.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-[0.98] text-slate-900 font-extrabold text-sm sm:text-base border border-slate-300 transition flex items-center justify-center gap-2">
+              <span>↺</span> Konumu Sıfırla
+            </button>
+            <button type="button" id="btn-record-1" onclick="recordMeasurement1()"
+              class="board-btn py-3.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2">
+              <span>📥</span> Tablo 1'e Kaydet
+            </button>
+          </div>
+        </div>
+
+        <!-- Sağ/Alt: Değişken Kontrol Paneli (Geniş Aralık) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800 border-b border-slate-200 pb-2 mb-3 flex items-center justify-between">
+              <span>Deney Değişkenleri (Yatay Düzlem)</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800">g = 10 m/s²</span>
+            </h3>
+
+            <!-- 1. Kütle Seçimi -->
+            <div class="mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div class="flex justify-between items-center mb-2">
+                <label for="mass-slider-1" class="text-sm font-extrabold text-slate-800">Cisim Kütlesi (m)</label>
+                <span id="mass-val-1" class="mono text-sm sm:text-base font-extrabold text-teal-800 bg-teal-100 px-3 py-0.5 rounded-lg border border-teal-300">0.5 kg</span>
+              </div>
+              <input id="mass-slider-1" type="range" min="0.2" max="10.0" step="0.1" value="0.5" class="w-full my-1.5" oninput="updateParams1()" />
+              <div class="flex flex-wrap gap-1.5 mt-2.5">
+                <button type="button" onclick="setMass1(0.5)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-xl bg-teal-700 text-white shadow-sm">0.5 kg (Kitap)</button>
+                <button type="button" onclick="setMass1(1.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-xl bg-teal-700 text-white shadow-sm">1.0 kg (Kitap)</button>
+                <button type="button" onclick="setMass1(2.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100">2.0 kg</button>
+                <button type="button" onclick="setMass1(5.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100">5.0 kg</button>
+                <button type="button" onclick="setMass1(10.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100">10.0 kg</button>
+              </div>
+            </div>
+
+            <!-- 2. Çekme Hızı (3 Farklı Ölçüm İçin) -->
+            <div class="mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div class="flex justify-between items-center mb-2">
+                <label for="speed-slider-1" class="text-sm font-extrabold text-slate-800">Çekme Hızı (v)</label>
+                <span id="speed-val-1" class="mono text-sm sm:text-base font-extrabold text-sky-800 bg-sky-100 px-3 py-0.5 rounded-lg border border-sky-300">0.50 m/s (Orta)</span>
+              </div>
+              <input id="speed-slider-1" type="range" min="0.20" max="2.50" step="0.05" value="0.50" class="w-full my-1.5" oninput="updateParams1()" />
+              <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                <button type="button" onclick="setSpeed1(0.25)" class="board-btn py-2 px-2 text-xs font-extrabold rounded-xl bg-white border-2 border-slate-300 hover:bg-sky-50 text-slate-800">🐢 1. Ölçüm<br/>(Yavaş)</button>
+                <button type="button" onclick="setSpeed1(0.50)" class="board-btn py-2 px-2 text-xs font-extrabold rounded-xl bg-white border-2 border-slate-300 hover:bg-sky-50 text-slate-800">🚶 2. Ölçüm<br/>(Orta)</button>
+                <button type="button" onclick="setSpeed1(1.00)" class="board-btn py-2 px-2 text-xs font-extrabold rounded-xl bg-white border-2 border-slate-300 hover:bg-sky-50 text-slate-800">⚡ 3. Ölçüm<br/>(Hızlı)</button>
+              </div>
+            </div>
+
+            <!-- 3. Çekme Mesafesi (Δx) ve Yüzey Sürtünmesi (μ) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label for="dist-slider-1" class="text-xs sm:text-sm font-extrabold text-slate-800">Yol (Δx)</label>
+                  <span id="dist-val-1" class="mono text-xs sm:text-sm font-extrabold text-slate-900 bg-white px-2.5 py-0.5 rounded border border-slate-300">1.00 m</span>
+                </div>
+                <input id="dist-slider-1" type="range" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full my-1.5" oninput="updateParams1()" />
+                <div class="flex justify-between text-[11px] font-semibold text-slate-600 mt-1">
+                  <span>0.5 m</span>
+                  <span>1.0 m (Kitap)</span>
+                  <span>3.0 m</span>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label for="fric-slider-1" class="text-xs sm:text-sm font-extrabold text-slate-800">Sürtünme (μ)</label>
+                  <span id="fric-val-1" class="mono text-xs sm:text-sm font-extrabold text-slate-900 bg-white px-2.5 py-0.5 rounded border border-slate-300">0.20</span>
+                </div>
+                <input id="fric-slider-1" type="range" min="0.00" max="0.80" step="0.05" value="0.20" class="w-full my-1.5" oninput="updateParams1()" />
+                <div class="flex justify-between text-[11px] font-semibold text-slate-600 mt-1">
+                  <span>0.00</span>
+                  <span>0.20 (Masa)</span>
+                  <span>0.80</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-teal-50 border-2 border-teal-200 rounded-xl p-3 text-xs sm:text-sm text-teal-950 leading-relaxed">
+            <strong>Deney İpucu (Adım 3–5):</strong> Kütleyi sabit tutup farklı hızlarda 3 kez çektiğinizde dinamometrenin gösterdiği kuvvetin ve yapılan işin (<span class="mono font-bold">W = F·Δx</span>) değişmediğini, ancak süre (<span class="mono font-bold">t</span>) kısaldıkça gücün (<span class="mono font-bold">P = W/t</span>) arttığını gözlemleyin.
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLO 1 (Kitaptaki Tablo 1 + Genişletilmiş Kayıt) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800">Tablo 1: Yatay Düzlem Ölçüm Verileri</h3>
+            <p class="text-xs text-slate-600">0.5 kg ve 1 kg için yapılan ölçümler otomatik ilgili sütuna yerleşir; diğer kütleler aşağıdaki "Ek Ölçümler" listesine kaydedilir.</p>
+          </div>
+          <button type="button" onclick="clearTable1()" class="board-btn self-start sm:self-auto px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs sm:text-sm font-extrabold border-2 border-rose-200 transition">
+            Tablo 1'i Temizle
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border-2 border-emerald-700/40">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-emerald-800 text-white">
+                <th rowspan="2" class="p-2.5 border border-emerald-700 font-extrabold">Ölçümler</th>
+                <th colspan="3" class="p-2 border border-emerald-700 font-extrabold bg-emerald-700">0,5 kg</th>
+                <th colspan="3" class="p-2 border border-emerald-700 font-extrabold bg-teal-800">1 kg</th>
+              </tr>
+              <tr class="bg-emerald-50 text-emerald-950 font-extrabold text-xs">
+                <th class="p-2 border border-emerald-200">Dinamometre (N)</th>
+                <th class="p-2 border border-emerald-200">Süre (s)</th>
+                <th class="p-2 border border-emerald-200">İş / Güç</th>
+                <th class="p-2 border border-emerald-200">Dinamometre (N)</th>
+                <th class="p-2 border border-emerald-200">Süre (s)</th>
+                <th class="p-2 border border-emerald-200">İş / Güç</th>
+              </tr>
+            </thead>
+            <tbody id="table1-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <!-- Farklı Kütleler İçin Ek Ölçüm Kayıtları -->
+        <div id="extra-table1-wrapper" class="mt-4 hidden">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Farklı Kütlelerle Yapılan Ek Ölçümler</h4>
+          <div class="overflow-x-auto rounded-xl border border-slate-300">
+            <table class="w-full text-xs sm:text-sm text-center">
+              <thead class="bg-slate-100 text-slate-800 font-extrabold">
+                <tr>
+                  <th class="p-2">Kütle (m)</th>
+                  <th class="p-2">Yol (Δx)</th>
+                  <th class="p-2">Dinamometre (F)</th>
+                  <th class="p-2">Süre (t)</th>
+                  <th class="p-2">Yapılan İş (W)</th>
+                  <th class="p-2">Güç (P)</th>
+                </tr>
+              </thead>
+              <tbody id="extra-table1-body" class="divide-y divide-slate-200 mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SEKME 2: SABİT MAKARA İLE YÜKSELTME (ŞEKİL 2 & TABLO 2)                -->
+    <!-- ===================================================================== -->
+    <section id="panel-2" class="space-y-5 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Sol/Üst: Sabit Makara Canvas Sahnesi -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="text-sm sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
+                Şekil 2: Sabit Makara ile Kütleyi Yükseltme
+              </h2>
+              <p class="text-[11px] sm:text-xs text-slate-600">
+                Sağdaki dinamometre halkasına <strong>parmağınızla dokunun / sol tıklayın</strong> (otomatik yükseltir) veya <strong>aşağı sürükleyin</strong>.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl shadow-inner">
+              <span class="text-xs text-slate-300 font-bold">SÜRE:</span>
+              <span id="timer-2" class="mono text-lg sm:text-2xl font-extrabold">0.00 s</span>
+            </div>
+          </div>
+
+          <!-- Canvas Alanı -->
+          <div class="canvas-container bg-gradient-to-b from-amber-50/70 to-slate-100 rounded-xl border-2 border-slate-300 overflow-hidden">
+            <canvas id="canvas-2"></canvas>
+          </div>
+
+          <!-- Anlık Fiziksel Büyüklük Kartları -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-amber-900 uppercase">Dinamometre (F = m·g)</div>
+              <div id="readout-f2" class="mono text-base sm:text-xl font-extrabold text-amber-950">5.0 N</div>
+            </div>
+            <div class="bg-sky-50 border-2 border-sky-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-sky-900 uppercase">Yükseklik (h)</div>
+              <div id="readout-h2" class="mono text-base sm:text-xl font-extrabold text-sky-950">0 / 100 cm</div>
+            </div>
+            <div class="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-emerald-900 uppercase">İş & Pot. Enerji (m·g·h)</div>
+              <div id="readout-w2" class="mono text-base sm:text-xl font-extrabold text-emerald-950">0.00 J</div>
+            </div>
+            <div class="bg-purple-50 border-2 border-purple-300 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] font-bold text-purple-900 uppercase">Güç (P = W / t)</div>
+              <div id="readout-p2" class="mono text-base sm:text-xl font-extrabold text-purple-950">0.00 W</div>
+            </div>
+          </div>
+
+          <!-- Eylem Butonları -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
+            <button type="button" id="btn-start-2" onclick="startSim2()"
+              class="board-btn py-3.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2">
+              <span>▼</span> Dinamometreyi Çek
+            </button>
+            <button type="button" id="btn-reset-2" onclick="resetSim2()"
+              class="board-btn py-3.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-[0.98] text-slate-900 font-extrabold text-sm sm:text-base border border-slate-300 transition flex items-center justify-center gap-2">
+              <span>↺</span> Zemine İndir
+            </button>
+            <button type="button" id="btn-record-2" onclick="recordMeasurement2()"
+              class="board-btn py-3.5 px-4 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2">
+              <span>📥</span> Tablo 2'ye Kaydet
+            </button>
+          </div>
+        </div>
+
+        <!-- Sağ/Alt: Sabit Makara Değişkenleri -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800 border-b border-slate-200 pb-2 mb-3 flex items-center justify-between">
+              <span>Deney Değişkenleri (Sabit Makara)</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">g = 10 m/s²</span>
+            </h3>
+
+            <!-- 1. Kütle Seçimi -->
+            <div class="mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div class="flex justify-between items-center mb-2">
+                <label for="mass-slider-2" class="text-sm font-extrabold text-slate-800">Asılan Kütle (m)</label>
+                <span id="mass-val-2" class="mono text-sm sm:text-base font-extrabold text-amber-900 bg-amber-100 px-3 py-0.5 rounded-lg border border-amber-300">0.5 kg</span>
+              </div>
+              <input id="mass-slider-2" type="range" min="0.2" max="10.0" step="0.1" value="0.5" class="w-full my-1.5" oninput="updateParams2()" />
+              <div class="flex flex-wrap gap-1.5 mt-2.5">
+                <button type="button" onclick="setMass2(0.5)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-xl bg-amber-600 text-white shadow-sm">0.5 kg (Kitap)</button>
+                <button type="button" onclick="setMass2(1.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-xl bg-amber-600 text-white shadow-sm">1.0 kg (Kitap)</button>
+                <button type="button" onclick="setMass2(2.5)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100">2.5 kg</button>
+                <button type="button" onclick="setMass2(5.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100">5.0 kg</button>
+                <button type="button" onclick="setMass2(10.0)" class="board-btn px-3 py-1.5 text-xs sm:text-sm font-bold rounded-xl bg-white border-2 border-slate-300 hover:bg-slate-100">10.0 kg</button>
+              </div>
+            </div>
+
+            <!-- 2. Yükseltme Hızı (Adım 10: Farklı hızlarla tekrar) -->
+            <div class="mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div class="flex justify-between items-center mb-2">
+                <label for="speed-slider-2" class="text-sm font-extrabold text-slate-800">Yükseltme Hızı (v)</label>
+                <span id="speed-val-2" class="mono text-sm sm:text-base font-extrabold text-sky-800 bg-sky-100 px-3 py-0.5 rounded-lg border border-sky-300">0.40 m/s (Orta)</span>
+              </div>
+              <input id="speed-slider-2" type="range" min="0.20" max="2.50" step="0.05" value="0.40" class="w-full my-1.5" oninput="updateParams2()" />
+              <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                <button type="button" onclick="setSpeed2(0.25)" class="board-btn py-2 px-2 text-xs font-extrabold rounded-xl bg-white border-2 border-slate-300 hover:bg-sky-50 text-slate-800">🐢 1. Ölçüm<br/>(Yavaş)</button>
+                <button type="button" onclick="setSpeed2(0.50)" class="board-btn py-2 px-2 text-xs font-extrabold rounded-xl bg-white border-2 border-slate-300 hover:bg-sky-50 text-slate-800">🚶 2. Ölçüm<br/>(Orta)</button>
+                <button type="button" onclick="setSpeed2(1.00)" class="board-btn py-2 px-2 text-xs font-extrabold rounded-xl bg-white border-2 border-slate-300 hover:bg-sky-50 text-slate-800">⚡ 3. Ölçüm<br/>(Hızlı)</button>
+              </div>
+            </div>
+
+            <!-- 3. Adım 8: Masanın Yerden Yüksekliği (cm / m) -->
+            <div class="bg-emerald-50/80 p-3.5 rounded-xl border-2 border-emerald-200">
+              <div class="flex justify-between items-center mb-1.5">
+                <label for="height-slider-2" class="text-xs sm:text-sm font-extrabold text-emerald-950">
+                  8. Basamak: Masa Yüksekliği (h)
+                </label>
+                <span id="height-val-2" class="mono text-xs sm:text-sm font-extrabold text-emerald-950 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-400">
+                  100 cm (1.00 m)
+                </span>
+              </div>
+              <input id="height-slider-2" type="range" min="50" max="200" step="5" value="100" class="w-full my-1.5" oninput="updateParams2()" />
+              <div class="flex justify-between text-[11px] font-bold text-emerald-900 mt-1">
+                <span>50 cm (0.5 m)</span>
+                <span>100 cm (1.0 m)</span>
+                <span>200 cm (2.0 m)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-amber-950 leading-relaxed">
+            <strong>Sabit Makara İlkesi (Adım 7–11):</strong> Sabit makara kuvvetten kazanç sağlamaz (<span class="mono font-bold">F = G = m·g</span>), yalnızca kuvvetin yönünü değiştirir. Cismin kazandığı yer çekimi potansiyel enerjisi <span class="mono font-bold">ΔEp = m·g·h</span> değerine eşittir.
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLO 2 (Sayfa 98 Tablo 2) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-5">
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-800">Tablo 2: Sabit Makara Ölçüm Verileri</h3>
+              <p class="text-xs text-slate-600">Adım 9, 10 ve 11 kapsamında 0,5 kg ve 1 kg kütleler için 3 farklı hızda yapılan ölçümler.</p>
+            </div>
+            <button type="button" onclick="clearTable2()" class="board-btn self-start sm:self-auto px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs sm:text-sm font-extrabold border-2 border-rose-200 transition">
+              Tablo 2'yi Temizle
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border-2 border-emerald-700/40">
+            <table class="w-full text-sm text-center border-collapse">
+              <thead>
+                <tr class="bg-emerald-800 text-white">
+                  <th rowspan="2" class="p-2.5 border border-emerald-700 font-extrabold">Ölçümler</th>
+                  <th colspan="3" class="p-2 border border-emerald-700 font-extrabold bg-emerald-700">0,5 kg</th>
+                  <th colspan="3" class="p-2 border border-emerald-700 font-extrabold bg-teal-800">1 kg</th>
+                </tr>
+                <tr class="bg-emerald-50 text-emerald-950 font-extrabold text-xs">
+                  <th class="p-2 border border-emerald-200">Dinamometre (N)</th>
+                  <th class="p-2 border border-emerald-200">Süre (s)</th>
+                  <th class="p-2 border border-emerald-200">İş / Güç</th>
+                  <th class="p-2 border border-emerald-200">Dinamometre (N)</th>
+                  <th class="p-2 border border-emerald-200">Süre (s)</th>
+                  <th class="p-2 border border-emerald-200">İş / Güç</th>
+                </tr>
+              </thead>
+              <tbody id="table2-body" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Farklı Kütleler İçin Ek Ölçüm Kayıtları -->
+        <div id="extra-table2-wrapper" class="hidden">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Farklı Kütlelerle Yapılan Ek Sabit Makara Ölçümleri</h4>
+          <div class="overflow-x-auto rounded-xl border border-slate-300">
+            <table class="w-full text-xs sm:text-sm text-center">
+              <thead class="bg-slate-100 text-slate-800 font-extrabold">
+                <tr>
+                  <th class="p-2">Kütle (m)</th>
+                  <th class="p-2">Yükseklik (h)</th>
+                  <th class="p-2">Dinamometre (F)</th>
+                  <th class="p-2">Süre (t)</th>
+                  <th class="p-2">Yapılan İş (W)</th>
+                  <th class="p-2">Güç (P)</th>
+                </tr>
+              </thead>
+              <tbody id="extra-table2-body" class="divide-y divide-slate-200 mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SEKME 3: SAYFA 98 HESAPLAMALAR VE DEĞERLENDİRME SORULARI               -->
+    <!-- ===================================================================== -->
+    <section id="panel-3" class="space-y-6 hidden">
+      
+      <!-- 12. Basamak Tablosu -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-xs font-extrabold mb-1">12. Basamak</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-800">
+              1 kg'lık kütle için yapılan işi ve cismin kazandığı enerjiyi <span class="mono text-teal-700">m · g · h</span> matematiksel modeli ile hesaplayınız. (g = 10 m/s² alınız.)
+            </h2>
+          </div>
+          <button type="button" onclick="autoFillStep12()" class="board-btn self-start sm:self-auto px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+            Tablo 2 Verilerinden Hesapla
+          </button>
+        </div>
+
+        <p class="text-xs sm:text-sm text-slate-600 mb-3">
+          Seçili masa yüksekliği: <strong id="step12-height-label" class="mono text-slate-900">1.00 m (100 cm)</strong>. Değerleri kendiniz girebilir veya yukarıdaki butona basarak otomatik hesaplatabilirsiniz.
+        </p>
+
+        <div class="overflow-x-auto rounded-xl border-2 border-emerald-700/40">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-emerald-800 text-white">
+                <th class="p-3 border border-emerald-700 text-left">Büyüklük (1 kg kütle için)</th>
+                <th class="p-3 border border-emerald-700">1. Tekrar</th>
+                <th class="p-3 border border-emerald-700">2. Tekrar</th>
+                <th class="p-3 border border-emerald-700">3. Tekrar</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="p-3 font-extrabold text-slate-800 text-left bg-slate-50">Yapılan İş: W = F · h (J)</td>
+                <td class="p-2"><input id="s12-w-1" type="number" step="0.1" placeholder="Örn: 10" class="mono w-24 sm:w-28 text-center p-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 outline-none font-bold" /></td>
+                <td class="p-2"><input id="s12-w-2" type="number" step="0.1" placeholder="Örn: 10" class="mono w-24 sm:w-28 text-center p-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 outline-none font-bold" /></td>
+                <td class="p-2"><input id="s12-w-3" type="number" step="0.1" placeholder="Örn: 10" class="mono w-24 sm:w-28 text-center p-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 outline-none font-bold" /></td>
+              </tr>
+              <tr>
+                <td class="p-3 font-extrabold text-slate-800 text-left bg-slate-50">Cismin Kazandığı Enerji: Ep = m · g · h (J)</td>
+                <td class="p-2"><input id="s12-e-1" type="number" step="0.1" placeholder="Örn: 10" class="mono w-24 sm:w-28 text-center p-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 outline-none font-bold" /></td>
+                <td class="p-2"><input id="s12-e-2" type="number" step="0.1" placeholder="Örn: 10" class="mono w-24 sm:w-28 text-center p-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 outline-none font-bold" /></td>
+                <td class="p-2"><input id="s12-e-3" type="number" step="0.1" placeholder="Örn: 10" class="mono w-24 sm:w-28 text-center p-2.5 rounded-xl border-2 border-slate-300 focus:border-teal-600 outline-none font-bold" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 13, 14, 15. Basamak Açık Uçlu Değerlendirme Soruları -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- 13. Basamak -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-900 text-xs font-extrabold mb-1.5">13. Basamak</span>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-800 mb-2">
+              Yapılan iş ile işin yapılma süresini ilişkilendirerek bir önermede bulunun.
+            </h3>
+            <textarea rows="3" placeholder="Öğrenci / sınıf cevabını buraya yazabilirsiniz..."
+              class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 focus:border-sky-600 outline-none resize-none"></textarea>
+          </div>
+          <div class="mt-3">
+            <button type="button" onclick="toggleAnswer('ans-13')" class="board-btn w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-extrabold border border-slate-300 transition">
+              Örnek Çıkarımı Göster / Gizle
+            </button>
+            <div id="ans-13" class="hidden mt-2 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-sky-950 leading-relaxed">
+              <strong>Önerme:</strong> Bir cisme uygulanan kuvvet ve yer değiştirme sabit kaldığı sürece, işin daha kısa veya daha uzun sürede yapılması <strong>yapılan işi değiştirmez</strong>. Yapılan iş, işin yapılma süresine bağlı değildir.
+            </div>
+          </div>
+        </div>
+
+        <!-- 14. Basamak -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-purple-100 text-purple-900 text-xs font-extrabold mb-1.5">14. Basamak</span>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-800 mb-2">
+              İş ve güç kavramları arasındaki ilişkiden yararlanarak güç kavramının matematiksel modelini yazınız.
+            </h3>
+            <textarea rows="3" placeholder="Matematiksel modeli yazınız..."
+              class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 focus:border-purple-600 outline-none resize-none"></textarea>
+          </div>
+          <div class="mt-3">
+            <button type="button" onclick="toggleAnswer('ans-14')" class="board-btn w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-extrabold border border-slate-300 transition">
+              Matematiksel Modeli Göster / Gizle
+            </button>
+            <div id="ans-14" class="hidden mt-2 p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs sm:text-sm text-purple-950 leading-relaxed">
+              <strong>Model:</strong> Birim zamanda yapılan işe güç denir.<br/>
+              <span class="mono font-extrabold text-sm block my-1 text-center bg-white py-1.5 rounded border border-purple-300">P = W / Δt</span>
+              (P: Güç [Watt], W: İş [Joule], Δt: Süre [saniye])
+            </div>
+          </div>
+        </div>
+
+        <!-- 15. Basamak -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-xs font-extrabold mb-1.5">15. Basamak</span>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-800 mb-2">
+              Cisimlerin kazandığı enerji ile cisimler üzerinde yapılan işler arasındaki ilişkiyi değerlendiriniz.
+            </h3>
+            <textarea rows="3" placeholder="Değerlendirmenizi yazınız..."
+              class="w-full p-3 text-sm rounded-xl border-2 border-slate-300 focus:border-emerald-600 outline-none resize-none"></textarea>
+          </div>
+          <div class="mt-3">
+            <button type="button" onclick="toggleAnswer('ans-15')" class="board-btn w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-extrabold border border-slate-300 transition">
+              Değerlendirmeyi Göster / Gizle
+            </button>
+            <div id="ans-15" class="hidden mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+              <strong>İş–Enerji Teoremi:</strong> Sürtünmelerin ihmal edildiği sistemde, bir cisim üzerinde yapılan net iş, cismin enerjisindeki değişime eşittir (<span class="mono font-bold">W = ΔE = m·g·h</span>).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SORULAR 1 (Kelime Havuzlu Boşluk Doldurma Etkinliği) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-extrabold mb-1">Sorular • 1</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800">
+              Deney sonuçlarından yararlanarak aşağıdaki genellemelerde boş bırakılan yerleri verilen uygun kelimeler ile doldurunuz.
+            </h3>
+          </div>
+          <button type="button" onclick="checkFillBlanks()" class="board-btn self-start sm:self-auto px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+            ✓ Cevapları Kontrol Et
+          </button>
+        </div>
+
+        <!-- Kelime Havuzu (Akıllı Tahtada Dokunarak Seçilebilir) -->
+        <div class="flex flex-wrap items-center gap-2 mb-4 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <span class="text-xs font-extrabold text-slate-600 mr-1">Kelime Havuzu (Tıklayarak seçin veya kutudan işaretleyin):</span>
+          <button type="button" onclick="pickWord('kuvvet')" class="board-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-600/60 text-emerald-950 font-extrabold text-sm shadow-xs">kuvvet</button>
+          <button type="button" onclick="pickWord('ters')" class="board-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-600/60 text-emerald-950 font-extrabold text-sm shadow-xs">ters</button>
+          <button type="button" onclick="pickWord('doğru')" class="board-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-600/60 text-emerald-950 font-extrabold text-sm shadow-xs">doğru</button>
+          <button type="button" onclick="pickWord('enerji')" class="board-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-600/60 text-emerald-950 font-extrabold text-sm shadow-xs">enerji</button>
+          <button type="button" onclick="pickWord('iş')" class="board-btn px-3.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-600/60 text-emerald-950 font-extrabold text-sm shadow-xs">iş</button>
+        </div>
+
+        <!-- Maddeler -->
+        <div class="space-y-4 text-sm sm:text-base text-slate-800">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2 leading-loose">
+            <strong class="text-emerald-800">a)</strong>
+            <span>Yapılan iş,</span>
+            <select id="blank-a" onfocus="activeBlank='blank-a'" class="board-btn px-3 py-1.5 rounded-xl border-2 border-slate-400 bg-white font-extrabold text-teal-900 focus:border-teal-600 outline-none">
+              <option value="">-- seçiniz --</option>
+              <option value="kuvvet">kuvvet</option>
+              <option value="ters">ters</option>
+              <option value="doğru">doğru</option>
+              <option value="enerji">enerji</option>
+              <option value="iş">iş</option>
+            </select>
+            <span>ve yer değiştirme değişmedikçe aynı kalır.</span>
+            <span id="feedback-a" class="text-xs sm:text-sm font-extrabold ml-2"></span>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2 leading-loose">
+            <strong class="text-emerald-800">b)</strong>
+            <span>Güç; yapılan iş ile</span>
+            <select id="blank-b1" onfocus="activeBlank='blank-b1'" class="board-btn px-3 py-1.5 rounded-xl border-2 border-slate-400 bg-white font-extrabold text-teal-900 focus:border-teal-600 outline-none">
+              <option value="">-- seçiniz --</option>
+              <option value="kuvvet">kuvvet</option>
+              <option value="ters">ters</option>
+              <option value="doğru">doğru</option>
+              <option value="enerji">enerji</option>
+              <option value="iş">iş</option>
+            </select>
+            <span>, işin yapılma süresi ile</span>
+            <select id="blank-b2" onfocus="activeBlank='blank-b2'" class="board-btn px-3 py-1.5 rounded-xl border-2 border-slate-400 bg-white font-extrabold text-teal-900 focus:border-teal-600 outline-none">
+              <option value="">-- seçiniz --</option>
+              <option value="kuvvet">kuvvet</option>
+              <option value="ters">ters</option>
+              <option value="doğru">doğru</option>
+              <option value="enerji">enerji</option>
+              <option value="iş">iş</option>
+            </select>
+            <span>orantılıdır.</span>
+            <span id="feedback-b" class="text-xs sm:text-sm font-extrabold ml-2"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Alt Bilgi (Footer) -->
+  <footer class="bg-white border-t border-slate-200 mt-auto py-3 px-4 text-center text-xs sm:text-sm text-slate-600">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3">
+      <span class="font-bold text-slate-800">Simülasyon: Ali Rıza ŞAHİN</span>
+      <span class="hidden sm:inline text-slate-300">•</span>
+      <button type="button" onclick="copyEmail('arizasahin@gmail.com')" title="E-posta adresini kopyalamak için tıklayın"
+        class="mono text-teal-700 hover:text-teal-900 underline decoration-teal-400 underline-offset-2 font-bold transition">
+        arizasahin@gmail.com
+      </button>
+    </div>
+  </footer>
+
+  <!-- Deney Bilgisi Modalı -->
+  <div id="info-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-emerald-900">2.1. Deney: İş, Enerji ve Güç Arasındaki İlişki</h3>
+        <button type="button" onclick="toggleInfoModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-800">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <p><strong class="text-slate-900">Amaç:</strong> İş, enerji ve güç kavramları arasındaki ilişkiyi gözlemleyebilme ve bu ilişkiye yönelik bir önermede bulunarak önermeyi matematiksel olarak modelleyebilme.</p>
+        <p><strong class="text-slate-900">Araç Gereç:</strong> Sabit makara, 2 m uzunluğunda ip, 0,5 kg ve 1 kg'lık kütleler (simülasyonda 0,2 kg – 10 kg arası), dinamometre, kronometre, cetvel, destek çubuğu.</p>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs sm:text-sm text-emerald-950">
+          <strong>Etkileşimli Tahta & Mobil Kullanım İpuçları:</strong>
+          <ul class="list-disc pl-4 mt-1 space-y-1">
+            <li><strong>1. Sekme (Şekil 1):</strong> Yatay düzlemdeki cismi farklı kütle ve hızlarda çekerek Tablo 1'i doldurun.</li>
+            <li><strong>2. Sekme (Şekil 2):</strong> Sabit makara düzeneğinde cismi zeminden masa yüksekliğine kadar farklı hızlarda yükselterek Tablo 2'yi doldurun.</li>
+            <li><strong>Doğrudan Dokunma / Tahta Kalemi / Fare:</strong> Dinamometre halkasına dokunduğunuzda (veya sol tıkladığınızda) otomatik çekme başlar; parmağınızı/kalemi sürükleyerek de manuel çekebilirsiniz.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-5 text-right">
+        <button type="button" onclick="toggleInfoModal()" class="board-btn px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm">
+          Deneye Dön
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DURUM YÖNETİMİ (STATE)
+    // =========================================================================
+    const G = 10; // m/s^2 (g = 10 m/s²)
+    let activeBlank = 'blank-a';
+
+    const state = {
+      activeTab: 1,
+      sim1: {
+        mass: 0.5,       // kg
+        speed: 0.50,     // m/s
+        targetDist: 1.0, // m
+        friction: 0.20,  // mu
+        currentDist: 0,  // m
+        elapsed: 0,      // s
+        running: false,
+        finished: false,
+        dragging: false,
+        hoverHandle: false,
+        dragStartX: 0,
+        dragMoved: false,
+        lastTimestamp: null
+      },
+      sim2: {
+        mass: 0.5,         // kg
+        speed: 0.40,       // m/s
+        targetHeight: 1.0, // m (100 cm)
+        currentHeight: 0,  // m
+        elapsed: 0,        // s
+        running: false,
+        finished: false,
+        dragging: false,
+        hoverHandle: false,
+        dragStartY: 0,
+        dragMoved: false,
+        lastTimestamp: null
+      },
+      table1: {
+        m05: [null, null, null],
+        m10: [null, null, null],
+        extra: []
+      },
+      table2: {
+        m05: [null, null, null],
+        m10: [null, null, null],
+        extra: []
+      }
+    };
+
+    // =========================================================================
+    // ETKİLEŞİMLİ TAHTA İÇİN UZUN BASMA SAĞ TIK ENGELLEME & TAM EKRAN
+    // =========================================================================
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target.tagName === 'CANVAS' || e.target.closest('.canvas-container')) {
+        e.preventDefault();
+      }
+    });
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    function updateFullscreenButton() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const iconEl = document.getElementById('fullscreen-icon');
+      const textEl = document.getElementById('fullscreen-text');
+      if (iconEl && textEl) {
+        iconEl.textContent = isFs ? '✕' : '⛶';
+        textEl.textContent = isFs ? 'Tam Ekrandan Çık' : 'Tam Ekran (Tahta)';
+      }
+      setTimeout(() => {
+        if (state.activeTab === 1) resizeCanvas1();
+        if (state.activeTab === 2) resizeCanvas2();
+      }, 120);
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+
+    // =========================================================================
+    // SEKME GEÇİŞİ (CLICK + POINTERUP + TOUCHEND %100 GÜVENİLİR)
+    // =========================================================================
+    function switchTab(tabNum) {
+      const targetTab = Number(tabNum);
+      if (![1, 2, 3].includes(targetTab)) return;
+
+      // Aktif sürüklemeleri güvenli şekilde sonlandır
+      state.sim1.dragging = false;
+      state.sim2.dragging = false;
+      state.activeTab = targetTab;
+
+      // Panelleri göster/gizle
+      [1, 2, 3].forEach((n) => {
+        const panel = document.getElementById(`panel-${n}`);
+        const btn = document.getElementById(`tab-btn-${n}`);
+        if (!panel || !btn) return;
+
+        if (n === targetTab) {
+          panel.classList.remove('hidden');
+          btn.setAttribute('aria-selected', 'true');
+          btn.className = 'tab-btn board-btn px-2 sm:px-4 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm lg:text-base transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-teal-700 text-white shadow-md cursor-pointer';
+          const badge = btn.querySelector('span:first-child');
+          if (badge) badge.className = 'px-2 py-0.5 rounded-md bg-white/20 text-[10px] sm:text-xs';
+        } else {
+          panel.classList.add('hidden');
+          btn.setAttribute('aria-selected', 'false');
+          btn.className = 'tab-btn board-btn px-2 sm:px-4 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm lg:text-base transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 cursor-pointer';
+          const badge = btn.querySelector('span:first-child');
+          if (badge) badge.className = 'px-2 py-0.5 rounded-md bg-slate-300/80 text-[10px] sm:text-xs';
+        }
+      });
+
+      // Yeni aktif sekmenin kanvasını ölçülendir ve çiz
+      requestAnimationFrame(() => {
+        if (targetTab === 1) resizeCanvas1();
+        if (targetTab === 2) resizeCanvas2();
+        if (targetTab === 3) {
+          const hLabel = document.getElementById('step12-height-label');
+          if (hLabel) {
+            hLabel.textContent = `${state.sim2.targetHeight.toFixed(2)} m (${Math.round(state.sim2.targetHeight * 100)} cm)`;
+          }
+        }
+      });
+    }
+
+    // Sekme butonlarına çoklu olay bağlama (etkileşimli tahta, iOS, Android ve PC uyumu)
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      const tabId = Number(btn.getAttribute('data-tab'));
+      let lastSwitchTime = 0;
+      const triggerSwitch = (e) => {
+        const now = Date.now();
+        if (now - lastSwitchTime < 180) return;
+        lastSwitchTime = now;
+        switchTab(tabId);
+      };
+      btn.addEventListener('click', triggerSwitch);
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        triggerSwitch(e);
+      }, { passive: false });
+    });
+
+    // =========================================================================
+    // MODAL, PANO KOPYALAMA VE BİLDİRİM SİSTEMİ
+    // =========================================================================
+    function toggleInfoModal() {
+      const modal = document.getElementById('info-modal');
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function copyEmail(email) {
+      const tempInput = document.createElement('input');
+      tempInput.value = email;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`E-posta kopyalandı: ${email}`, 'success');
+      } catch (err) {
+        showToast(email, 'info');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        warning: 'bg-amber-700 text-white border-amber-500',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // FİZİK HESAPLAMALARI VE KONTROL FONKSİYONLARI (SIM 1 & SIM 2)
+    // =========================================================================
+    function getForce1() {
+      // Yatay düzlemde sabit hızla çekme kuvveti: F = fs = mu * m * g (minimum 0.5 N gösterge)
+      const f = state.sim1.friction * state.sim1.mass * G;
+      return Math.max(0.2, Number(f.toFixed(2)));
+    }
+
+    function getSpeedLabel(v) {
+      if (v <= 0.32) return `${v.toFixed(2)} m/s (Yavaş)`;
+      if (v <= 0.70) return `${v.toFixed(2)} m/s (Orta)`;
+      return `${v.toFixed(2)} m/s (Hızlı)`;
+    }
+
+    function updateParams1() {
+      state.sim1.mass = parseFloat(document.getElementById('mass-slider-1').value);
+      state.sim1.speed = parseFloat(document.getElementById('speed-slider-1').value);
+      state.sim1.targetDist = parseFloat(document.getElementById('dist-slider-1').value);
+      state.sim1.friction = parseFloat(document.getElementById('fric-slider-1').value);
+
+      document.getElementById('mass-val-1').textContent = `${state.sim1.mass.toFixed(1)} kg`;
+      document.getElementById('speed-val-1').textContent = getSpeedLabel(state.sim1.speed);
+      document.getElementById('dist-val-1').textContent = `${state.sim1.targetDist.toFixed(2)} m`;
+      document.getElementById('fric-val-1').textContent = state.sim1.friction.toFixed(2);
+
+      if (state.sim1.currentDist > state.sim1.targetDist) {
+        state.sim1.currentDist = state.sim1.targetDist;
+      }
+      updateReadouts1();
+      drawCanvas1();
+    }
+
+    function setMass1(val) {
+      document.getElementById('mass-slider-1').value = val;
+      resetSim1();
+      updateParams1();
+    }
+
+    function setSpeed1(val) {
+      document.getElementById('speed-slider-1').value = val;
+      updateParams1();
+    }
+
+    function updateReadouts1() {
+      const f = getForce1();
+      const x = state.sim1.currentDist;
+      const t = state.sim1.elapsed;
+      const w = f * x;
+      const p = t > 0.01 ? w / t : 0;
+
+      document.getElementById('timer-1').textContent = `${t.toFixed(2)} s`;
+      document.getElementById('readout-f1').textContent = `${f.toFixed(1)} N`;
+      document.getElementById('readout-x1').textContent = `${x.toFixed(2)} / ${state.sim1.targetDist.toFixed(2)} m`;
+      document.getElementById('readout-w1').textContent = `${w.toFixed(2)} J`;
+      document.getElementById('readout-p1').textContent = `${p.toFixed(2)} W`;
+    }
+
+    function startSim1() {
+      if (state.sim1.finished || state.sim1.currentDist >= state.sim1.targetDist) {
+        state.sim1.currentDist = 0;
+        state.sim1.elapsed = 0;
+        state.sim1.finished = false;
+      }
+      state.sim1.running = true;
+      state.sim1.lastTimestamp = performance.now();
+    }
+
+    function resetSim1() {
+      state.sim1.running = false;
+      state.sim1.dragging = false;
+      state.sim1.finished = false;
+      state.sim1.currentDist = 0;
+      state.sim1.elapsed = 0;
+      updateReadouts1();
+      drawCanvas1();
+    }
+
+    function recordMeasurement1() {
+      if (state.sim1.currentDist < 0.05) {
+        showToast('Önce cismi dinamometre ile çekiniz!', 'warning');
+        return;
+      }
+      const f = getForce1();
+      const t = Number(state.sim1.elapsed.toFixed(2));
+      const w = Number((f * state.sim1.currentDist).toFixed(2));
+      const p = t > 0 ? Number((w / t).toFixed(2)) : 0;
+      const entry = {
+        mass: state.sim1.mass,
+        dist: state.sim1.currentDist,
+        f,
+        t,
+        w,
+        p
+      };
+
+      if (Math.abs(state.sim1.mass - 0.5) < 0.01) {
+        const idx = state.table1.m05.findIndex((item) => item === null);
+        if (idx !== -1) {
+          state.table1.m05[idx] = entry;
+          showToast(`0.5 kg için ${idx + 1}. ölçüm Tablo 1'e kaydedildi.`, 'success');
+        } else {
+          state.table1.m05.shift();
+          state.table1.m05.push(entry);
+          showToast('0.5 kg sütunu güncellendi.', 'info');
+        }
+      } else if (Math.abs(state.sim1.mass - 1.0) < 0.01) {
+        const idx = state.table1.m10.findIndex((item) => item === null);
+        if (idx !== -1) {
+          state.table1.m10[idx] = entry;
+          showToast(`1.0 kg için ${idx + 1}. ölçüm Tablo 1'e kaydedildi.`, 'success');
+        } else {
+          state.table1.m10.shift();
+          state.table1.m10.push(entry);
+          showToast('1.0 kg sütunu güncellendi.', 'info');
+        }
+      } else {
+        state.table1.extra.push(entry);
+        showToast(`${state.sim1.mass.toFixed(1)} kg ölçümü Ek Ölçümler tablosuna eklendi.`, 'success');
+      }
+      renderTable1();
+    }
+
+    function renderTable1() {
+      const tbody = document.getElementById('table1-body');
+      tbody.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const d05 = state.table1.m05[i];
+        const d10 = state.table1.m10[i];
+        const tr = document.createElement('tr');
+        tr.className = i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="p-2.5 font-extrabold text-slate-800 border border-slate-200">${i + 1}. Ölçüm</td>
+          <td class="p-2 mono font-bold text-amber-900 border border-slate-200">${d05 ? d05.f.toFixed(1) + ' N' : '—'}</td>
+          <td class="p-2 mono font-bold text-sky-900 border border-slate-200">${d05 ? d05.t.toFixed(2) + ' s' : '—'}</td>
+          <td class="p-2 mono text-xs text-emerald-900 border border-slate-200">${d05 ? `${d05.w.toFixed(2)} J / ${d05.p.toFixed(2)} W` : '—'}</td>
+          <td class="p-2 mono font-bold text-amber-900 border border-slate-200">${d10 ? d10.f.toFixed(1) + ' N' : '—'}</td>
+          <td class="p-2 mono font-bold text-sky-900 border border-slate-200">${d10 ? d10.t.toFixed(2) + ' s' : '—'}</td>
+          <td class="p-2 mono text-xs text-emerald-900 border border-slate-200">${d10 ? `${d10.w.toFixed(2)} J / ${d10.p.toFixed(2)} W` : '—'}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const extraWrap = document.getElementById('extra-table1-wrapper');
+      const extraBody = document.getElementById('extra-table1-body');
+      if (state.table1.extra.length > 0) {
+        extraWrap.classList.remove('hidden');
+        extraBody.innerHTML = state.table1.extra.map((item) => `
+          <tr>
+            <td class="p-2 font-bold">${item.mass.toFixed(1)} kg</td>
+            <td class="p-2">${item.dist.toFixed(2)} m</td>
+            <td class="p-2 text-amber-900 font-bold">${item.f.toFixed(1)} N</td>
+            <td class="p-2 text-sky-900 font-bold">${item.t.toFixed(2)} s</td>
+            <td class="p-2 text-emerald-900 font-bold">${item.w.toFixed(2)} J</td>
+            <td class="p-2 text-purple-900 font-bold">${item.p.toFixed(2)} W</td>
+          </tr>
+        `).join('');
+      } else {
+        extraWrap.classList.add('hidden');
+      }
+    }
+
+    function clearTable1() {
+      state.table1.m05 = [null, null, null];
+      state.table1.m10 = [null, null, null];
+      state.table1.extra = [];
+      renderTable1();
+      showToast('Tablo 1 temizlendi.', 'info');
+    }
+
+    // --- SABİT MAKARA (SIM 2) FONKSİYONLARI ---
+    function getForce2() {
+      return Number((state.sim2.mass * G).toFixed(2));
+    }
+
+    function updateParams2() {
+      state.sim2.mass = parseFloat(document.getElementById('mass-slider-2').value);
+      state.sim2.speed = parseFloat(document.getElementById('speed-slider-2').value);
+      const cm = parseInt(document.getElementById('height-slider-2').value, 10);
+      state.sim2.targetHeight = cm / 100;
+
+      document.getElementById('mass-val-2').textContent = `${state.sim2.mass.toFixed(1)} kg`;
+      document.getElementById('speed-val-2').textContent = getSpeedLabel(state.sim2.speed);
+      document.getElementById('height-val-2').textContent = `${cm} cm (${state.sim2.targetHeight.toFixed(2)} m)`;
+
+      const hLabel = document.getElementById('step12-height-label');
+      if (hLabel) {
+        hLabel.textContent = `${state.sim2.targetHeight.toFixed(2)} m (${cm} cm)`;
+      }
+
+      if (state.sim2.currentHeight > state.sim2.targetHeight) {
+        state.sim2.currentHeight = state.sim2.targetHeight;
+      }
+      updateReadouts2();
+      drawCanvas2();
+    }
+
+    function setMass2(val) {
+      document.getElementById('mass-slider-2').value = val;
+      resetSim2();
+      updateParams2();
+    }
+
+    function setSpeed2(val) {
+      document.getElementById('speed-slider-2').value = val;
+      updateParams2();
+    }
+
+    function updateReadouts2() {
+      const f = getForce2();
+      const h = state.sim2.currentHeight;
+      const t = state.sim2.elapsed;
+      const w = f * h;
+      const p = t > 0.01 ? w / t : 0;
+
+      document.getElementById('timer-2').textContent = `${t.toFixed(2)} s`;
+      document.getElementById('readout-f2').textContent = `${f.toFixed(1)} N`;
+      document.getElementById('readout-h2').textContent = `${Math.round(h * 100)} / ${Math.round(state.sim2.targetHeight * 100)} cm`;
+      document.getElementById('readout-w2').textContent = `${w.toFixed(2)} J`;
+      document.getElementById('readout-p2').textContent = `${p.toFixed(2)} W`;
+    }
+
+    function startSim2() {
+      if (state.sim2.finished || state.sim2.currentHeight >= state.sim2.targetHeight) {
+        state.sim2.currentHeight = 0;
+        state.sim2.elapsed = 0;
+        state.sim2.finished = false;
+      }
+      state.sim2.running = true;
+      state.sim2.lastTimestamp = performance.now();
+    }
+
+    function resetSim2() {
+      state.sim2.running = false;
+      state.sim2.dragging = false;
+      state.sim2.finished = false;
+      state.sim2.currentHeight = 0;
+      state.sim2.elapsed = 0;
+      updateReadouts2();
+      drawCanvas2();
+    }
+
+    function recordMeasurement2() {
+      if (state.sim2.currentHeight < 0.05) {
+        showToast('Önce dinamometreyi aşağı çekerek kütleyi yükseltiniz!', 'warning');
+        return;
+      }
+      const f = getForce2();
+      const t = Number(state.sim2.elapsed.toFixed(2));
+      const w = Number((f * state.sim2.currentHeight).toFixed(2));
+      const p = t > 0 ? Number((w / t).toFixed(2)) : 0;
+      const entry = {
+        mass: state.sim2.mass,
+        height: state.sim2.currentHeight,
+        f,
+        t,
+        w,
+        p
+      };
+
+      if (Math.abs(state.sim2.mass - 0.5) < 0.01) {
+        const idx = state.table2.m05.findIndex((item) => item === null);
+        if (idx !== -1) {
+          state.table2.m05[idx] = entry;
+          showToast(`0.5 kg için ${idx + 1}. ölçüm Tablo 2'ye kaydedildi.`, 'success');
+        } else {
+          state.table2.m05.shift();
+          state.table2.m05.push(entry);
+          showToast('0.5 kg sütunu güncellendi.', 'info');
+        }
+      } else if (Math.abs(state.sim2.mass - 1.0) < 0.01) {
+        const idx = state.table2.m10.findIndex((item) => item === null);
+        if (idx !== -1) {
+          state.table2.m10[idx] = entry;
+          showToast(`1.0 kg için ${idx + 1}. ölçüm Tablo 2'ye kaydedildi.`, 'success');
+        } else {
+          state.table2.m10.shift();
+          state.table2.m10.push(entry);
+          showToast('1.0 kg sütunu güncellendi.', 'info');
+        }
+      } else {
+        state.table2.extra.push(entry);
+        showToast(`${state.sim2.mass.toFixed(1)} kg ölçümü Ek Ölçümler tablosuna eklendi.`, 'success');
+      }
+      renderTable2();
+    }
+
+    function renderTable2() {
+      const tbody = document.getElementById('table2-body');
+      tbody.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const d05 = state.table2.m05[i];
+        const d10 = state.table2.m10[i];
+        const tr = document.createElement('tr');
+        tr.className = i % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="p-2.5 font-extrabold text-slate-800 border border-slate-200">${i + 1}. Ölçüm</td>
+          <td class="p-2 mono font-bold text-amber-900 border border-slate-200">${d05 ? d05.f.toFixed(1) + ' N' : '—'}</td>
+          <td class="p-2 mono font-bold text-sky-900 border border-slate-200">${d05 ? d05.t.toFixed(2) + ' s' : '—'}</td>
+          <td class="p-2 mono text-xs text-emerald-900 border border-slate-200">${d05 ? `${d05.w.toFixed(2)} J / ${d05.p.toFixed(2)} W` : '—'}</td>
+          <td class="p-2 mono font-bold text-amber-900 border border-slate-200">${d10 ? d10.f.toFixed(1) + ' N' : '—'}</td>
+          <td class="p-2 mono font-bold text-sky-900 border border-slate-200">${d10 ? d10.t.toFixed(2) + ' s' : '—'}</td>
+          <td class="p-2 mono text-xs text-emerald-900 border border-slate-200">${d10 ? `${d10.w.toFixed(2)} J / ${d10.p.toFixed(2)} W` : '—'}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const extraWrap = document.getElementById('extra-table2-wrapper');
+      const extraBody = document.getElementById('extra-table2-body');
+      if (state.table2.extra.length > 0) {
+        extraWrap.classList.remove('hidden');
+        extraBody.innerHTML = state.table2.extra.map((item) => `
+          <tr>
+            <td class="p-2 font-bold">${item.mass.toFixed(1)} kg</td>
+            <td class="p-2">${Math.round(item.height * 100)} cm</td>
+            <td class="p-2 text-amber-900 font-bold">${item.f.toFixed(1)} N</td>
+            <td class="p-2 text-sky-900 font-bold">${item.t.toFixed(2)} s</td>
+            <td class="p-2 text-emerald-900 font-bold">${item.w.toFixed(2)} J</td>
+            <td class="p-2 text-purple-900 font-bold">${item.p.toFixed(2)} W</td>
+          </tr>
+        `).join('');
+      } else {
+        extraWrap.classList.add('hidden');
+      }
+    }
+
+    function clearTable2() {
+      state.table2.m05 = [null, null, null];
+      state.table2.m10 = [null, null, null];
+      state.table2.extra = [];
+      renderTable2();
+      showToast('Tablo 2 temizlendi.', 'info');
+    }
+
+    // =========================================================================
+    // SAYFA 98: BASAMAK 12, 13–15 VE SORULAR 1 ETKİLEŞİMLERİ
+    // =========================================================================
+    function autoFillStep12() {
+      const h = state.sim2.targetHeight;
+      const defaultEnergy = Number((1.0 * G * h).toFixed(2));
+      for (let i = 1; i <= 3; i++) {
+        const rec = state.table2.m10[i - 1];
+        const wVal = rec ? rec.w : defaultEnergy;
+        const eVal = rec ? Number((1.0 * G * rec.height).toFixed(2)) : defaultEnergy;
+        document.getElementById(`s12-w-${i}`).value = wVal;
+        document.getElementById(`s12-e-${i}`).value = eVal;
+      }
+      showToast('1 kg kütle için W ve m·g·h değerleri hesaplandı.', 'success');
+    }
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function pickWord(word) {
+      const target = document.getElementById(activeBlank);
+      if (target) {
+        target.value = word;
+        if (activeBlank === 'blank-a') activeBlank = 'blank-b1';
+        else if (activeBlank === 'blank-b1') activeBlank = 'blank-b2';
+        else activeBlank = 'blank-a';
+      }
+    }
+
+    function checkFillBlanks() {
+      const a = document.getElementById('blank-a').value;
+      const b1 = document.getElementById('blank-b1').value;
+      const b2 = document.getElementById('blank-b2').value;
+      const fbA = document.getElementById('feedback-a');
+      const fbB = document.getElementById('feedback-b');
+
+      if (a === 'kuvvet') {
+        fbA.textContent = '✓ Doğru! (kuvvet)';
+        fbA.className = 'text-xs sm:text-sm font-extrabold ml-2 text-emerald-700';
+      } else {
+        fbA.textContent = '✗ Tekrar deneyin (İpucu: W = F · Δx)';
+        fbA.className = 'text-xs sm:text-sm font-extrabold ml-2 text-rose-700';
+      }
+
+      if (b1 === 'doğru' && b2 === 'ters') {
+        fbB.textContent = '✓ Doğru! (doğru, ters)';
+        fbB.className = 'text-xs sm:text-sm font-extrabold ml-2 text-emerald-700';
+      } else {
+        fbB.textContent = '✗ Tekrar deneyin (İpucu: P = W / t)';
+        fbB.className = 'text-xs sm:text-sm font-extrabold ml-2 text-rose-700';
+      }
+    }
+
+    function resetAllData() {
+      resetSim1();
+      resetSim2();
+      clearTable1();
+      clearTable2();
+      for (let i = 1; i <= 3; i++) {
+        document.getElementById(`s12-w-${i}`).value = '';
+        document.getElementById(`s12-e-${i}`).value = '';
+      }
+      document.getElementById('blank-a').value = '';
+      document.getElementById('blank-b1').value = '';
+      document.getElementById('blank-b2').value = '';
+      document.getElementById('feedback-a').textContent = '';
+      document.getElementById('feedback-b').textContent = '';
+      showToast('Tüm deney verileri sıfırlandı.', 'info');
+    }
+
+    // =========================================================================
+    // CANVAS 1: ŞEKİL 1 ÇİZİMİ VE ETKİLEŞİMLİ TAHTA / MOBİL / PC POINTER
+    // =========================================================================
+    const canvas1 = document.getElementById('canvas-1');
+    const ctx1 = canvas1.getContext('2d');
+    // Akıllı tahta parmak dokunuşu için en az 55px dokunma yarıçapı
+    let handle1Bounds = { x: 0, y: 0, r: 58, bodyX: 0, bodyY: 0, bodyW: 90, bodyH: 24 };
+
+    function getSim1Layout(W, H) {
+      const isMobile = W < 520;
+      const tableTopY = H * 0.62;
+      const tableMarginX = isMobile ? W * 0.03 : W * 0.06;
+      const tableW = W - tableMarginX * 2;
+      const scaleFactor = (isMobile ? 0.72 : 0.88) + Math.min(0.28, state.sim1.mass * 0.03);
+      const blockW = 62 * scaleFactor;
+      const blockH = 50 * scaleFactor;
+      const ropeLen = isMobile ? 22 : 36;
+      const dynamoW = isMobile ? 74 : 92;
+      const dynamoH = isMobile ? 24 : 26;
+      const ringRadius = isMobile ? 14 : 13;
+      const rightPadding = ringRadius * 2 + (isMobile ? 16 : 28);
+
+      const startX = tableMarginX + (isMobile ? 16 : 36);
+      const totalRigW = blockW + ropeLen + dynamoW + rightPadding;
+      const maxTravelPx = Math.max(70, tableMarginX + tableW - startX - totalRigW);
+
+      return {
+        isMobile,
+        tableTopY,
+        tableMarginX,
+        tableW,
+        blockW,
+        blockH,
+        ropeLen,
+        dynamoW,
+        dynamoH,
+        ringRadius,
+        startX,
+        maxTravelPx
+      };
+    }
+
+    function resizeCanvas1() {
+      const rect = canvas1.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas1.width = Math.round(rect.width * dpr);
+      canvas1.height = Math.round(rect.height * dpr);
+      ctx1.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCanvas1();
+    }
+
+    function drawDynamometerHorizontal(ctx, x, y, width, height, ringR, forceN, maxForceN, isHighlighted) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x - 5, y + height / 2, 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = isHighlighted ? '#0284c7' : '#334155';
+      ctx.lineWidth = isHighlighted ? 2.5 : 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      const ratio = Math.min(1, forceN / maxForceN);
+      const fillW = (width - 12) * ratio;
+      ctx.fillStyle = '#fee2e2';
+      ctx.fillRect(x + 6, y + 5, width - 12, height - 10);
+
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x + 6, y + 5, fillW, height - 10);
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 10; i++) {
+        const tickX = x + 6 + ((width - 12) * i) / 10;
+        ctx.beginPath();
+        ctx.moveTo(tickX, y + 5);
+        ctx.lineTo(tickX, y + 10);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#991b1b';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${forceN.toFixed(1)} N`, x + width / 2, y - 6);
+
+      const ringX = x + width + ringR + 2;
+      const ringY = y + height / 2;
+
+      if (isHighlighted || state.sim1.running) {
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.22)';
+        ctx.beginPath();
+        ctx.arc(ringX, ringY, ringR + 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isHighlighted ? '#e0f2fe' : '#ffffff';
+      ctx.strokeStyle = isHighlighted ? '#0369a1' : '#0284c7';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(ringX, ringY, ringR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Etkileşimli tahta parmak dokunuşu için en az 58px dokunma yarıçapı
+      handle1Bounds = {
+        x: ringX,
+        y: ringY,
+        r: Math.max(58, ringR + 36),
+        bodyX: x,
+        bodyY: y,
+        bodyW: width,
+        bodyH: height
+      };
+    }
+
+    function drawCanvas1() {
+      const rect = canvas1.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      if (W === 0 || H === 0) return;
+
+      ctx1.clearRect(0, 0, W, H);
+      const L = getSim1Layout(W, H);
+
+      ctx1.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx1.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 30) {
+        ctx1.beginPath(); ctx1.moveTo(gx, 0); ctx1.lineTo(gx, H); ctx1.stroke();
+      }
+
+      ctx1.fillStyle = '#9a5b25';
+      ctx1.fillRect(L.tableMarginX + 16, L.tableTopY + 16, 16, H - L.tableTopY - 16);
+      ctx1.fillRect(L.tableMarginX + L.tableW - 32, L.tableTopY + 16, 16, H - L.tableTopY - 16);
+
+      const gradTable = ctx1.createLinearGradient(0, L.tableTopY, 0, L.tableTopY + 18);
+      gradTable.addColorStop(0, '#d98a3c');
+      gradTable.addColorStop(1, '#b46924');
+      ctx1.fillStyle = gradTable;
+      ctx1.beginPath();
+      ctx1.roundRect(L.tableMarginX, L.tableTopY, L.tableW, 18, 4);
+      ctx1.fill();
+
+      const progress = Math.min(1, state.sim1.currentDist / state.sim1.targetDist);
+      const blockX = L.startX + progress * L.maxTravelPx;
+
+      const rulerY = L.tableTopY + 32;
+      ctx1.strokeStyle = '#334155';
+      ctx1.lineWidth = 1.5;
+      ctx1.beginPath();
+      ctx1.moveTo(L.startX, rulerY);
+      ctx1.lineTo(L.startX + L.maxTravelPx, rulerY);
+      ctx1.stroke();
+
+      const steps = 10;
+      ctx1.fillStyle = '#334155';
+      ctx1.font = '600 10px "JetBrains Mono", monospace';
+      ctx1.textAlign = 'center';
+      for (let i = 0; i <= steps; i++) {
+        const tx = L.startX + (L.maxTravelPx * i) / steps;
+        const hTick = i % 5 === 0 ? 10 : 5;
+        ctx1.beginPath();
+        ctx1.moveTo(tx, rulerY - hTick / 2);
+        ctx1.lineTo(tx, rulerY + hTick / 2);
+        ctx1.stroke();
+        if (i === 0 || i === 5 || i === 10) {
+          const distLabel = ((state.sim1.targetDist * i) / steps).toFixed(2) + 'm';
+          ctx1.fillText(distLabel, tx, rulerY + 14);
+        }
+      }
+
+      const blockY = L.tableTopY - L.blockH;
+      const gradBlock = ctx1.createLinearGradient(blockX, blockY, blockX, blockY + L.blockH);
+      gradBlock.addColorStop(0, '#eab676');
+      gradBlock.addColorStop(1, '#c68642');
+      ctx1.fillStyle = gradBlock;
+      ctx1.strokeStyle = '#783f04';
+      ctx1.lineWidth = 2;
+      ctx1.beginPath();
+      ctx1.roundRect(blockX, blockY, L.blockW, L.blockH, 6);
+      ctx1.fill();
+      ctx1.stroke();
+
+      ctx1.strokeStyle = 'rgba(120, 63, 4, 0.25)';
+      ctx1.lineWidth = 1.5;
+      ctx1.beginPath();
+      ctx1.moveTo(blockX + 6, blockY + L.blockH * 0.35);
+      ctx1.lineTo(blockX + L.blockW - 6, blockY + L.blockH * 0.35);
+      ctx1.moveTo(blockX + 6, blockY + L.blockH * 0.7);
+      ctx1.lineTo(blockX + L.blockW - 6, blockY + L.blockH * 0.7);
+      ctx1.stroke();
+
+      ctx1.fillStyle = '#451a03';
+      ctx1.font = `bold ${L.isMobile ? 11 : 13}px "Inter", sans-serif`;
+      ctx1.textAlign = 'center';
+      ctx1.fillText(`${state.sim1.mass.toFixed(1)} kg`, blockX + L.blockW / 2, blockY + L.blockH / 2 + 4);
+
+      const ropeY = blockY + L.blockH * 0.55;
+      const ropeStartX = blockX + L.blockW;
+      const dynamoX = ropeStartX + L.ropeLen;
+
+      ctx1.strokeStyle = '#92400e';
+      ctx1.lineWidth = 2.5;
+      ctx1.setLineDash([4, 2]);
+      ctx1.beginPath();
+      ctx1.moveTo(ropeStartX, ropeY);
+      ctx1.lineTo(dynamoX - 8, ropeY);
+      ctx1.stroke();
+      ctx1.setLineDash([]);
+
+      const isHighlighted = state.sim1.dragging || state.sim1.hoverHandle;
+      drawDynamometerHorizontal(ctx1, dynamoX, ropeY - L.dynamoH / 2, L.dynamoW, L.dynamoH, L.ringRadius, getForce1(), 80, isHighlighted);
+
+      if (!state.sim1.running && !state.sim1.finished && !state.sim1.dragging) {
+        ctx1.fillStyle = '#0369a1';
+        ctx1.font = 'bold 11px "Inter", sans-serif';
+        ctx1.textAlign = 'center';
+        const hintX = Math.min(W - 52, handle1Bounds.x);
+        ctx1.fillText('Dokun / Çek →', hintX, ropeY + L.dynamoH / 2 + 18);
+      }
+    }
+
+    function getCanvasCoords(canvas, evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function isPointOnHandle1(pos) {
+      const distRing = Math.hypot(pos.x - handle1Bounds.x, pos.y - handle1Bounds.y);
+      const inBody = pos.x >= handle1Bounds.bodyX - 24 &&
+                     pos.x <= handle1Bounds.bodyX + handle1Bounds.bodyW + 58 &&
+                     pos.y >= handle1Bounds.bodyY - 28 &&
+                     pos.y <= handle1Bounds.bodyY + handle1Bounds.bodyH + 28;
+      return distRing <= handle1Bounds.r || inBody;
+    }
+
+    canvas1.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const pos = getCanvasCoords(canvas1, e);
+      if (isPointOnHandle1(pos)) {
+        if (state.sim1.finished || state.sim1.currentDist >= state.sim1.targetDist) {
+          state.sim1.currentDist = 0;
+          state.sim1.elapsed = 0;
+          state.sim1.finished = false;
+        }
+        state.sim1.running = false;
+        state.sim1.dragging = true;
+        state.sim1.dragStartX = pos.x;
+        state.sim1.dragMoved = false;
+        state.sim1.lastTimestamp = performance.now();
+        canvas1.style.cursor = 'grabbing';
+        try { canvas1.setPointerCapture(e.pointerId); } catch (_) {}
+        drawCanvas1();
+      }
+    });
+
+    canvas1.addEventListener('pointermove', (e) => {
+      const pos = getCanvasCoords(canvas1, e);
+      if (!state.sim1.dragging) {
+        const hover = isPointOnHandle1(pos);
+        if (hover !== state.sim1.hoverHandle) {
+          state.sim1.hoverHandle = hover;
+          canvas1.style.cursor = hover ? 'grab' : 'default';
+          drawCanvas1();
+        }
+        return;
+      }
+
+      if (Math.abs(pos.x - state.sim1.dragStartX) > 6) {
+        state.sim1.dragMoved = true;
+      }
+
+      const rect = canvas1.getBoundingClientRect();
+      const L = getSim1Layout(rect.width, rect.height);
+      const offsetToRing = L.blockW + L.ropeLen + L.dynamoW + L.ringRadius + 2;
+
+      const rawProgress = (pos.x - offsetToRing - L.startX) / L.maxTravelPx;
+      const clampedProgress = Math.max(0, Math.min(1, rawProgress));
+      const newDist = clampedProgress * state.sim1.targetDist;
+
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - (state.sim1.lastTimestamp || now)) / 1000);
+      state.sim1.lastTimestamp = now;
+
+      if (newDist > state.sim1.currentDist) {
+        state.sim1.currentDist = newDist;
+        state.sim1.elapsed += dt;
+      }
+
+      if (state.sim1.currentDist >= state.sim1.targetDist) {
+        state.sim1.currentDist = state.sim1.targetDist;
+        state.sim1.dragging = false;
+        state.sim1.finished = true;
+        canvas1.style.cursor = 'grab';
+      }
+      updateReadouts1();
+      drawCanvas1();
+    });
+
+    canvas1.addEventListener('pointerup', (e) => {
+      if (!state.sim1.dragging) return;
+      const wasClickOnly = !state.sim1.dragMoved;
+      state.sim1.dragging = false;
+      canvas1.style.cursor = state.sim1.hoverHandle ? 'grab' : 'default';
+      try { canvas1.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      if (wasClickOnly && !state.sim1.finished) {
+        startSim1();
+      } else {
+        drawCanvas1();
+      }
+    });
+
+    canvas1.addEventListener('pointercancel', () => {
+      state.sim1.dragging = false;
+      canvas1.style.cursor = 'default';
+      drawCanvas1();
+    });
+
+    // =========================================================================
+    // CANVAS 2: ŞEKİL 2 SABİT MAKARA ÇİZİMİ VE ETKİLEŞİMLİ TAHTA POINTER
+    // =========================================================================
+    const canvas2 = document.getElementById('canvas-2');
+    const ctx2 = canvas2.getContext('2d');
+    let handle2Bounds = { x: 0, y: 0, r: 58, bodyX: 0, bodyY: 0, bodyW: 24, bodyH: 78 };
+
+    function getSim2Layout(W, H) {
+      const isMobile = W < 520;
+      const floorY = H * 0.90;
+      const tableRightX = isMobile ? W * 0.34 : W * 0.40;
+      const tableTopY = H * 0.24;
+      const pulleyX = tableRightX + (isMobile ? Math.min(62, W * 0.16) : Math.min(90, W * 0.16));
+      const pulleyR = isMobile ? 20 : 24;
+      const rodY = tableTopY - 12;
+      const pulleyY = rodY + (isMobile ? 34 : 40);
+
+      const scaleFactor = (isMobile ? 0.72 : 0.85) + Math.min(0.28, state.sim2.mass * 0.03);
+      const blockW = 54 * scaleFactor;
+      const blockH = 44 * scaleFactor;
+
+      const lowestBlockTopY = floorY - blockH;
+      const highestBlockTopY = pulleyY + pulleyR + (isMobile ? 16 : 24);
+      const travelRangePx = Math.max(45, lowestBlockTopY - highestBlockTopY);
+
+      const dynamoW = isMobile ? 24 : 26;
+      const dynamoH = isMobile ? 64 : 78;
+      const ringRadius = isMobile ? 14 : 13;
+      const dynamoStartTopY = pulleyY + pulleyR + (isMobile ? 10 : 16);
+      const maxPullPx = Math.max(35, Math.min(travelRangePx * 0.72, floorY - (dynamoStartTopY + dynamoH + ringRadius * 2 + 8)));
+
+      return {
+        isMobile,
+        floorY,
+        tableRightX,
+        tableTopY,
+        pulleyX,
+        pulleyR,
+        rodY,
+        pulleyY,
+        blockW,
+        blockH,
+        lowestBlockTopY,
+        travelRangePx,
+        dynamoW,
+        dynamoH,
+        ringRadius,
+        dynamoStartTopY,
+        maxPullPx
+      };
+    }
+
+    function resizeCanvas2() {
+      const rect = canvas2.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas2.width = Math.round(rect.width * dpr);
+      canvas2.height = Math.round(rect.height * dpr);
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCanvas2();
+    }
+
+    function drawDynamometerVertical(ctx, x, y, width, height, ringR, forceN, maxForceN, isHighlighted, canvasW) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(x + width / 2, y - 5, 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = isHighlighted ? '#d97706' : '#334155';
+      ctx.lineWidth = isHighlighted ? 2.5 : 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      const ratio = Math.min(1, forceN / maxForceN);
+      const fillH = (height - 12) * ratio;
+      ctx.fillStyle = '#fee2e2';
+      ctx.fillRect(x + 5, y + 6, width - 10, height - 12);
+
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x + 5, y + 6, width - 10, fillH);
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 10; i++) {
+        const tickY = y + 6 + ((height - 12) * i) / 10;
+        ctx.beginPath();
+        ctx.moveTo(x + 5, tickY);
+        ctx.lineTo(x + 10, tickY);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#991b1b';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      const labelFitsRight = (x + width + 52) < canvasW;
+      ctx.textAlign = labelFitsRight ? 'left' : 'right';
+      const labelX = labelFitsRight ? (x + width + 6) : (x - 6);
+      ctx.fillText(`${forceN.toFixed(1)}N`, labelX, y + height / 2 + 4);
+
+      const ringX = x + width / 2;
+      const ringY = y + height + ringR + 2;
+
+      if (isHighlighted || state.sim2.running) {
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.22)';
+        ctx.beginPath();
+        ctx.arc(ringX, ringY, ringR + 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isHighlighted ? '#fef3c7' : '#ffffff';
+      ctx.strokeStyle = isHighlighted ? '#b45309' : '#d97706';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(ringX, ringY, ringR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Etkileşimli tahta parmak dokunuşu için en az 58px dokunma yarıçapı
+      handle2Bounds = {
+        x: ringX,
+        y: ringY,
+        r: Math.max(58, ringR + 36),
+        bodyX: x,
+        bodyY: y,
+        bodyW: width,
+        bodyH: height
+      };
+    }
+
+    function drawCanvas2() {
+      const rect = canvas2.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      if (W === 0 || H === 0) return;
+
+      ctx2.clearRect(0, 0, W, H);
+      const L = getSim2Layout(W, H);
+
+      ctx2.fillStyle = '#cbd5e1';
+      ctx2.fillRect(0, L.floorY, W, H - L.floorY);
+      ctx2.strokeStyle = '#64748b';
+      ctx2.lineWidth = 2;
+      ctx2.beginPath(); ctx2.moveTo(0, L.floorY); ctx2.lineTo(W, L.floorY); ctx2.stroke();
+
+      ctx2.fillStyle = '#9a5b25';
+      ctx2.fillRect(L.tableRightX - 36, L.tableTopY + 16, 18, L.floorY - L.tableTopY - 16);
+
+      ctx2.fillStyle = '#c97a33';
+      ctx2.beginPath();
+      ctx2.roundRect(W * 0.03, L.tableTopY, L.tableRightX - W * 0.03, 16, 4);
+      ctx2.fill();
+
+      const rodStartX = W * 0.10;
+      const rodW = L.pulleyX - rodStartX + 14;
+
+      ctx2.fillStyle = '#facc15';
+      ctx2.strokeStyle = '#1e293b';
+      ctx2.lineWidth = 1.5;
+      ctx2.beginPath();
+      ctx2.roundRect(rodStartX, L.rodY, rodW, 12, 3);
+      ctx2.fill();
+      ctx2.stroke();
+
+      ctx2.fillStyle = '#1e293b';
+      for (let sx = rodStartX + 10; sx < rodStartX + rodW - 12; sx += 22) {
+        ctx2.beginPath();
+        ctx2.moveTo(sx, L.rodY);
+        ctx2.lineTo(sx + 9, L.rodY);
+        ctx2.lineTo(sx + 3, L.rodY + 12);
+        ctx2.lineTo(sx - 6, L.rodY + 12);
+        ctx2.closePath();
+        ctx2.fill();
+      }
+
+      ctx2.strokeStyle = '#475569';
+      ctx2.lineWidth = 3.5;
+      ctx2.beginPath();
+      ctx2.moveTo(L.pulleyX, L.rodY + 12);
+      ctx2.lineTo(L.pulleyX, L.pulleyY);
+      ctx2.stroke();
+
+      ctx2.fillStyle = '#e2e8f0';
+      ctx2.strokeStyle = '#334155';
+      ctx2.lineWidth = 3;
+      ctx2.beginPath();
+      ctx2.arc(L.pulleyX, L.pulleyY, L.pulleyR, 0, Math.PI * 2);
+      ctx2.fill();
+      ctx2.stroke();
+
+      const angle = (state.sim2.currentHeight / 0.15) * Math.PI;
+      ctx2.strokeStyle = '#64748b';
+      ctx2.lineWidth = 2;
+      for (let k = 0; k < 4; k++) {
+        const a = angle + (k * Math.PI) / 2;
+        ctx2.beginPath();
+        ctx2.moveTo(L.pulleyX, L.pulleyY);
+        ctx2.lineTo(L.pulleyX + Math.cos(a) * (L.pulleyR - 4), L.pulleyY + Math.sin(a) * (L.pulleyR - 4));
+        ctx2.stroke();
+      }
+
+      ctx2.fillStyle = '#1e293b';
+      ctx2.beginPath();
+      ctx2.arc(L.pulleyX, L.pulleyY, 4.5, 0, Math.PI * 2);
+      ctx2.fill();
+
+      const leftRopeX = L.pulleyX - L.pulleyR + 2;
+      const rightRopeX = L.pulleyX + L.pulleyR - 2;
+      const progress = Math.min(1, state.sim2.currentHeight / state.sim2.targetHeight);
+      const blockTopY = L.lowestBlockTopY - progress * L.travelRangePx;
+
+      const rulerX = Math.max(L.tableRightX - 10, leftRopeX - L.blockW / 2 - 14);
+      ctx2.strokeStyle = '#059669';
+      ctx2.lineWidth = 1.5;
+      ctx2.beginPath();
+      ctx2.moveTo(rulerX, L.floorY);
+      ctx2.lineTo(rulerX, L.lowestBlockTopY - L.travelRangePx + L.blockH);
+      ctx2.stroke();
+
+      ctx2.fillStyle = '#065f46';
+      ctx2.font = 'bold 9px "JetBrains Mono", monospace';
+      ctx2.textAlign = 'right';
+      ctx2.fillText('0cm', rulerX - 3, L.floorY - 2);
+      ctx2.fillText(`${Math.round(state.sim2.targetHeight * 100)}cm`, rulerX - 3, L.lowestBlockTopY - L.travelRangePx + L.blockH + 4);
+
+      ctx2.strokeStyle = '#92400e';
+      ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      ctx2.moveTo(leftRopeX, L.pulleyY);
+      ctx2.lineTo(leftRopeX, blockTopY);
+      ctx2.stroke();
+
+      const dynamoTopY = L.dynamoStartTopY + progress * L.maxPullPx;
+      ctx2.beginPath();
+      ctx2.moveTo(rightRopeX, L.pulleyY);
+      ctx2.lineTo(rightRopeX, dynamoTopY - 8);
+      ctx2.stroke();
+
+      const blockX = leftRopeX - L.blockW / 2;
+      const gradBlock = ctx2.createLinearGradient(blockX, blockTopY, blockX, blockTopY + L.blockH);
+      gradBlock.addColorStop(0, '#eab676');
+      gradBlock.addColorStop(1, '#c68642');
+      ctx2.fillStyle = gradBlock;
+      ctx2.strokeStyle = '#783f04';
+      ctx2.lineWidth = 2;
+      ctx2.beginPath();
+      ctx2.roundRect(blockX, blockTopY, L.blockW, L.blockH, 6);
+      ctx2.fill();
+      ctx2.stroke();
+
+      ctx2.fillStyle = '#451a03';
+      ctx2.font = `bold ${L.isMobile ? 10 : 12}px "Inter", sans-serif`;
+      ctx2.textAlign = 'center';
+      ctx2.fillText(`${state.sim2.mass.toFixed(1)} kg`, leftRopeX, blockTopY + L.blockH / 2 + 4);
+
+      const isHighlighted = state.sim2.dragging || state.sim2.hoverHandle;
+      drawDynamometerVertical(ctx2, rightRopeX - L.dynamoW / 2, dynamoTopY, L.dynamoW, L.dynamoH, L.ringRadius, getForce2(), 100, isHighlighted, W);
+
+      if (!state.sim2.running && !state.sim2.finished && !state.sim2.dragging) {
+        ctx2.fillStyle = '#b45309';
+        ctx2.font = 'bold 11px "Inter", sans-serif';
+        const hintFitsRight = (handle2Bounds.x + 86) < W;
+        ctx2.textAlign = hintFitsRight ? 'left' : 'right';
+        const hintX = hintFitsRight ? (handle2Bounds.x + L.ringRadius + 6) : (handle2Bounds.x - L.ringRadius - 6);
+        ctx2.fillText('↓ Dokun / Çek', hintX, handle2Bounds.y + 4);
+      }
+    }
+
+    function isPointOnHandle2(pos) {
+      const distRing = Math.hypot(pos.x - handle2Bounds.x, pos.y - handle2Bounds.y);
+      const inBody = pos.x >= handle2Bounds.bodyX - 28 &&
+                     pos.x <= handle2Bounds.bodyX + handle2Bounds.bodyW + 28 &&
+                     pos.y >= handle2Bounds.bodyY - 24 &&
+                     pos.y <= handle2Bounds.bodyY + handle2Bounds.bodyH + 58;
+      return distRing <= handle2Bounds.r || inBody;
+    }
+
+    canvas2.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const pos = getCanvasCoords(canvas2, e);
+      if (isPointOnHandle2(pos)) {
+        if (state.sim2.finished || state.sim2.currentHeight >= state.sim2.targetHeight) {
+          state.sim2.currentHeight = 0;
+          state.sim2.elapsed = 0;
+          state.sim2.finished = false;
+        }
+        state.sim2.running = false;
+        state.sim2.dragging = true;
+        state.sim2.dragStartY = pos.y;
+        state.sim2.dragMoved = false;
+        state.sim2.lastTimestamp = performance.now();
+        canvas2.style.cursor = 'grabbing';
+        try { canvas2.setPointerCapture(e.pointerId); } catch (_) {}
+        drawCanvas2();
+      }
+    });
+
+    canvas2.addEventListener('pointermove', (e) => {
+      const pos = getCanvasCoords(canvas2, e);
+      if (!state.sim2.dragging) {
+        const hover = isPointOnHandle2(pos);
+        if (hover !== state.sim2.hoverHandle) {
+          state.sim2.hoverHandle = hover;
+          canvas2.style.cursor = hover ? 'grab' : 'default';
+          drawCanvas2();
+        }
+        return;
+      }
+
+      if (Math.abs(pos.y - state.sim2.dragStartY) > 6) {
+        state.sim2.dragMoved = true;
+      }
+
+      const rect = canvas2.getBoundingClientRect();
+      const L = getSim2Layout(rect.width, rect.height);
+      const startRingY = L.dynamoStartTopY + L.dynamoH + L.ringRadius + 2;
+
+      const rawProgress = (pos.y - startRingY) / L.maxPullPx;
+      const clampedProgress = Math.max(0, Math.min(1, rawProgress));
+      const newHeight = clampedProgress * state.sim2.targetHeight;
+
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - (state.sim2.lastTimestamp || now)) / 1000);
+      state.sim2.lastTimestamp = now;
+
+      if (newHeight > state.sim2.currentHeight) {
+        state.sim2.currentHeight = newHeight;
+        state.sim2.elapsed += dt;
+      }
+
+      if (state.sim2.currentHeight >= state.sim2.targetHeight) {
+        state.sim2.currentHeight = state.sim2.targetHeight;
+        state.sim2.dragging = false;
+        state.sim2.finished = true;
+        canvas2.style.cursor = 'grab';
+      }
+      updateReadouts2();
+      drawCanvas2();
+    });
+
+    canvas2.addEventListener('pointerup', (e) => {
+      if (!state.sim2.dragging) return;
+      const wasClickOnly = !state.sim2.dragMoved;
+      state.sim2.dragging = false;
+      canvas2.style.cursor = state.sim2.hoverHandle ? 'grab' : 'default';
+      try { canvas2.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      if (wasClickOnly && !state.sim2.finished) {
+        startSim2();
+      } else {
+        drawCanvas2();
+      }
+    });
+
+    canvas2.addEventListener('pointercancel', () => {
+      state.sim2.dragging = false;
+      canvas2.style.cursor = 'default';
+      drawCanvas2();
+    });
+
+    // =========================================================================
+    // ANA ANİMASYON DÖNGÜSÜ (60 FPS)
+    // =========================================================================
+    function animateLoop(timestamp) {
+      if (state.sim1.running) {
+        const dt = Math.min(0.05, (timestamp - (state.sim1.lastTimestamp || timestamp)) / 1000);
+        state.sim1.lastTimestamp = timestamp;
+        state.sim1.elapsed += dt;
+        state.sim1.currentDist += state.sim1.speed * dt;
+
+        if (state.sim1.currentDist >= state.sim1.targetDist) {
+          state.sim1.currentDist = state.sim1.targetDist;
+          state.sim1.elapsed = state.sim1.targetDist / state.sim1.speed;
+          state.sim1.running = false;
+          state.sim1.finished = true;
+        }
+        updateReadouts1();
+        if (state.activeTab === 1) drawCanvas1();
+      }
+
+      if (state.sim2.running) {
+        const dt = Math.min(0.05, (timestamp - (state.sim2.lastTimestamp || timestamp)) / 1000);
+        state.sim2.lastTimestamp = timestamp;
+        state.sim2.elapsed += dt;
+        state.sim2.currentHeight += state.sim2.speed * dt;
+
+        if (state.sim2.currentHeight >= state.sim2.targetHeight) {
+          state.sim2.currentHeight = state.sim2.targetHeight;
+          state.sim2.elapsed = state.sim2.targetHeight / state.sim2.speed;
+          state.sim2.running = false;
+          state.sim2.finished = true;
+        }
+        updateReadouts2();
+        if (state.activeTab === 2) drawCanvas2();
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // BAŞLATMA VE EKRAN YENİDEN BOYUTLANDIRMA
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 1) resizeCanvas1();
+      if (state.activeTab === 2) resizeCanvas2();
+    });
+
+    window.onload = function () {
+      renderTable1();
+      renderTable2();
+      updateParams1();
+      updateParams2();
+      resizeCanvas1();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
