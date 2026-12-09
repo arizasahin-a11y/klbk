@@ -275,7 +275,7 @@ function calculateEduYear() {
             opt.textContent = eduYear;
             el.appendChild(opt);
         }
-        if (!el.value) {
+        if (el.dataset.userChanged !== 'true') {
             el.value = eduYear;
         }
         updateFilledState(el);
@@ -958,8 +958,17 @@ window.addEventListener('DOMContentLoaded', () => {
             const extraData = {
                 fillerName: urlParams.get('fillerName'),
                 startDate: urlParams.get('startDate'),
-                endDate: urlParams.get('endDate')
+                endDate: urlParams.get('endDate'),
+                eduYear: urlParams.get('eduYear')
             };
+            if (extraData.eduYear) {
+                const eduEl = document.getElementById('edu-year');
+                if (eduEl) {
+                    eduEl.value = extraData.eduYear;
+                    eduEl.dataset.userChanged = 'true';
+                    updateFilledState(eduEl);
+                }
+            }
             const waitData = setInterval(() => {
                 if (combinedData && typeof fillReportForm === 'function') {
                     clearInterval(waitData);
@@ -1491,6 +1500,15 @@ function fillReportForm(taskId, selectedType, extraData = {}) {
     if (!item) {
         console.error("Task not found in DB:", taskId);
         return;
+    }
+
+    if (extraData.eduYear) {
+        const eduEl = document.getElementById('edu-year');
+        if (eduEl) {
+            eduEl.value = extraData.eduYear;
+            eduEl.dataset.userChanged = 'true';
+            updateFilledState(eduEl);
+        }
     }
 
     // Ensure we are in the correct project type view
