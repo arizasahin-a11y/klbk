@@ -630,11 +630,17 @@ window.addEventListener('DOMContentLoaded', () => {
                 const existing = existingDoc.exists ? existingDoc.data() : null;
 
                 const doSaveAction = () => {
-                    docRef.set(data).then(() => {
+                    docRef.set(data).then(async () => {
                         lastSavedData = JSON.parse(JSON.stringify(data));
-                        alert('✅ Rapor başarıyla güncellendi!');
                         refreshCombinedData();
-                        // syncSavedReportsCache() handled automatically via onSnapshot!
+                        const pdfRes = await uploadReportPdfToDrive(data);
+                        if (pdfRes && pdfRes.ok) {
+                            alert('✅ Rapor güncellendi ve faaliyet raporu PDF\'i Drive klasörüne yüklendi!');
+                        } else if (pdfRes && pdfRes.error) {
+                            alert('✅ Rapor güncellendi ancak PDF Drive\'a yüklenemedi:\n' + pdfRes.error);
+                        } else {
+                            alert('✅ Rapor başarıyla güncellendi!');
+                        }
                     }).catch(e => {
                         alert('❌ Kayıt hatası: ' + e.message);
                     });
@@ -663,11 +669,18 @@ window.addEventListener('DOMContentLoaded', () => {
                     const newDocRef = db.collection(STORE_NAME).doc();
                     data.id = newDocRef.id;
                     
-                    newDocRef.set(data).then(() => {
+                    newDocRef.set(data).then(async () => {
                         currentRecordId = data.id;
                         lastSavedData = JSON.parse(JSON.stringify(data));
-                        alert('✅ Rapor başarıyla kaydedildi!');
                         refreshCombinedData();
+                        const pdfRes = await uploadReportPdfToDrive(data);
+                        if (pdfRes && pdfRes.ok) {
+                            alert('✅ Rapor kaydedildi ve faaliyet raporu PDF\'i Drive klasörüne yüklendi!');
+                        } else if (pdfRes && pdfRes.error) {
+                            alert('✅ Rapor kaydedildi ancak PDF Drive\'a yüklenemedi:\n' + pdfRes.error);
+                        } else {
+                            alert('✅ Rapor başarıyla kaydedildi!');
+                        }
                     }).catch(e => {
                         alert('❌ Yeni kayıt hatası: ' + e.message + '\n\n💡 İpucu: Firebase veritabanı kurallarının (Rules) süresi dolmuş olabilir. Lütfen Firebase Console üzerinden güncelleyin.');
                     });
@@ -1716,8 +1729,7 @@ evaluation: document.getElementById('evaluation').value,
 
 // --- Listeners moved back into DOMContentLoaded ---
 
-function printReport(data) {
-    const pc = document.getElementById('print-content').cloneNode(true);
+function fillPrintElement(pc, data) {
     const fill = (id, val) => { const el = pc.querySelector(id); if (el) el.textContent = val || ''; };
     fill('#p-edu-year', data.eduYear); fill('#p-type-area', data.projectType); 
     
@@ -1777,6 +1789,11 @@ function printReport(data) {
             pc.querySelector('#p-vice-principal-role').textContent = window.fetchedMdyRole;
         }
     }
+}
+
+function printReport(data) {
+    const pc = document.getElementById('print-content').cloneNode(true);
+    fillPrintElement(pc, data);
 
     const win = window.open('', '_blank');
     if (!win) { alert('Pop-up engelleyiciyi kapatın!'); return; }
@@ -4437,4 +4454,136 @@ if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', initFileAttachSystem);
 } else {
     initFileAttachSystem();
+}
+
+async function generateReportPdfBlob(data) {
+    if (typeof html2pdf !== 'function') {
+        throw new Error('PDF oluşturma kütüphanesi (html2pdf) yüklenemedi.');
+    }
+    const sourceEl = document.getElementById('print-content');
+    if (!sourceEl) throw new Error('Rapor şablonu (#print-content) bulunamadı.');
+
+    const pc = sourceEl.cloneNode(true);
+    pc.removeAttribute('id');
+    pc.style.display = 'block';
+    fillPrintElement(pc, data);
+
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed; left:-12000px; top:0; width:794px; background:#ffffff; color:#000000; padding:38px 57px; font-family:"Times New Roman", Times, serif; box-sizing:border-box; z-index:-1;';
+    host.appendChild(pc);
+    document.body.appendChild(host);
+
+    try {
+        const imgs = host.querySelectorAll('img');
+        await Promise.all(Array.from(imgs).map(img => {
+            if (img.complete) return Promise.resolve();
+            return new Promise(res => {
+                img.onload = res;
+                img.onerror = res;
+                setTimeout(res, 2000);
+            });
+        }));
+
+        const opt = {
+            margin: 0,
+            filename: 'Faaliyet_Raporu.pdf',
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: 2, useCORS: true, width: 794, windowWidth: 794, backgroundColor: '#ffffff' },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        const blob = await html2pdf().set(opt).from(host).outputPdf('blob');
+        return blob;
+    } finally {
+        if (host && host.parentNode) host.parentNode.removeChild(host);
+    }
+}
+
+async function uploadReportPdfToDrive(data) {
+    const rootUrl = (fileUploadSettings.rootFolderUrl || '').trim();
+    const gasUrl = (fileUploadSettings.gasUrl || '').trim() || (rootUrl.includes('script.google.com/macros/') ? rootUrl : '');
+    const oauthClientId = (fileUploadSettings.oauthClientId || '').trim();
+
+    if ((!rootUrl && !gasUrl) || (!gasUrl && !oauthClientId)) {
+        return { skipped: true };
+    }
+
+    const activityName = (data.activityName || '').trim();
+    if (!activityName) return { skipped: true };
+
+    const themeName = (data.activityTheme || (typeof findThemeForActivity === 'function' ? findThemeForActivity(data) : '') || '').trim();
+    const projectType = data.projectType || 'OKUL GELİŞİM PROJESİ';
+    const projectFolder = getProjectFolderDisplayName(projectType);
+    const ctx = {
+        activityName,
+        themeName,
+        eduYear: data.eduYear || '',
+        projectType,
+        projectFolder,
+        recordId: data.id || currentRecordId || ''
+    };
+
+    try {
+        const pdfBlob = await generateReportPdfBlob(data);
+        const safeName = activityName.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').slice(0, 80);
+        const pdfFileName = `Faaliyet_Raporu_${safeName || 'Rapor'}.pdf`;
+        const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
+
+        let uploadResult;
+        if (gasUrl) {
+            uploadResult = await uploadFileViaAppsScript(pdfFile, ctx, rootUrl, gasUrl);
+        } else {
+            uploadResult = await uploadFileViaDriveOAuth(pdfFile, ctx, rootUrl, oauthClientId);
+        }
+
+        const normName = activityName.toLocaleLowerCase('tr-TR');
+        const prevAutoFiles = activityFilesCache.filter(f =>
+            f.isAutoReportPdf &&
+            ((ctx.recordId && f.recordId === ctx.recordId) ||
+             ((f.activityNameNorm || '') === normName && f.projectType === projectType && f.eduYear === ctx.eduYear))
+        );
+
+        for (const oldRec of prevAutoFiles) {
+            try {
+                if (oldRec.driveFileId) {
+                    if (oldRec.storageMode === 'gas' && gasUrl) {
+                        await callAppsScript(gasUrl, { action: 'delete', fileId: oldRec.driveFileId });
+                    } else if (oldRec.storageMode === 'drive_oauth' && oauthClientId) {
+                        const token = await getDriveOAuthToken(oauthClientId);
+                        await fetch(`https://www.googleapis.com/drive/v3/files/${oldRec.driveFileId}?supportsAllDrives=true`, {
+                            method: 'DELETE',
+                            headers: { Authorization: `Bearer ${token}` }
+                        });
+                    }
+                }
+                await db.collection(ACTIVITY_FILES_STORE).doc(oldRec.id).delete();
+            } catch (cleanupErr) {
+                console.warn('Eski otomatik PDF temizleme uyarısı:', cleanupErr);
+            }
+        }
+
+        await db.collection(ACTIVITY_FILES_STORE).add({
+            recordId: ctx.recordId || '',
+            eduYear: ctx.eduYear,
+            projectType: ctx.projectType,
+            projectFolder: ctx.projectFolder,
+            themeName: ctx.themeName || '',
+            activityName: ctx.activityName,
+            activityNameNorm: normName,
+            fileType: 'pdf',
+            description: 'Faaliyet Raporu (PDF)',
+            fileName: pdfFileName,
+            fileSize: pdfBlob.size || 0,
+            fileUrl: uploadResult.fileUrl,
+            driveFileId: uploadResult.fileId || '',
+            storageMode: uploadResult.storageMode || 'gas',
+            isAutoReportPdf: true,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            createdAtMs: Date.now()
+        });
+
+        return { ok: true, fileUrl: uploadResult.fileUrl };
+    } catch (err) {
+        console.error('Otomatik rapor PDF Drive yükleme hatası:', err);
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
 }
