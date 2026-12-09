@@ -1307,6 +1307,8 @@ function checkOverdueActivities() {
 
     const selectedType = document.querySelector('input[name="project-type"]:checked').value;
     const statusRadio = document.querySelector('input[name="activity-status"]:checked').value;
+    const eduYearVal = document.getElementById('edu-year') ? document.getElementById('edu-year').value : '2026 - 2027';
+    const yearIdx = getYearIndexForReport(eduYearVal);
     const today = new Date(); today.setHours(0,0,0,0);
     
     let dbSource = selectedType === 'OKUL GELİŞİM PROJESİ' ? combinedData.og_db : combinedData.oo_db;
@@ -1320,7 +1322,7 @@ function checkOverdueActivities() {
             const tid = isOG ? `og-${item.no}` : `oo-${item.sira}`;
             
             if (resp && resp.toLocaleLowerCase('tr').includes(name.toLocaleLowerCase('tr')) && !seen.has(tid)) {
-                const dateStr = isOG ? (item.y1_bit || item.y1_bas) : (item.bitis_1 || item.baslangic_1);
+                const dateStr = isOG ? (item[`y${yearIdx}_bit`] || item[`y${yearIdx}_bas`]) : (item[`bitis_${yearIdx}`] || item[`baslangic_${yearIdx}`]);
                 const taskDate = parseDBDate(dateStr);
                 
                 if (taskDate) {
@@ -1332,6 +1334,7 @@ function checkOverdueActivities() {
                         seen.add(tid);
                         const aName = isOG ? item.eylem_adi : item.eylem_gorev;
                         const report = savedReportsCache.find(r => {
+                            if (r.projectType !== selectedType || r.eduYear !== eduYearVal) return false;
                             if (r.planId && r.planId === tid) return true;
                             return normalizeString(r.activityName) === normalizeString(aName) && (r.teacher && r.teacher.toLocaleLowerCase('tr').includes(name.toLocaleLowerCase('tr')));
                         });
@@ -1340,8 +1343,8 @@ function checkOverdueActivities() {
                         modalTasks.push({ 
                             id: tid, 
                             name: aName, 
-                            start: isOG ? item.y1_bas : item.baslangic_1, 
-                            end: isOG ? item.y1_bit : item.bitis_1, 
+                            start: isOG ? item[`y${yearIdx}_bas`] : item[`baslangic_${yearIdx}`], 
+                            end: isOG ? item[`y${yearIdx}_bit`] : item[`bitis_${yearIdx}`], 
                             person: resp, 
                             isReported: hasRep,
                             status: report ? report.status : null
@@ -3219,9 +3222,9 @@ function checkActivitiesByLeader(leaderName) {
         const nameText = isOG ? item.eylem_adi : item.eylem_gorev;
         const normName = normalizeString(nameText);
         const report = savedReportsCache.find(r => {
-            if (r.projectType !== typeVal) return false;
+            if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
             if (r.planId && r.planId === itemId) return true;
-            return normalizeString(r.activityName) === normName && r.eduYear === eduYearVal;
+            return normalizeString(r.activityName) === normName;
         });
 
         results.push({
@@ -3343,9 +3346,9 @@ function printLeaderFullReport() {
         const nameText = isOG ? item.eylem_adi : item.eylem_gorev;
         const normName = normalizeString(nameText);
         const report = savedReportsCache.find(r => {
-            if (r.projectType !== typeVal) return false;
+            if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
             if (r.planId && r.planId === planId) return true;
-            return normalizeString(r.activityName) === normName && r.eduYear === eduYearVal;
+            return normalizeString(r.activityName) === normName;
         });
 
         const actInfo = {
@@ -3523,9 +3526,9 @@ function printNoLeaderReport() {
             const normName = normalizeString(nameText);
             
             const report = savedReportsCache.find(r => {
-                if (r.projectType !== typeVal) return false;
+                if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
                 if (r.planId && r.planId === planId) return true;
-                return normalizeString(r.activityName) === normName && r.eduYear === eduYearVal;
+                return normalizeString(r.activityName) === normName;
             });
 
             noLeaderActivities.push({
