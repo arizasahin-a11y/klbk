@@ -3246,11 +3246,12 @@ function checkActivitiesByLeader(leaderName) {
     const eduYearVal = document.getElementById('edu-year') ? document.getElementById('edu-year').value : '2026 - 2027';
     const yearIdx = getYearIndexForReport(eduYearVal);
 
-    // Bu lidere ait planId'leri bul
+    // Bu lidere ait planId'leri bul (Türkçe karakter duyarlı eşleştirme)
     const currentYearMap = getLeadersMapForCurrentYear(eduYearVal);
+    const targetNorm = normalizeString(leaderName);
     const leaderPlanIds = new Set();
     currentYearMap.forEach((leaders, planId) => {
-        if (leaders.some(l => l.toLowerCase() === leaderName.toLowerCase())) {
+        if (leaders.some(l => normalizeString(l) === targetNorm)) {
             leaderPlanIds.add(planId);
         }
     });
@@ -3260,43 +3261,57 @@ function checkActivitiesByLeader(leaderName) {
         return;
     }
 
-    const dbSource = isOG ? combinedData.og_db : combinedData.oo_db;
-    const results = [];
+    const collectLeaderTasks = (targetTypeVal) => {
+        const targetIsOG = targetTypeVal === 'OKUL GELİŞİM PROJESİ';
+        const dbSource = targetIsOG ? combinedData.og_db : combinedData.oo_db;
+        const list = [];
+        dbSource.forEach(item => {
+            const itemId = targetIsOG ? `og-${item.no}` : `oo-${item.sira}`;
+            if (!leaderPlanIds.has(itemId)) return;
 
-    dbSource.forEach(item => {
-        const itemId = isOG ? `og-${item.no}` : `oo-${item.sira}`;
-        if (!leaderPlanIds.has(itemId)) return;
+            const dStr = targetIsOG
+                ? (item[`y${yearIdx}_bit`] || item[`y${yearIdx}_bas`])
+                : (item[`bitis_${yearIdx}`] || item[`baslangic_${yearIdx}`]);
+            const dt = parseDBDate(dStr);
+            if (!dt) return;
 
-        const dStr = isOG
-            ? (item[`y${yearIdx}_bit`] || item[`y${yearIdx}_bas`])
-            : (item[`bitis_${yearIdx}`] || item[`baslangic_${yearIdx}`]);
-        const dt = parseDBDate(dStr);
-        if (!dt) return;
+            const d = new Date(dt);
+            const isMatch = statusVal === 'expired' ? d < today : d >= today;
+            if (!isMatch) return;
 
-        const d = new Date(dt);
-        const isMatch = statusVal === 'expired' ? d < today : d >= today;
-        if (!isMatch) return;
+            const nameText = targetIsOG ? item.eylem_adi : item.eylem_gorev;
+            const normName = normalizeString(nameText);
+            const report = savedReportsCache.find(r => {
+                if (r.projectType !== targetTypeVal || !doesReportMatchEduYear(r, eduYearVal)) return false;
+                if (r.planId && r.planId === itemId) return true;
+                return normalizeString(r.activityName) === normName;
+            });
 
-        const nameText = isOG ? item.eylem_adi : item.eylem_gorev;
-        const normName = normalizeString(nameText);
-        const report = savedReportsCache.find(r => {
-            if (r.projectType !== typeVal || !doesReportMatchEduYear(r, eduYearVal)) return false;
-            if (r.planId && r.planId === itemId) return true;
-            return normalizeString(r.activityName) === normName;
+            list.push({
+                id: itemId,
+                name: (targetIsOG && item.tema) ? `${nameText} (TEMA ${item.tema})` : nameText,
+                eduYear: eduYearVal,
+                start: targetIsOG ? item[`y${yearIdx}_bas`] : item[`baslangic_${yearIdx}`],
+                end: targetIsOG ? item[`y${yearIdx}_bit`] : item[`bitis_${yearIdx}`],
+                person: targetIsOG ? item.sorumlu : item.sorumlu_verisi,
+                isReported: !!report,
+                status: report ? report.status : null,
+                filler: report ? report.fillerName : null
+            });
         });
+        return list;
+    };
 
-        results.push({
-            id: itemId,
-            name: (isOG && item.tema) ? `${nameText} (TEMA ${item.tema})` : nameText,
-            eduYear: eduYearVal,
-            start: isOG ? item[`y${yearIdx}_bas`] : item[`baslangic_${yearIdx}`],
-            end: isOG ? item[`y${yearIdx}_bit`] : item[`bitis_${yearIdx}`],
-            person: isOG ? item.sorumlu : item.sorumlu_verisi,
-            isReported: !!report,
-            status: report ? report.status : null,
-            filler: report ? report.fillerName : null
-        });
-    });
+    let results = collectLeaderTasks(typeVal);
+    let effectiveTypeLabel = typeVal === 'OKUL GELİŞİM PROJESİ' ? 'Okul Gelişim' : 'Okul Özel';
+    if (results.length === 0) {
+        const otherTypeVal = typeVal === 'OKUL GELİŞİM PROJESİ' ? 'OKUL ÖZEL PROJESİ' : 'OKUL GELİŞİM PROJESİ';
+        const otherResults = collectLeaderTasks(otherTypeVal);
+        if (otherResults.length > 0) {
+            results = otherResults;
+            effectiveTypeLabel = otherTypeVal === 'OKUL GELİŞİM PROJESİ' ? 'Okul Gelişim' : 'Okul Özel';
+        }
+    }
 
     if (results.length === 0) {
         alert(`"${leaderName}" liderine ait ${statusVal === 'expired' ? 'süresi dolan' : 'devam eden'} faaliyet bulunamadı.`);
@@ -3304,7 +3319,7 @@ function checkActivitiesByLeader(leaderName) {
     }
 
     currentModalTasks = results;
-    currentModalTitle = `${leaderName} — Faaliyet Listesi (${eduYearVal})`;
+    currentModalTitle = `${leaderName} — ${effectiveTypeLabel} Faaliyet Listesi (${eduYearVal})`;
     showStatusModal(currentModalTitle, results);
 }
 
@@ -3331,7 +3346,7 @@ function showAllLeadersModal() {
 
     if (almTitle) almTitle.textContent = `Faaliyet Liderleri (${eduYearVal}) — ${typeLabel} / ${statusLabel}`;
 
-    // Lider → faaliyet sayısı hesapla (okul öğretmenleri listesindeki herkes dahil)
+    // Lider → faaliyet sayısı hesapla (okul öğretmenleri listesindeki herkes dahil, seçili durum filtresine göre)
     const leaderCounts = new Map();
     if (Array.isArray(registeredLeadersCache)) {
         registeredLeadersCache.forEach(l => {
@@ -3339,9 +3354,26 @@ function showAllLeadersModal() {
         });
     }
     const currentYearMap = getLeadersMapForCurrentYear(eduYearVal);
-    const prefix = typeVal === 'OKUL GELİŞİM PROJESİ' ? 'og-' : 'oo-';
+    const isOG = typeVal === 'OKUL GELİŞİM PROJESİ';
+    const prefix = isOG ? 'og-' : 'oo-';
+    const dbSource = combinedData ? (isOG ? combinedData.og_db : combinedData.oo_db) : [];
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const yearIdx = getYearIndexForReport(eduYearVal);
+
     currentYearMap.forEach((leaders, planId) => {
         if (!planId.startsWith(prefix)) return;
+        if (dbSource && dbSource.length > 0) {
+            const item = dbSource.find(it => (isOG ? `og-${it.no}` : `oo-${it.sira}`) === planId);
+            if (!item) return;
+            const dStr = isOG
+                ? (item[`y${yearIdx}_bit`] || item[`y${yearIdx}_bas`])
+                : (item[`bitis_${yearIdx}`] || item[`baslangic_${yearIdx}`]);
+            const dt = parseDBDate(dStr);
+            if (!dt) return;
+            const d = new Date(dt);
+            const isMatch = statusVal === 'expired' ? d < today : d >= today;
+            if (!isMatch) return;
+        }
         leaders.forEach(l => {
             const formatted = formatNameTR(l);
             leaderCounts.set(formatted, (leaderCounts.get(formatted) || 0) + 1);
