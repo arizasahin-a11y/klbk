@@ -119,6 +119,13 @@ window._doLoadRecord = function(data) {
         }
 
         // Refresh all filled states
+        const leaderInput = document.getElementById('leader-filter-input');
+        if (leaderInput && data.planId && typeof getLeadersForPlanAndYear === 'function') {
+            const autoLeaders = getLeadersForPlanAndYear(data.planId, data.eduYear);
+            if (autoLeaders && autoLeaders.length > 0) {
+                leaderInput.value = autoLeaders.join(', ');
+            }
+        }
         document.querySelectorAll('input, textarea').forEach(el => {
             if (typeof updateFilledState === 'function') updateFilledState(el);
         });
@@ -1325,6 +1332,13 @@ function renderActivitySuggestions(fragment) {
                 }
                 const planIdInput = document.getElementById('plan-id');
                 if (planIdInput) planIdInput.value = isOG ? 'og-' + item.no : 'oo-' + item.sira;
+
+                const leaderInput = document.getElementById('leader-filter-input');
+                if (leaderInput && planIdInput && typeof getLeadersForPlanAndYear === 'function') {
+                    const autoLeaders = getLeadersForPlanAndYear(planIdInput.value);
+                    leaderInput.value = autoLeaders.length > 0 ? autoLeaders.join(', ') : '';
+                    updateFilledState(leaderInput);
+                }
                 
                 panel.style.display = 'none';
                 activityInput.focus();
@@ -1593,6 +1607,18 @@ function fillReportForm(taskId, selectedType, extraData = {}) {
         
         const roleEl = document.getElementById('filler-role');
         if (roleEl && !roleEl.value) { roleEl.value = 'Öğretmen'; updateFilledState(roleEl); }
+    }
+
+    // Faaliyet Liderini otomatik doldur
+    const leaderInput = document.getElementById('leader-filter-input');
+    if (leaderInput) {
+        const autoLeaders = typeof getLeadersForPlanAndYear === 'function' ? getLeadersForPlanAndYear(taskId) : [];
+        if (autoLeaders && autoLeaders.length > 0) {
+            leaderInput.value = autoLeaders.join(', ');
+        } else if (extraData && extraData.fillerName) {
+            leaderInput.value = extraData.fillerName;
+        }
+        updateFilledState(leaderInput);
     }
     
     // Current date for filler-date
@@ -3226,7 +3252,7 @@ function renderLeaderFilterSuggestions(fragment) {
             const input = document.getElementById('leader-filter-input');
             input.value = name;
             panel.style.display = 'none';
-            checkActivitiesByLeader(name);
+            if (typeof updateFilledState === 'function') updateFilledState(input);
         };
         panel.appendChild(div);
     });
