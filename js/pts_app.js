@@ -255,6 +255,26 @@ function migrateOldDataToFirebase() {
 migrateOldDataToFirebase();
 // ----------------------------------------------------
 
+function doesReportMatchEduYear(r, targetEduYear) {
+    if (!r || !targetEduYear) return false;
+    const startYearNum = parseInt(String(targetEduYear).split('-')[0].trim(), 10);
+    if (!isNaN(startYearNum)) {
+        const minDate = new Date(startYearNum, 8, 1);
+        const maxDate = new Date(startYearNum + 1, 7, 31, 23, 59, 59);
+        const rawDate = r.endDate || r.startDate;
+        if (rawDate) {
+            const parsed = parseDBDate(rawDate);
+            if (parsed) {
+                const repDate = new Date(parsed);
+                if (!isNaN(repDate.getTime())) {
+                    return repDate >= minDate && repDate <= maxDate;
+                }
+            }
+        }
+    }
+    return r.eduYear === targetEduYear;
+}
+
 // Automatic Academic Year Calculation
 function calculateEduYear() {
     const now = new Date();
@@ -1343,7 +1363,7 @@ function checkOverdueActivities() {
                         seen.add(tid);
                         const aName = isOG ? item.eylem_adi : item.eylem_gorev;
                         const report = savedReportsCache.find(r => {
-                            if (r.projectType !== selectedType || r.eduYear !== eduYearVal) return false;
+                            if (r.projectType !== selectedType || !doesReportMatchEduYear(r, eduYearVal)) return false;
                             if (r.planId && r.planId === tid) return true;
                             return normalizeString(r.activityName) === normalizeString(aName) && (r.teacher && r.teacher.toLocaleLowerCase('tr').includes(name.toLocaleLowerCase('tr')));
                         });
@@ -2357,7 +2377,7 @@ function checkUnreportedActivities() {
         const itemId = isOG ? `og-${item.no}` : `oo-${item.sira}`;
         // Sadece İLGİLİ TÜR ve YIL için kontrol et, id varsa id ile yoksa isimle eşleştir.
         const isReported = savedReportsCache.some(r => {
-            if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
+            if (r.projectType !== typeVal || !doesReportMatchEduYear(r, eduYearVal)) return false;
             if (r.planId && r.planId === itemId) return true;
             return normalizeString(r.activityName) === normName;
         });
@@ -3240,7 +3260,7 @@ function checkActivitiesByLeader(leaderName) {
         const nameText = isOG ? item.eylem_adi : item.eylem_gorev;
         const normName = normalizeString(nameText);
         const report = savedReportsCache.find(r => {
-            if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
+            if (r.projectType !== typeVal || !doesReportMatchEduYear(r, eduYearVal)) return false;
             if (r.planId && r.planId === itemId) return true;
             return normalizeString(r.activityName) === normName;
         });
@@ -3364,7 +3384,7 @@ function printLeaderFullReport() {
         const nameText = isOG ? item.eylem_adi : item.eylem_gorev;
         const normName = normalizeString(nameText);
         const report = savedReportsCache.find(r => {
-            if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
+            if (r.projectType !== typeVal || !doesReportMatchEduYear(r, eduYearVal)) return false;
             if (r.planId && r.planId === planId) return true;
             return normalizeString(r.activityName) === normName;
         });
@@ -3544,7 +3564,7 @@ function printNoLeaderReport() {
             const normName = normalizeString(nameText);
             
             const report = savedReportsCache.find(r => {
-                if (r.projectType !== typeVal || r.eduYear !== eduYearVal) return false;
+                if (r.projectType !== typeVal || !doesReportMatchEduYear(r, eduYearVal)) return false;
                 if (r.planId && r.planId === planId) return true;
                 return normalizeString(r.activityName) === normName;
             });

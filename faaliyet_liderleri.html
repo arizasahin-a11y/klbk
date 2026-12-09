@@ -871,6 +871,26 @@ let globalLeadersMap = new Map();
             return sel ? sel.value : '2026 - 2027';
         }
 
+        function doesReportMatchEduYear(r, targetEduYear) {
+            if (!r || !targetEduYear) return false;
+            const startYearNum = parseInt(String(targetEduYear).split('-')[0].trim(), 10);
+            if (!isNaN(startYearNum)) {
+                const minDate = new Date(startYearNum, 8, 1);
+                const maxDate = new Date(startYearNum + 1, 7, 31, 23, 59, 59);
+                const rawDate = r.endDate || r.startDate;
+                if (rawDate) {
+                    const parsed = parseDBDate(rawDate);
+                    if (parsed) {
+                        const repDate = new Date(parsed);
+                        if (!isNaN(repDate.getTime())) {
+                            return repDate >= minDate && repDate <= maxDate;
+                        }
+                    }
+                }
+            }
+            return r.eduYear === targetEduYear;
+        }
+
         function getYearIndex(eduYear) {
             const yStr = eduYear || getSelectedEduYear();
             const startYear = parseInt(yStr.split('-')[0].trim());
@@ -1353,7 +1373,7 @@ let globalLeadersMap = new Map();
                 
                 const typeVal = isOG ? 'OKUL GELİŞİM PROJESİ' : 'OKUL ÖZEL PROJESİ';
                 const report = reports.find(r => {
-                    if (r.projectType !== typeVal || r.eduYear !== selectedYear) return false;
+                    if (r.projectType !== typeVal || !doesReportMatchEduYear(r, selectedYear)) return false;
                     if (r.planId && r.planId === planId) return true;
                     return normalizeString(r.activityName) === normName;
                 });
