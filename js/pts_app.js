@@ -3999,11 +3999,14 @@ async function getDriveOAuthToken(clientId) {
                     googleDriveAccessToken = resp.access_token;
                     resolve(resp.access_token);
                 } else {
-                    reject(new Error((resp && resp.error) || 'Google Drive oturumu açılamadı'));
+                    reject(new Error((resp && (resp.error_description || resp.error)) || 'Google Drive oturumu açılamadı'));
                 }
+            },
+            error_callback: (err) => {
+                reject(new Error((err && (err.message || err.type)) || 'Google oturum penceresi kapatıldı veya engellendi'));
             }
         });
-        tokenClient.requestAccessToken({ prompt: '' });
+        tokenClient.requestAccessToken({ prompt: 'consent' });
     });
 }
 
