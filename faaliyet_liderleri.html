@@ -883,6 +883,7 @@ let globalLeadersMap = new Map();
 
         function doesReportMatchEduYear(r, targetEduYear) {
             if (!r || !targetEduYear) return false;
+            if (r.eduYear && r.eduYear !== targetEduYear) return false;
             const startYearNum = parseInt(String(targetEduYear).split('-')[0].trim(), 10);
             if (!isNaN(startYearNum)) {
                 const minDate = new Date(startYearNum, 8, 1);
