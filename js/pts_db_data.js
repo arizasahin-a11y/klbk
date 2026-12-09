@@ -12,14 +12,15 @@ const COMBINED_DB = {
       "genel_bitis": "31.10.2025",
       "y1_bas": "01.10.2025",
       "y1_bit": "31.10.2025",
-      "y2_bas": NaN,
-      "y2_bit": NaN,
+      "y2_bas": "01.09.2026",
+      "y2_bit": "30.09.2026",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 10000,
-      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği"
+      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği",
+      "tema_adi": "Okul İklimi"
     },
     {
       "no": 2,
@@ -33,14 +34,15 @@ const COMBINED_DB = {
       "genel_bitis": "30.04.2029",
       "y1_bas": "01.05.2026",
       "y1_bit": "31.05.2026",
-      "y2_bas": "01.05.2027",
-      "y2_bit": "31.05.2027",
+      "y2_bas": "01.06.2027",
+      "y2_bit": "07.06.2027",
       "y3_bas": "01.05.2028",
       "y3_bit": "31.05.2028",
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 25000,
-      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği"
+      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği",
+      "tema_adi": "Okul İklimi"
     },
     {
       "no": 3,
@@ -54,14 +56,15 @@ const COMBINED_DB = {
       "genel_bitis": "31.01.2027",
       "y1_bas": "01.01.2026",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
+      "y2_bas": "01.09.2026",
       "y2_bit": "31.01.2027",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 50000,
-      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği"
+      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği",
+      "tema_adi": "Okul İklimi"
     },
     {
       "no": 4,
@@ -75,14 +78,15 @@ const COMBINED_DB = {
       "genel_bitis": "28.02.2029",
       "y1_bas": "01.03.2026",
       "y1_bit": "31.03.2026",
-      "y2_bas": "01.02.2027",
-      "y2_bit": "28.02.2027",
+      "y2_bas": "17.02.2027",
+      "y2_bit": "17.03.2027",
       "y3_bas": "01.02.2028",
       "y3_bit": "29.02.2028",
       "y4_bas": "01.02.2029",
       "y4_bit": "28.02.2029",
       "butce": 50000,
-      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği"
+      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği",
+      "tema_adi": "Okul İklimi"
     },
     {
       "no": 5,
@@ -103,7 +107,8 @@ const COMBINED_DB = {
       "y4_bas": "01.10.2028",
       "y4_bit": "31.12.2028",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği"
+      "sorumlu": "Okul Yönetimi, Tema Lideri, Mezunlar Vakfı/derneği, Okul Aile Birliği",
+      "tema_adi": "Okul İklimi"
     },
     {
       "no": 6,
@@ -124,7 +129,8 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 5000,
-      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi"
+      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi",
+      "tema_adi": "Etkili Öğrenme Ortamı"
     },
     {
       "no": 7,
@@ -138,19 +144,20 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "09.09.2026",
+      "y2_bit": "30.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi"
+      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi",
+      "tema_adi": "Etkili Öğrenme Ortamı"
     },
     {
       "no": 8,
       "tema": 2,
-      "sh": 1,
+      "sh": 2,
       "kod": "2.1.1",
       "eylem_adi": "Veli Akademileri",
       "tip": "B",
@@ -166,12 +173,13 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi"
+      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi",
+      "tema_adi": "Etkili Öğrenme Ortamı"
     },
     {
       "no": 9,
       "tema": 2,
-      "sh": 1,
+      "sh": 2,
       "kod": "2.1.2",
       "eylem_adi": "9. Sınıf Velileriyle Kahvaltı",
       "tip": "C",
@@ -180,35 +188,37 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "01.09.2026",
+      "y2_bit": "30.09.2026",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi"
+      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi",
+      "tema_adi": "Etkili Öğrenme Ortamı"
     },
     {
       "no": 10,
       "tema": 2,
-      "sh": 1,
+      "sh": 3,
       "kod": "2.1.1",
-      "eylem_adi": "Öğrencilerin Öğrenme Stillerinin Belirlenmesine Yönelik Çalışmalar (Öğrenme Stilleri Envanteri Uygulanması ve Sonuçlarına Göre Eğitimler Düzenlenmesi)",
+      "eylem_adi": "Öğrencilerin Öğrenme Stillerinin Belirlenmesine Yönelik Çalışmalar (Öğrenme Stilleri Envanteri Uygulanması ve Öğrencilerin öğrenme Stillerine Göre Etkili Öğrenme Yöntemleri ile ilgili Bilgilendirme Çalışmalarının yapılması)",
       "tip": "B",
       "tekrar": 4,
       "genel_baslangic": "01.03.2026",
       "genel_bitis": "31.03.2029",
       "y1_bas": "01.03.2026",
       "y1_bit": "31.03.2026",
-      "y2_bas": "01.03.2027",
-      "y2_bit": "31.03.2027",
+      "y2_bas": "01.11.2026",
+      "y2_bit": "01.06.2027",
       "y3_bas": "01.03.2028",
       "y3_bit": "31.03.2028",
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi"
+      "sorumlu": "Fen Zümresi, Edebiyat Zümresi, Okul Yönetimi, Rehberlik Servisi",
+      "tema_adi": "Etkili Öğrenme Ortamı"
     },
     {
       "no": 11,
@@ -222,14 +232,15 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "30.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI"
+      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 12,
@@ -250,7 +261,8 @@ const COMBINED_DB = {
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI"
+      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 13,
@@ -264,14 +276,15 @@ const COMBINED_DB = {
       "genel_bitis": "18.06.2027",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "01.09.2026",
+      "y2_bit": "30.06.2027",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI"
+      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 14,
@@ -292,7 +305,8 @@ const COMBINED_DB = {
       "y4_bas": "01.11.2028",
       "y4_bit": "30.04.2029",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI"
+      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 15,
@@ -313,11 +327,12 @@ const COMBINED_DB = {
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 3000,
-      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI"
+      "sorumlu": "Okul Yönetimi, Yabancı Dil Zümresi, Öğrenci MECLISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 16,
-      "tema": 4,
+      "tema": 3,
       "sh": 1,
       "kod": "4.1.1",
       "eylem_adi": "İstanbul Öğretmen Akademileri veya ÖBA'dan Yılda 3 Eğitimin Tamamlanması",
@@ -327,18 +342,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "01.09.2026",
+      "y2_bit": "30.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI"
+      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 17,
-      "tema": 4,
+      "tema": 3,
       "sh": 1,
       "kod": "4.1.2",
       "eylem_adi": "Her zümrenin dersindeki Örnek Uygulamalarının diğer branş öğretmenlerine aktarılması",
@@ -348,18 +364,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.06.2026",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.06.2027",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "01.09.2026",
+      "y2_bit": "30.06.2027",
       "y3_bas": "01.06.2028",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.06.2029",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI"
+      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 18,
-      "tema": 4,
+      "tema": 3,
       "sh": 2,
       "kod": "4.2.1",
       "eylem_adi": "Farklı Okullardaki Aynı Branşlardan Öğretmenlerle Buluşma Etkinliği",
@@ -376,11 +393,12 @@ const COMBINED_DB = {
       "y4_bas": "01.02.2029",
       "y4_bit": "28.02.2029",
       "butce": 0,
-      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI"
+      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 19,
-      "tema": 4,
+      "tema": 3,
       "sh": 2,
       "kod": "4.2.2",
       "eylem_adi": "Erasmus+ Öğretmen Hareketliliği İşbaşı Gözlem Proje başvurusu",
@@ -397,11 +415,12 @@ const COMBINED_DB = {
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI"
+      "sorumlu": "Öğretmenler, Zümreler, Müdür YARDIMCISI",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 20,
-      "tema": 5,
+      "tema": 3,
       "sh": 1,
       "kod": "5.1.1",
       "eylem_adi": "Veli Kitap Okuma Kulübü (Özel Gereksinimli Bireylerle Empati üzerine)",
@@ -418,11 +437,12 @@ const COMBINED_DB = {
       "y4_bas": "01.11.2028",
       "y4_bit": "30.04.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi"
+      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 21,
-      "tema": 5,
+      "tema": 3,
       "sh": 2,
       "kod": "5.2.1",
       "eylem_adi": "23 Nisan haftasında ilçemizdeki dezavantajlı bir ilkokula ziyaret ve hediye Götürülmesi",
@@ -432,18 +452,19 @@ const COMBINED_DB = {
       "genel_bitis": "30.04.2029",
       "y1_bas": "01.04.2026",
       "y1_bit": "30.04.2026",
-      "y2_bas": "01.04.2027",
-      "y2_bit": "30.04.2027",
+      "y2_bas": "20.04.2027",
+      "y2_bit": "27.04.2027",
       "y3_bas": "01.04.2028",
       "y3_bit": "30.04.2028",
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 5000,
-      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi"
+      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 22,
-      "tema": 5,
+      "tema": 3,
       "sh": 2,
       "kod": "5.2.2",
       "eylem_adi": "Özel Eğitim Uygulama Okulu'na Ziyaret ve Hediye Götürülmesi",
@@ -460,11 +481,12 @@ const COMBINED_DB = {
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 3000,
-      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi"
+      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 23,
-      "tema": 5,
+      "tema": 3,
       "sh": 3,
       "kod": "5.3.1",
       "eylem_adi": "Okul Risk Analizi Hazırlanması",
@@ -475,17 +497,18 @@ const COMBINED_DB = {
       "y1_bas": "01.10.2025",
       "y1_bit": "31.10.2025",
       "y2_bas": "01.10.2026",
-      "y2_bit": "31.10.2026",
+      "y2_bit": "31.12.2026",
       "y3_bas": "01.10.2027",
       "y3_bit": "31.10.2027",
       "y4_bas": "01.10.2028",
       "y4_bit": "31.10.2028",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi"
+      "sorumlu": "Tema Lideri, Onur Kurulu, Öğrenci MECLISI, Rehberlik Servisi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 24,
-      "tema": 6,
+      "tema": 3,
       "sh": 1,
       "kod": "6.1.1",
       "eylem_adi": "Öğrenme eksikliklerine yönelik takviye dersler verilmesi",
@@ -495,18 +518,19 @@ const COMBINED_DB = {
       "genel_bitis": "20.06.2026",
       "y1_bas": "01.11.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": NaN,
-      "y2_bit": NaN,
+      "y2_bas": "01.11.2026",
+      "y2_bit": "31.05.2027",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 25,
-      "tema": 6,
+      "tema": 3,
       "sh": 2,
       "kod": "6.2.1",
       "eylem_adi": "Müzede Dersim Var Etkinliği",
@@ -523,11 +547,12 @@ const COMBINED_DB = {
       "y4_bas": "01.05.2029",
       "y4_bit": "31.05.2029",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 26,
-      "tema": 6,
+      "tema": 3,
       "sh": 2,
       "kod": "6.2.2",
       "eylem_adi": "Cafe'de İngilizce Konuşma Pratiği Dersi",
@@ -544,11 +569,12 @@ const COMBINED_DB = {
       "y4_bas": "01.05.2029",
       "y4_bit": "31.05.2029",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 27,
-      "tema": 6,
+      "tema": 3,
       "sh": 2,
       "kod": "6.2.3",
       "eylem_adi": "English Scrabble Turnuvası",
@@ -565,11 +591,12 @@ const COMBINED_DB = {
       "y4_bas": "01.01.2029",
       "y4_bit": "31.01.2029",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 28,
-      "tema": 6,
+      "tema": 3,
       "sh": 2,
       "kod": "6.2.4",
       "eylem_adi": "Dış Mekanda Kitap Tahlili",
@@ -580,17 +607,18 @@ const COMBINED_DB = {
       "y1_bas": "01.06.2026",
       "y1_bit": "20.06.2026",
       "y2_bas": "01.06.2027",
-      "y2_bit": "18.06.2027",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.06.2028",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.06.2029",
       "y4_bit": "15.06.2029",
       "butce": 1000,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 29,
-      "tema": 6,
+      "tema": 3,
       "sh": 2,
       "kod": "6.2.5",
       "eylem_adi": "Almanca: Sprechstunde (Konuşma Saati) Kültür Sanat Mekanlarını Gezerek İngilizce ve Almanca Deneyim Aktarımı",
@@ -607,11 +635,12 @@ const COMBINED_DB = {
       "y4_bas": "01.10.2028",
       "y4_bit": "31.05.2029",
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 30,
-      "tema": 6,
+      "tema": 3,
       "sh": 3,
       "kod": "6.3.1",
       "eylem_adi": "Kulüp Tanıtım Günleri ile Öğrencilerin İlgi ve Yeteneklerine Göre Kulüp Seçmeleri",
@@ -621,18 +650,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.10.2025",
       "y1_bas": "01.10.2025",
       "y1_bit": "31.10.2025",
-      "y2_bas": NaN,
-      "y2_bit": NaN,
+      "y2_bas": "15.09.2026",
+      "y2_bit": "30.09.2026",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi"
+      "sorumlu": "Okul Yönetimi, Rehberlik, Tarih Zümresi, İngilizce Zümresi, Tde Zümresi, Almanca Zümresi",
+      "tema_adi": "Etkili Yönetim"
     },
     {
       "no": 31,
-      "tema": 7,
+      "tema": 4,
       "sh": 1,
       "kod": "7.1.1",
       "eylem_adi": "Velilere “Aile İçi İletişim” Konulu Seminer",
@@ -643,17 +673,18 @@ const COMBINED_DB = {
       "y1_bas": "01.02.2026",
       "y1_bit": "28.02.2026",
       "y2_bas": "01.02.2027",
-      "y2_bit": "28.02.2027",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.02.2028",
       "y3_bit": "29.02.2028",
       "y4_bas": "01.02.2029",
       "y4_bit": "28.02.2029",
       "butce": 0,
-      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü"
+      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü",
+      "tema_adi": "Rehberlik ve Yönlendirme Faaliyetleri"
     },
     {
       "no": 32,
-      "tema": 7,
+      "tema": 4,
       "sh": 2,
       "kod": "7.2.1",
       "eylem_adi": "Öğrencilere “Siber Zorbalık ve Akran Zorbalığı” Eğitimi",
@@ -663,18 +694,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.03.2029",
       "y1_bas": "01.03.2026",
       "y1_bit": "31.03.2026",
-      "y2_bas": "01.03.2027",
-      "y2_bit": "31.03.2027",
+      "y2_bas": "01.10.2026",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.03.2028",
       "y3_bit": "31.03.2028",
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü"
+      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü",
+      "tema_adi": "Rehberlik ve Yönlendirme Faaliyetleri"
     },
     {
       "no": 33,
-      "tema": 7,
+      "tema": 4,
       "sh": 3,
       "kod": "7.3.1",
       "eylem_adi": "“İhmal ve İstismar Farkındalığı” Konulu Broşür Hazırlanması (Veli, Öğrenci ve Öğretmen Broşürleri)",
@@ -684,18 +716,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.03.2029",
       "y1_bas": "01.03.2026",
       "y1_bit": "31.03.2026",
-      "y2_bas": "01.03.2027",
-      "y2_bit": "31.03.2027",
+      "y2_bas": "01.10.2026",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.03.2028",
       "y3_bit": "31.03.2028",
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü"
+      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü",
+      "tema_adi": "Rehberlik ve Yönlendirme Faaliyetleri"
     },
     {
       "no": 34,
-      "tema": 7,
+      "tema": 4,
       "sh": 4,
       "kod": "7.4.1",
       "eylem_adi": "Üniversite Tanıtım Gezileri",
@@ -706,17 +739,18 @@ const COMBINED_DB = {
       "y1_bas": "01.10.2025",
       "y1_bit": "31.03.2026",
       "y2_bas": "01.10.2026",
-      "y2_bit": "31.03.2027",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "31.03.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü"
+      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü",
+      "tema_adi": "Rehberlik ve Yönlendirme Faaliyetleri"
     },
     {
       "no": 35,
-      "tema": 7,
+      "tema": 4,
       "sh": 4,
       "kod": "7.4.2",
       "eylem_adi": "İAAL Girişimcilik Zirvesi (İstanbul liseler arası)",
@@ -733,11 +767,12 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü"
+      "sorumlu": "Rehberlik Servisi, Girişimcilik Kulübü",
+      "tema_adi": "Rehberlik ve Yönlendirme Faaliyetleri"
     },
     {
       "no": 36,
-      "tema": 8,
+      "tema": 5,
       "sh": 1,
       "kod": "8.1.1",
       "eylem_adi": "Akademik Hedef Belirleme Formu Doldurma",
@@ -754,11 +789,12 @@ const COMBINED_DB = {
       "y4_bas": "01.02.2029",
       "y4_bit": "28.02.2029",
       "butce": 150000,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 37,
-      "tema": 8,
+      "tema": 5,
       "sh": 1,
       "kod": "8.1.2",
       "eylem_adi": "Kendini Değerlendirme Envanteri Uygulaması",
@@ -769,17 +805,18 @@ const COMBINED_DB = {
       "y1_bas": "01.10.2025",
       "y1_bit": "31.10.2025",
       "y2_bas": "01.10.2026",
-      "y2_bit": "31.10.2026",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "31.10.2027",
       "y4_bas": "01.10.2028",
       "y4_bit": "31.10.2028",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 38,
-      "tema": 8,
+      "tema": 5,
       "sh": 1,
       "kod": "8.1.3",
       "eylem_adi": "9. Sınıflara Mesleki Beceri Envanteri (MEB) Uygulanması",
@@ -796,11 +833,12 @@ const COMBINED_DB = {
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 39,
-      "tema": 8,
+      "tema": 5,
       "sh": 1,
       "kod": "8.1.4",
       "eylem_adi": "Öğrencilere Mesleki İlgi Envanteri Uygulaması",
@@ -811,17 +849,18 @@ const COMBINED_DB = {
       "y1_bas": "01.10.2025",
       "y1_bit": "28.02.2026",
       "y2_bas": "01.10.2026",
-      "y2_bit": "31.10.2026",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "31.10.2027",
       "y4_bas": "01.10.2028",
       "y4_bit": "31.10.2028",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 40,
-      "tema": 8,
+      "tema": 5,
       "sh": 1,
       "kod": "8.1.5",
       "eylem_adi": "Ders-Meslek İlişkisi Haritası Oluşturulması",
@@ -831,18 +870,19 @@ const COMBINED_DB = {
       "genel_bitis": "30.11.2028",
       "y1_bas": "01.03.2026",
       "y1_bit": "31.03.2026",
-      "y2_bas": "01.11.2026",
-      "y2_bit": "30.11.2026",
+      "y2_bas": "01.10.2026",
+      "y2_bit": "20.06.2027",
       "y3_bas": "01.11.2027",
       "y3_bit": "30.11.2027",
       "y4_bas": "01.11.2028",
       "y4_bit": "30.11.2028",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 41,
-      "tema": 8,
+      "tema": 5,
       "sh": 2,
       "kod": "8.2.1",
       "eylem_adi": "Sınıf İçi Motivasyon Panosu Hazırlama (Sınıf Öğretmenleri)",
@@ -853,17 +893,18 @@ const COMBINED_DB = {
       "y1_bas": "01.10.2025",
       "y1_bit": "31.01.2026",
       "y2_bas": "01.10.2026",
-      "y2_bit": "31.01.2027",
+      "y2_bit": "31.10.2026",
       "y3_bas": "01.10.2027",
       "y3_bit": "31.01.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "31.01.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 42,
-      "tema": 8,
+      "tema": 5,
       "sh": 3,
       "kod": "8.3.1",
       "eylem_adi": "Veli Bilgilendirme Toplantıları ve Birebir Öğretmen Görüşmeleri",
@@ -873,18 +914,19 @@ const COMBINED_DB = {
       "genel_bitis": "28.02.2029",
       "y1_bas": "01.11.2025",
       "y1_bit": "28.02.2026",
-      "y2_bas": "01.11.2026",
-      "y2_bit": "28.02.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.11.2027",
       "y3_bit": "29.02.2028",
       "y4_bas": "01.11.2028",
       "y4_bit": "28.02.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 43,
-      "tema": 8,
+      "tema": 5,
       "sh": 4,
       "kod": "8.4.1",
       "eylem_adi": "Teknoloji Desteğiyle Fizik Dersinin Desteklenmesi",
@@ -894,18 +936,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 44,
-      "tema": 8,
+      "tema": 5,
       "sh": 4,
       "kod": "8.4.2",
       "eylem_adi": "Online Ödev ve Ders Etkinlikleri Takibi",
@@ -915,18 +958,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi"
+      "sorumlu": "Tema Lideri, Rehberlik, Sınıf Rehber ÖĞRETMENLERI, Fizik Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 45,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.1",
       "eylem_adi": "Ben Okuyorum İstanbul Okuyor Projesi",
@@ -936,18 +980,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 46,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.2",
       "eylem_adi": "Roman Kahramanları Haftası",
@@ -964,11 +1009,12 @@ const COMBINED_DB = {
       "y4_bas": "01.12.2028",
       "y4_bit": "31.12.2028",
       "butce": 10000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 47,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.3",
       "eylem_adi": "Sene Sonu Tiyatro Kulübü Gösterisi",
@@ -978,18 +1024,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.05.2026",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.05.2027",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "01.04.2027",
+      "y2_bit": "01.04.2027",
       "y3_bas": "01.05.2028",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.05.2029",
       "y4_bit": "15.06.2029",
       "butce": 20000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 48,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.4",
       "eylem_adi": "İstanbul Geneli Münazara Kulübü Turnuvası",
@@ -1006,11 +1053,12 @@ const COMBINED_DB = {
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 150000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 49,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.5",
       "eylem_adi": "Müzik Zümresi kulübünün Sene Sonu Gösterisi",
@@ -1021,17 +1069,18 @@ const COMBINED_DB = {
       "y1_bas": "01.06.2026",
       "y1_bit": "20.06.2026",
       "y2_bas": "01.06.2027",
-      "y2_bit": "18.06.2027",
+      "y2_bit": "30.06.2027",
       "y3_bas": "01.06.2028",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.06.2029",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 50,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.6",
       "eylem_adi": "Resim Zümresi Kulübünün Sene Sonu Resim Zümresi Sergisi",
@@ -1042,17 +1091,18 @@ const COMBINED_DB = {
       "y1_bas": "01.06.2026",
       "y1_bit": "20.06.2026",
       "y2_bas": "01.06.2027",
-      "y2_bit": "18.06.2027",
+      "y2_bit": "30.06.2027",
       "y3_bas": "01.06.2028",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.06.2029",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 51,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.7",
       "eylem_adi": "8 Mart Kadınlar Günü ile ilgili görsel materyaller hazırlanması",
@@ -1069,11 +1119,12 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 15000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 52,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.8",
       "eylem_adi": "Ulusal düzeyde gerçekleşen fotoğraf, kısa film, vb. yarışmalara öğrenci katılımın sağlanması",
@@ -1083,18 +1134,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 5000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 53,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.9",
       "eylem_adi": "Tirat Sahneleme Yarışması",
@@ -1111,11 +1163,12 @@ const COMBINED_DB = {
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 54,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.10",
       "eylem_adi": "Şiir Okuma Yarışması",
@@ -1132,11 +1185,12 @@ const COMBINED_DB = {
       "y4_bas": "01.05.2029",
       "y4_bit": "31.05.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 55,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.11",
       "eylem_adi": "Şiir Dinletisi",
@@ -1153,11 +1207,12 @@ const COMBINED_DB = {
       "y4_bas": "01.05.2029",
       "y4_bit": "31.05.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 56,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.12",
       "eylem_adi": "Eleştirel Film Okumaları",
@@ -1174,11 +1229,12 @@ const COMBINED_DB = {
       "y4_bas": "01.11.2028",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 57,
-      "tema": 9,
+      "tema": 5,
       "sh": 1,
       "kod": "9.1.13",
       "eylem_adi": "Yazar Buluşmaları",
@@ -1188,18 +1244,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 58,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.1",
       "eylem_adi": "TÜBİTAK 4006 Şenliği",
@@ -1216,11 +1273,12 @@ const COMBINED_DB = {
       "y4_bas": "01.05.2029",
       "y4_bit": "31.05.2029",
       "butce": 5000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 59,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.3",
       "eylem_adi": "Cogito Sosyal Bilgiler Çalıştayı",
@@ -1237,11 +1295,12 @@ const COMBINED_DB = {
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 80000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 60,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.5",
       "eylem_adi": "14 Mart Pi Günü etkinlikleri",
@@ -1258,11 +1317,12 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 2000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 61,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.6",
       "eylem_adi": "Dijital Okul Biyoloji Zümresi Dergisi",
@@ -1273,17 +1333,18 @@ const COMBINED_DB = {
       "y1_bas": "01.11.2025",
       "y1_bit": "31.03.2026",
       "y2_bas": "01.11.2026",
-      "y2_bit": "30.11.2026",
+      "y2_bit": "31.05.2027",
       "y3_bas": "01.11.2027",
       "y3_bit": "30.11.2027",
       "y4_bas": "01.11.2028",
       "y4_bit": "30.11.2028",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 62,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.8",
       "eylem_adi": "TÜBİTAK Bilim Söyleşileri",
@@ -1300,11 +1361,12 @@ const COMBINED_DB = {
       "y4_bas": "01.02.2029",
       "y4_bit": "28.02.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 63,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.9",
       "eylem_adi": "Bilim Olimpiyatları çalışmaları ve başvurusu",
@@ -1315,17 +1377,18 @@ const COMBINED_DB = {
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
       "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 64,
-      "tema": 9,
+      "tema": 5,
       "sh": 3,
       "kod": "9.3.1",
       "eylem_adi": "Okul içi voleybol turnuvalarının düzenlenmesi",
@@ -1335,18 +1398,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.05.2029",
       "y1_bas": "01.05.2026",
       "y1_bit": "31.05.2026",
-      "y2_bas": "01.05.2027",
-      "y2_bit": "31.05.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.05.2028",
       "y3_bit": "31.05.2028",
       "y4_bas": "01.05.2029",
       "y4_bit": "31.05.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 65,
-      "tema": 9,
+      "tema": 5,
       "sh": 3,
       "kod": "9.3.2",
       "eylem_adi": "Okul içi basketbol turnuvalarının düzenlenmesi",
@@ -1356,18 +1420,19 @@ const COMBINED_DB = {
       "genel_bitis": "30.04.2029",
       "y1_bas": "01.04.2026",
       "y1_bit": "30.04.2026",
-      "y2_bas": "01.04.2027",
-      "y2_bit": "30.04.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.04.2028",
       "y3_bit": "30.04.2028",
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 66,
-      "tema": 9,
+      "tema": 5,
       "sh": 3,
       "kod": "9.3.3",
       "eylem_adi": "Okul içi futbol turnuvalarının düzenlenmesi",
@@ -1377,18 +1442,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.10.2028",
       "y1_bas": "01.10.2025",
       "y1_bit": "31.10.2025",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "31.10.2026",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "31.10.2027",
       "y4_bas": "01.10.2028",
       "y4_bit": "31.10.2028",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 67,
-      "tema": 9,
+      "tema": 5,
       "sh": 3,
       "kod": "9.3.4",
       "eylem_adi": "Geleneksel Ayhan Suskun Satranç Kulübü Turnuvasının düzenlenmesi",
@@ -1399,17 +1465,18 @@ const COMBINED_DB = {
       "y1_bas": "01.06.2026",
       "y1_bit": "20.06.2026",
       "y2_bas": "01.06.2027",
-      "y2_bit": "18.06.2027",
+      "y2_bit": "26.06.2027",
       "y3_bas": "01.06.2028",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.06.2029",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 68,
-      "tema": 9,
+      "tema": 5,
       "sh": 3,
       "kod": "9.3.5",
       "eylem_adi": "Oryantring Kulübü eğitimlerinin verilmesi ve yarışmalara katılım",
@@ -1419,18 +1486,19 @@ const COMBINED_DB = {
       "genel_bitis": "15.06.2029",
       "y1_bas": "01.10.2025",
       "y1_bit": "20.06.2026",
-      "y2_bas": "01.10.2026",
-      "y2_bit": "18.06.2027",
+      "y2_bas": "15.09.2026",
+      "y2_bit": "15.06.2027",
       "y3_bas": "01.10.2027",
       "y3_bit": "16.06.2028",
       "y4_bas": "01.10.2028",
       "y4_bit": "15.06.2029",
       "butce": 0,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 69,
-      "tema": 9,
+      "tema": 5,
       "sh": 4,
       "kod": "9.4.1",
       "eylem_adi": "Okul saksılarının çiçeklendirilmesi ve bakımı",
@@ -1447,11 +1515,12 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 2000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 70,
-      "tema": 9,
+      "tema": 5,
       "sh": 4,
       "kod": "9.4.2",
       "eylem_adi": "Çorbada Tuzun Olsun Sosyal Sorumluluk Projesi",
@@ -1468,11 +1537,12 @@ const COMBINED_DB = {
       "y4_bas": "01.03.2029",
       "y4_bit": "31.03.2029",
       "butce": 5000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 71,
-      "tema": 9,
+      "tema": 5,
       "sh": 4,
       "kod": "9.4.3",
       "eylem_adi": "Çak Bi Pati Projesi ( Sokak hayvanları ve barınak hayvanları için destek etkinliği)",
@@ -1489,11 +1559,12 @@ const COMBINED_DB = {
       "y4_bas": "01.04.2029",
       "y4_bit": "30.04.2029",
       "butce": 5000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 72,
-      "tema": 9,
+      "tema": 5,
       "sh": 4,
       "kod": "9.4.4",
       "eylem_adi": "Ramazan Gıda Bağışı Kampanyası",
@@ -1503,18 +1574,19 @@ const COMBINED_DB = {
       "genel_bitis": "28.02.2029",
       "y1_bas": "01.03.2026",
       "y1_bit": "31.03.2026",
-      "y2_bas": "01.02.2027",
-      "y2_bit": "28.02.2027",
+      "y2_bas": "17.02.2027",
+      "y2_bit": "17.03.2027",
       "y3_bas": "01.02.2028",
       "y3_bit": "29.02.2028",
       "y4_bas": "01.02.2029",
       "y4_bit": "28.02.2029",
       "butce": 50000,
-      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü"
+      "sorumlu": "Tde Zümresi, Müzik Zümresi, Resim Zümresi, Matematik Zümresi, Biyoloji Zümresi, Sosyal Bilimler Zümresi, Beden Eğitimi Zümresi, Onur Kurulu, Tiyatro Kulübü, Münazara Kulübü, Satranç Kulübü, Oryantring Kulübü, Değerler Kulübü",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 73,
-      "tema": 10,
+      "tema": 5,
       "sh": 1,
       "kod": "10.1.1",
       "eylem_adi": "Veli Okuma Kulübü (Sağlıklı Yaşam ve Doğa temalı)",
@@ -1524,18 +1596,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.03.2029",
       "y1_bas": "01.02.2026",
       "y1_bit": "30.04.2026",
-      "y2_bas": "01.01.2027",
-      "y2_bit": "31.03.2027",
+      "y2_bas": "01.02.2027",
+      "y2_bit": "30.04.2027",
       "y3_bas": "01.01.2028",
       "y3_bit": "31.03.2028",
       "y4_bas": "01.01.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, İngilizce Zümresi, Coğrafya Zümresi"
+      "sorumlu": "Tema Lideri, İngilizce Zümresi, Coğrafya Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 74,
-      "tema": 10,
+      "tema": 5,
       "sh": 2,
       "kod": "10.2.1",
       "eylem_adi": "Dünya Temizlik Günü etkinliklerine öğrenci katılımı",
@@ -1545,18 +1618,19 @@ const COMBINED_DB = {
       "genel_bitis": "30.09.2026",
       "y1_bas": "01.09.2026",
       "y1_bit": "30.09.2026",
-      "y2_bas": NaN,
-      "y2_bit": NaN,
+      "y2_bas": "01.09.2026",
+      "y2_bit": "30.09.2026",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 0,
-      "sorumlu": "Tema Lideri, İngilizce Zümresi, Coğrafya Zümresi"
+      "sorumlu": "Tema Lideri, İngilizce Zümresi, Coğrafya Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 75,
-      "tema": 10,
+      "tema": 5,
       "sh": 3,
       "kod": "10.3.1",
       "eylem_adi": "Doğada Bir Gün",
@@ -1566,18 +1640,19 @@ const COMBINED_DB = {
       "genel_bitis": "31.03.2029",
       "y1_bas": "01.02.2026",
       "y1_bit": "30.04.2026",
-      "y2_bas": "01.01.2027",
-      "y2_bit": "31.03.2027",
+      "y2_bas": "01.02.2027",
+      "y2_bit": "30.04.2027",
       "y3_bas": "01.01.2028",
       "y3_bit": "31.03.2028",
       "y4_bas": "01.01.2029",
       "y4_bit": "31.03.2029",
       "butce": 0,
-      "sorumlu": "Tema Lideri, İngilizce Zümresi, Coğrafya Zümresi"
+      "sorumlu": "Tema Lideri, İngilizce Zümresi, Coğrafya Zümresi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 76,
-      "tema": 9,
+      "tema": 5,
       "sh": 2,
       "kod": "9.2.10",
       "eylem_adi": "Liselerde Bilim Uygulamalari Projesi etkinlikleri",
@@ -1594,12 +1669,13 @@ const COMBINED_DB = {
       "y4_bas": "01.10.2028",
       "y4_bit": "31.05.2029",
       "butce": 3000,
-      "sorumlu": "Tde ZUMRESI, Muzik ZUMRESI, Resim ZUMRESI, Matematik Zumresi, Biyoloji ZUMRESI, Sosyal Bilimler ZUMRESI, Beden Egitimi ZUMRESI, Onur Kurulu, Tiyatro KULUBU, Munazara KULUBU, Satranc KULUBU, Oryantring KULUBU, Degerler KULUBU"
+      "sorumlu": "Tde ZUMRESI, Muzik ZUMRESI, Resim ZUMRESI, Matematik Zumresi, Biyoloji ZUMRESI, Sosyal Bilimler ZUMRESI, Beden Egitimi ZUMRESI, Onur Kurulu, Tiyatro KULUBU, Munazara KULUBU, Satranc KULUBU, Oryantring KULUBU, Degerler KULUBU",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 77,
-      "tema": 9,
-      "sh": 3,
+      "tema": 5,
+      "sh": 2,
       "kod": "9.3.1",
       "eylem_adi": "TEKNOFEST'e öğrenci katılımının sağlanması",
       "tip": "B",
@@ -1608,19 +1684,20 @@ const COMBINED_DB = {
       "genel_bitis": "31.05.2026",
       "y1_bas": "01.10.2025",
       "y1_bit": "31.05.2026",
-      "y2_bas": NaN,
-      "y2_bit": NaN,
+      "y2_bas": "01.10.2026",
+      "y2_bit": "31.05.2027",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 5000,
-      "sorumlu": "Fen/edebiyat ZÜMRELERI, Okul İdaresi, Rehberlik Servisi"
+      "sorumlu": "Fen/edebiyat ZÜMRELERI, Okul İdaresi, Rehberlik Servisi",
+      "tema_adi": "Akademik Başarı"
     },
     {
       "no": 78,
-      "tema": 9,
-      "sh": 3,
+      "tema": 5,
+      "sh": 2,
       "kod": "9.3.2",
       "eylem_adi": "TÜBİTAK 2204-A ve 2204-B Lise Öğrencileri Araştırma Projelerine katılım sağlanması",
       "tip": "B",
@@ -1629,14 +1706,37 @@ const COMBINED_DB = {
       "genel_bitis": "31.05.2026",
       "y1_bas": "01.10.2025",
       "y1_bit": "31.05.2026",
-      "y2_bas": NaN,
-      "y2_bit": NaN,
+      "y2_bas": "01.10.2026",
+      "y2_bit": "31.10.2026",
       "y3_bas": NaN,
       "y3_bit": NaN,
       "y4_bas": NaN,
       "y4_bit": NaN,
       "butce": 5000,
-      "sorumlu": "Fen/edebiyat ZÜMRELERI, Okul İdaresi, Rehberlik Servisi"
+      "sorumlu": "Fen/edebiyat ZÜMRELERI, Okul İdaresi, Rehberlik Servisi",
+      "tema_adi": "Akademik Başarı"
+    },
+    {
+      "no": 79,
+      "tema": 3,
+      "tema_adi": "Etkili Yönetim",
+      "sh": 4,
+      "kod": "3.4.79",
+      "eylem_adi": "Özel Eğitim İhtiyacı Olan Öğrenciler Hakkında Öğretmenlere Farkındalık Kazandırılması",
+      "tip": "B",
+      "tekrar": 4,
+      "genel_baslangic": "01.11.2026",
+      "genel_bitis": "20.06.2027",
+      "y1_bas": NaN,
+      "y1_bit": NaN,
+      "y2_bas": "01.11.2026",
+      "y2_bit": "20.06.2027",
+      "y3_bas": NaN,
+      "y3_bit": NaN,
+      "y4_bas": NaN,
+      "y4_bit": NaN,
+      "butce": 0,
+      "sorumlu": "Rehberlik Servisi"
     }
   ],
   "oo_db": [
@@ -1674,8 +1774,8 @@ const COMBINED_DB = {
       "tekrar": 2,
       "baslangic_1": "01.11.2025",
       "bitis_1": "30.11.2025",
-      "baslangic_2": "01.11.2026",
-      "bitis_2": "30.11.2026",
+      "baslangic_2": "03.11.2026",
+      "bitis_2": "28.11.2026",
       "baslangic_3": NaN,
       "bitis_3": NaN,
       "baslangic_4": NaN,
@@ -1703,7 +1803,7 @@ const COMBINED_DB = {
       "baslangic_1": "01.06.2026",
       "bitis_1": "30.06.2026",
       "baslangic_2": "01.06.2027",
-      "bitis_2": "30.06.2027",
+      "bitis_2": "26.06.2027",
       "baslangic_3": "01.06.2026",
       "bitis_3": "30.06.2026",
       "baslangic_4": "01.06.2027",
@@ -1716,7 +1816,7 @@ const COMBINED_DB = {
       "tekrar": 0,
       "baslangic_1": "01.11.2025",
       "bitis_1": "30.11.2025",
-      "baslangic_2": "01.11.2026",
+      "baslangic_2": "03.11.2026",
       "bitis_2": "30.11.2026",
       "baslangic_3": "01.11.2025",
       "bitis_3": "30.11.2025",
@@ -1731,7 +1831,7 @@ const COMBINED_DB = {
       "baslangic_1": "01.12.2025",
       "bitis_1": "31.12.2025",
       "baslangic_2": "01.12.2026",
-      "bitis_2": "31.12.2026",
+      "bitis_2": "30.12.2026",
       "baslangic_3": NaN,
       "bitis_3": NaN,
       "baslangic_4": NaN,

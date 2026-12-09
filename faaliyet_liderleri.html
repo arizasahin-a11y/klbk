@@ -365,7 +365,7 @@
         </div>
     </div>
 
-    <script src="js/pts_db_data.js?v=2026.04.30.1"></script>
+    <script src="js/pts_db_data.js?v=2026.12.09.1"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
     
@@ -885,15 +885,15 @@ let globalLeadersMap = new Map();
                 if (raw.leadersByYear && Array.isArray(raw.leadersByYear[selectedYear])) {
                     return raw.leadersByYear[selectedYear];
                 }
-                if (selectedYear === '2025 - 2026') {
-                    return raw.leaders || [];
+                if (raw.leadersByYear && Array.isArray(raw.leadersByYear['2025 - 2026']) && raw.leadersByYear['2025 - 2026'].length > 0) {
+                    return raw.leadersByYear['2025 - 2026'];
                 }
-                return [];
+                if (Array.isArray(raw.leaders) && raw.leaders.length > 0) {
+                    return raw.leaders;
+                }
             }
-            if (selectedYear === '2025 - 2026') {
-                if (typeof DEFAULT_ACTIVITY_LEADERS !== 'undefined' && DEFAULT_ACTIVITY_LEADERS[planId]) {
-                    return DEFAULT_ACTIVITY_LEADERS[planId];
-                }
+            if (typeof DEFAULT_ACTIVITY_LEADERS !== 'undefined' && DEFAULT_ACTIVITY_LEADERS[planId]) {
+                return DEFAULT_ACTIVITY_LEADERS[planId];
             }
             return [];
         }
@@ -1237,13 +1237,11 @@ let globalLeadersMap = new Map();
             _leadersRawMap.forEach((_, planId) => {
                 _leadersMap.set(planId, getLeadersForPlan(planId, selectedEduYear));
             });
-            if (selectedEduYear === '2025 - 2026') {
-                Object.keys(DEFAULT_ACTIVITY_LEADERS).forEach(planId => {
-                    if (!_leadersMap.has(planId) || _leadersMap.get(planId).length === 0) {
-                        _leadersMap.set(planId, DEFAULT_ACTIVITY_LEADERS[planId]);
-                    }
-                });
-            }
+            Object.keys(DEFAULT_ACTIVITY_LEADERS).forEach(planId => {
+                if (!_leadersMap.has(planId) || _leadersMap.get(planId).length === 0) {
+                    _leadersMap.set(planId, DEFAULT_ACTIVITY_LEADERS[planId]);
+                }
+            });
             globalLeadersMap = _leadersMap;
 
             const teacherSet = new Set(baseTeachers);
@@ -1349,13 +1347,9 @@ let globalLeadersMap = new Map();
 
                 let actLeaders = getLeadersForPlan(planId, selectedYear);
                 if (!actLeaders || actLeaders.length === 0) {
-                    if (selectedYear === '2025 - 2026') {
-                        const rawSorumlu = isOG ? (item.sorumlu || '') : (item.sorumlu_verisi || '');
-                        if (rawSorumlu) {
-                            actLeaders = rawSorumlu.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
-                        } else {
-                            actLeaders = [];
-                        }
+                    const rawSorumlu = isOG ? (item.sorumlu || '') : (item.sorumlu_verisi || '');
+                    if (rawSorumlu) {
+                        actLeaders = rawSorumlu.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
                     } else {
                         actLeaders = [];
                     }

@@ -2736,15 +2736,14 @@ function getLeadersForPlanAndYear(planId, eduYear) {
         if (raw.leadersByYear && Array.isArray(raw.leadersByYear[selectedYear])) {
             return raw.leadersByYear[selectedYear];
         }
-        if (selectedYear === '2025 - 2026') {
-            return raw.leaders || [];
+        if (raw.leadersByYear && Array.isArray(raw.leadersByYear['2025 - 2026']) && raw.leadersByYear['2025 - 2026'].length > 0) {
+            return raw.leadersByYear['2025 - 2026'];
         }
-        return [];
+        if (Array.isArray(raw.leaders) && raw.leaders.length > 0) {
+            return raw.leaders;
+        }
     }
-    if (selectedYear === '2025 - 2026') {
-        return activityLeadersCache.get(planId) || [];
-    }
-    return [];
+    return activityLeadersCache.get(planId) || [];
 }
 
 function getLeadersMapForCurrentYear(eduYear) {
