@@ -4266,14 +4266,24 @@ function renderUploadedFilesList() {
 }
 
 function initFileAttachSystem() {
+    const headerWrap = document.querySelector('#file-attach-section .group-header');
     const header = document.getElementById('file-attach-header');
-    if (header) {
-        header.addEventListener('contextmenu', (e) => {
-            if (e.shiftKey) {
+    const triggerEl = headerWrap || header;
+    if (triggerEl) {
+        let lastShiftTrigger = 0;
+        const handleShiftRightClick = (e) => {
+            if (e.target && e.target.closest && e.target.closest('#btn-add-new-file')) return;
+            if (e.shiftKey && (e.type === 'contextmenu' || e.button === 2)) {
                 e.preventDefault();
+                e.stopPropagation();
+                const now = Date.now();
+                if (now - lastShiftTrigger < 250) return;
+                lastShiftTrigger = now;
                 openFileUploadSettingsModal();
             }
-        });
+        };
+        triggerEl.addEventListener('mousedown', handleShiftRightClick);
+        triggerEl.addEventListener('contextmenu', handleShiftRightClick);
     }
 
     const closeBtn = document.getElementById('fus-close-btn');
