@@ -151,6 +151,10 @@
       "dest": "/api/act_api.js?action=ogrenciPaneli"
     },
     {
+      "src": "/api/drive_proxy",
+      "dest": "/api/act_api.js?action=driveProxy"
+    },
+    {
       "src": "/calismaKaydet",
       "dest": "/api/act_api.js?action=calismaKaydet"
     },
