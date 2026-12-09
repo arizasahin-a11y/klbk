@@ -255,6 +255,16 @@ function migrateOldDataToFirebase() {
 migrateOldDataToFirebase();
 // ----------------------------------------------------
 
+function parseFlexibleDateObj(rawDate) {
+    if (!rawDate) return null;
+    const s = String(rawDate).trim();
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+    m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    if (m) return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+    return null;
+}
+
 function doesReportMatchEduYear(r, targetEduYear) {
     if (!r || !targetEduYear) return false;
     const startYearNum = parseInt(String(targetEduYear).split('-')[0].trim(), 10);
@@ -262,14 +272,9 @@ function doesReportMatchEduYear(r, targetEduYear) {
         const minDate = new Date(startYearNum, 8, 1);
         const maxDate = new Date(startYearNum + 1, 7, 31, 23, 59, 59);
         const rawDate = r.endDate || r.startDate;
-        if (rawDate) {
-            const parsed = parseDBDate(rawDate);
-            if (parsed) {
-                const repDate = new Date(parsed);
-                if (!isNaN(repDate.getTime())) {
-                    return repDate >= minDate && repDate <= maxDate;
-                }
-            }
+        const repDate = parseFlexibleDateObj(rawDate);
+        if (repDate && !isNaN(repDate.getTime())) {
+            return repDate >= minDate && repDate <= maxDate;
         }
     }
     return r.eduYear === targetEduYear;
@@ -2461,8 +2466,11 @@ function checkReportedActivities() {
         }
     });
 
+    const currentEduYear = document.getElementById('edu-year').value;
+
     uniqueReports.forEach(report => {
         if (report.projectType !== typeVal) return;
+        if (!doesReportMatchEduYear(report, currentEduYear)) return;
 
         // Öğretmen filtresi
         if (filterNames.length > 0) {
@@ -2480,8 +2488,7 @@ function checkReportedActivities() {
             return normalizeString(planName) === normReportName;
         });
 
-        const currentEduYear = document.getElementById('edu-year').value;
-        const isCurrentYear = report.eduYear === currentEduYear;
+        const isCurrentYear = doesReportMatchEduYear(report, currentEduYear);
         let showItem = true;
         let planDates = "";
 
