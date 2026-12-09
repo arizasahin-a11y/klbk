@@ -270,6 +270,37 @@
                 </div>
             </div>
 
+            <!-- Dosya Ekle Bölümü -->
+            <div class="checkbox-group full-width" id="file-attach-section" style="margin-bottom: 1.5rem;">
+                <div class="group-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <label id="file-attach-header" style="cursor:pointer; user-select:none;" title="Yükleme ayarları için SHIFT + Sağ Tık yapın">
+                        <i class="fas fa-folder-open" style="color:#38bdf8; margin-right:6px;"></i>DOSYA EKLE
+                    </label>
+                    <button type="button" id="btn-add-new-file" class="btn-secondary" style="padding: 0.45rem 0.9rem; font-size: 0.85rem; display:inline-flex; align-items:center; gap:6px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; border-radius: 8px; cursor: pointer;">
+                        <i class="fas fa-plus"></i> Yeni dosya ekle
+                    </button>
+                </div>
+
+                <!-- + Yeni dosya ekle satırı -->
+                <div id="new-file-upload-row" style="display:none; margin-top: 0.9rem; padding: 0.9rem; background: rgba(255,255,255,0.03); border: 1px dashed rgba(56, 189, 248, 0.35); border-radius: 12px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                        <select id="upload-file-type" style="min-width: 140px; padding: 0.55rem 0.75rem; border-radius: 8px; background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 1px solid var(--border); font-size: 0.9rem;"></select>
+                        <input type="text" id="upload-file-desc" placeholder="Dosya açıklaması yazınız..." style="flex: 1; min-width: 180px; padding: 0.55rem 0.75rem; border-radius: 8px; background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 1px solid var(--border); font-size: 0.9rem;">
+                        <input type="file" id="upload-file-input" style="display:none;">
+                        <button type="button" id="btn-choose-file" class="btn-secondary" style="padding: 0.55rem 0.9rem; font-size: 0.85rem; border-radius: 8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                            <i class="fas fa-file-arrow-up"></i> <span id="chosen-file-name">Dosya Seç</span>
+                        </button>
+                        <button type="button" id="btn-upload-file" class="btn-primary" style="padding: 0.55rem 1.1rem; font-size: 0.85rem; border-radius: 8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                            <i class="fas fa-cloud-upload-alt"></i> Yükle
+                        </button>
+                    </div>
+                    <div id="upload-status-msg" style="margin-top: 8px; font-size: 0.82rem; color: #94a3b8; display:none;"></div>
+                </div>
+
+                <!-- Yüklenmiş Dosyalar Listesi -->
+                <div id="uploaded-files-list" style="margin-top: 0.85rem; display: flex; flex-direction: column; gap: 8px;"></div>
+            </div>
+
             <hr style="opacity: 0.1; margin: 2rem 0;">
 
             <!-- Etkinlik Durumu Seçimi -->
@@ -685,11 +716,61 @@
         </div>
     </div>
 
+    <!-- Dosya Yükleme Ayarları Modal (SHIFT + Sağ Tık) -->
+    <div id="file-upload-settings-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 580px;">
+            <div class="modal-header">
+                <h3 style="color:#38bdf8; margin:0; display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-cloud-upload-alt"></i> Dosya Yükleme Ayarları
+                </h3>
+                <button class="close-modal" id="fus-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" style="display:flex; flex-direction:column; gap:1rem;">
+                <div class="field-group">
+                    <label style="font-weight:700; letter-spacing:0.4px; color:#e2e8f0; margin-bottom:6px; display:block;">DOSYA YÜKLEME ANA KLASÖRÜ</label>
+                    <input type="url" id="fus-root-folder-url" placeholder="https://drive.google.com/drive/folders/..." style="width:100%; padding:0.75rem 0.9rem; border-radius:10px; background:rgba(255,255,255,0.06); color:white; border:1px solid var(--border);">
+                </div>
+
+                <div class="field-group">
+                    <label style="font-weight:700; color:#e2e8f0; margin-bottom:8px; display:block;">YÜKLENECEK BELGE TÜRLERİ</label>
+                    <div class="checkbox-grid" style="grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));">
+                        <label class="checkbox-item"><input type="checkbox" name="fus-allowed-type" value="pdf"> PDF</label>
+                        <label class="checkbox-item"><input type="checkbox" name="fus-allowed-type" value="word"> WORD</label>
+                        <label class="checkbox-item"><input type="checkbox" name="fus-allowed-type" value="jpg"> JPG</label>
+                        <label class="checkbox-item"><input type="checkbox" name="fus-allowed-type" value="mp4"> MP4</label>
+                        <label class="checkbox-item"><input type="checkbox" name="fus-allowed-type" value="mp3"> MP3</label>
+                        <label class="checkbox-item"><input type="checkbox" name="fus-allowed-type" value="xlsx"> XLSX</label>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.85rem; display:flex; flex-direction:column; gap:0.75rem;">
+                    <div class="field-group">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <label style="font-size:0.82rem; color:#94a3b8;">Google Apps Script Web App URL (Drive Yükleme Köprüsü)</label>
+                            <button type="button" id="fus-copy-gas-btn" style="background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; border-radius:6px; padding:2px 8px; font-size:0.75rem; cursor:pointer;">
+                                <i class="fas fa-copy"></i> Hazır Script Kodunu Kopyala
+                            </button>
+                        </div>
+                        <input type="url" id="fus-gas-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; background:rgba(255,255,255,0.05); color:white; border:1px solid var(--border); font-size:0.85rem;">
+                    </div>
+                    <div class="field-group">
+                        <label style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px; display:block;">veya Google OAuth Client ID (Apps Script olmadan doğrudan Drive API için)</label>
+                        <input type="text" id="fus-oauth-client-id" placeholder="xxxx.apps.googleusercontent.com" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; background:rgba(255,255,255,0.05); color:white; border:1px solid var(--border); font-size:0.85rem;">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="fus-cancel-btn">İptal</button>
+                <button class="btn-primary" id="fus-save-btn"><i class="fas fa-save"></i> Kaydet</button>
+            </div>
+        </div>
+    </div>
+
     <script src="js/pts_db_data.js?v=2026.04.30.1"></script>
     <!-- Firebase SDK (Compat Version for traditional non-module environments) -->
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
-    <script src="js/pts_app.js?v=2026.09.23.1"></script>
+    <script src="js/pts_app.js?v=2026.12.09.1"></script>
 
 
 <style>

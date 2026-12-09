@@ -122,6 +122,7 @@ window._doLoadRecord = function(data) {
         document.querySelectorAll('input, textarea').forEach(el => {
             if (typeof updateFilledState === 'function') updateFilledState(el);
         });
+        if (typeof renderUploadedFilesList === 'function') renderUploadedFilesList();
         
         console.log("Record loaded successfully:", data.id);
     } catch (err) {
@@ -382,6 +383,7 @@ function clearAllForm() {
     currentRecordId = null;
     lastSavedData = null;
     document.querySelectorAll('input, textarea').forEach(updateFilledState);
+    if (typeof renderUploadedFilesList === 'function') renderUploadedFilesList();
     checkFormHasContent();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -533,6 +535,7 @@ window.addEventListener('DOMContentLoaded', () => {
             activityInput.addEventListener(evt, (e) => {
                 if (evt === 'input') renderActivitySuggestions(e.target.value);
                 autoSelectTheme();
+                if (typeof renderUploadedFilesList === 'function') renderUploadedFilesList();
             });
         });
     }
@@ -1275,6 +1278,7 @@ function renderActivitySuggestions(fragment) {
                 activityInput.focus();
                 updateFilledState(activityInput);
                 if (planIdInput) updateFilledState(planIdInput);
+                if (typeof renderUploadedFilesList === 'function') renderUploadedFilesList();
             };
             panel.appendChild(div);
         });
@@ -3679,3 +3683,661 @@ function updateSchoolNameAction() {
         .catch(e => alert('Hata: ' + e.message));
 }
 
+
+// =========================================================
+// DOSYA EKLE BÖLÜMÜ (AYARLAR, BULUT YÜKLEME, LİSTELEME VE SİLME)
+// =========================================================
+const ACTIVITY_FILES_STORE = 'activity_files';
+const FILE_TYPE_CONFIG = {
+    pdf:  { label: 'PDF',  accept: '.pdf,application/pdf', exts: ['pdf'], color: '#ef4444', icon: 'fa-file-pdf' },
+    word: { label: 'WORD', accept: '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document', exts: ['doc', 'docx'], color: '#3b82f6', icon: 'fa-file-word' },
+    jpg:  { label: 'JPG',  accept: '.jpg,.jpeg,image/jpeg', exts: ['jpg', 'jpeg'], color: '#10b981', icon: 'fa-file-image' },
+    mp4:  { label: 'MP4',  accept: '.mp4,video/mp4', exts: ['mp4'], color: '#a855f7', icon: 'fa-file-video' },
+    mp3:  { label: 'MP3',  accept: '.mp3,audio/mpeg', exts: ['mp3'], color: '#f59e0b', icon: 'fa-file-audio' },
+    xlsx: { label: 'XLSX', accept: '.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel', exts: ['xlsx', 'xls'], color: '#22c55e', icon: 'fa-file-excel' }
+};
+
+let fileUploadSettings = {
+    rootFolderUrl: '',
+    gasUrl: '',
+    oauthClientId: '',
+    allowedTypes: ['pdf', 'word', 'jpg', 'mp4', 'mp3', 'xlsx']
+};
+let activityFilesCache = [];
+let googleDriveAccessToken = null;
+
+function escapeHtmlForFiles(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function extractDriveFolderId(urlOrId) {
+    const raw = String(urlOrId || '').trim();
+    if (!raw) return '';
+    const m1 = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+    if (m1) return m1[1];
+    const m2 = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m2) return m2[1];
+    if (/^[a-zA-Z0-9_-]{15,}$/.test(raw) && !raw.includes('http')) return raw;
+    return '';
+}
+
+function getProjectFolderDisplayName(projectTypeVal) {
+    const v = String(projectTypeVal || '').toLocaleUpperCase('tr-TR');
+    if (v.includes('GELİŞİM') || v.includes('GELISIM')) return 'Okul Gelişim';
+    if (v.includes('ÖZEL') || v.includes('OZEL')) return 'Okul Özel';
+    return String(projectTypeVal || 'Diğer').trim() || 'Diğer';
+}
+
+function getCurrentActivityContext() {
+    const activityInput = document.getElementById('activity-name');
+    const themeInput = document.getElementById('activity-theme');
+    const eduYearInput = document.getElementById('edu-year');
+    const projRadio = document.querySelector('input[name="project-type"]:checked');
+    const activityName = activityInput ? activityInput.value.trim() : '';
+    const themeName = themeInput ? themeInput.value.trim() : '';
+    const eduYear = eduYearInput ? eduYearInput.value.trim() : '';
+    const projectType = projRadio ? projRadio.value : 'OKUL GELİŞİM PROJESİ';
+    return {
+        activityName,
+        themeName,
+        eduYear,
+        projectType,
+        projectFolder: getProjectFolderDisplayName(projectType),
+        recordId: currentRecordId || ''
+    };
+}
+
+function syncFileUploadSettings() {
+    if (!db) { setTimeout(syncFileUploadSettings, 500); return; }
+    db.collection(SETTINGS_STORE).doc('file_upload_settings').onSnapshot((doc) => {
+        if (doc.exists) {
+            const d = doc.data() || {};
+            fileUploadSettings = {
+                rootFolderUrl: d.rootFolderUrl || '',
+                gasUrl: d.gasUrl || '',
+                oauthClientId: d.oauthClientId || '',
+                allowedTypes: Array.isArray(d.allowedTypes) && d.allowedTypes.length > 0
+                    ? d.allowedTypes
+                    : ['pdf', 'word', 'jpg', 'mp4', 'mp3', 'xlsx']
+            };
+        }
+        populateUploadFileTypeSelect();
+    }, (err) => {
+        console.warn('file_upload_settings sync error:', err);
+    });
+}
+
+function syncActivityFiles() {
+    if (!db) { setTimeout(syncActivityFiles, 500); return; }
+    db.collection(ACTIVITY_FILES_STORE).onSnapshot((snapshot) => {
+        const list = [];
+        snapshot.forEach(doc => {
+            list.push({ id: doc.id, ...doc.data() });
+        });
+        list.sort((a, b) => {
+            const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : (a.createdAtMs || 0);
+            const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : (b.createdAtMs || 0);
+            return tb - ta;
+        });
+        activityFilesCache = list;
+        renderUploadedFilesList();
+    }, (err) => {
+        console.warn('activity_files sync error:', err);
+    });
+}
+
+function populateUploadFileTypeSelect() {
+    const sel = document.getElementById('upload-file-type');
+    const fileInput = document.getElementById('upload-file-input');
+    if (!sel) return;
+    const prevVal = sel.value;
+    const allowed = (fileUploadSettings.allowedTypes || []).filter(t => FILE_TYPE_CONFIG[t]);
+    sel.innerHTML = '';
+    if (allowed.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Tür seçilmedi';
+        sel.appendChild(opt);
+        if (fileInput) fileInput.accept = '';
+        return;
+    }
+    allowed.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = FILE_TYPE_CONFIG[t].label;
+        sel.appendChild(opt);
+    });
+    if (prevVal && allowed.includes(prevVal)) {
+        sel.value = prevVal;
+    }
+    updateFileInputAccept();
+}
+
+function updateFileInputAccept() {
+    const sel = document.getElementById('upload-file-type');
+    const fileInput = document.getElementById('upload-file-input');
+    if (!sel || !fileInput) return;
+    const cfg = FILE_TYPE_CONFIG[sel.value];
+    fileInput.accept = cfg ? cfg.accept : '';
+}
+
+function openFileUploadSettingsModal() {
+    const modal = document.getElementById('file-upload-settings-modal');
+    if (!modal) return;
+    const rootInp = document.getElementById('fus-root-folder-url');
+    const gasInp = document.getElementById('fus-gas-url');
+    const oauthInp = document.getElementById('fus-oauth-client-id');
+    if (rootInp) rootInp.value = fileUploadSettings.rootFolderUrl || '';
+    if (gasInp) gasInp.value = fileUploadSettings.gasUrl || '';
+    if (oauthInp) oauthInp.value = fileUploadSettings.oauthClientId || '';
+
+    const allowed = new Set(fileUploadSettings.allowedTypes || []);
+    document.querySelectorAll('input[name="fus-allowed-type"]').forEach(cb => {
+        cb.checked = allowed.has(cb.value);
+    });
+    modal.style.display = 'flex';
+}
+
+function closeFileUploadSettingsModal() {
+    const modal = document.getElementById('file-upload-settings-modal');
+    if (modal) modal.style.display = 'none';
+}
+
+function saveFileUploadSettings() {
+    const rootFolderUrl = (document.getElementById('fus-root-folder-url')?.value || '').trim();
+    const gasUrl = (document.getElementById('fus-gas-url')?.value || '').trim();
+    const oauthClientId = (document.getElementById('fus-oauth-client-id')?.value || '').trim();
+    const allowedTypes = [];
+    document.querySelectorAll('input[name="fus-allowed-type"]:checked').forEach(cb => {
+        allowedTypes.push(cb.value);
+    });
+
+    if (allowedTypes.length === 0) {
+        alert('Lütfen en az bir belge türü seçin!');
+        return;
+    }
+
+    const payload = {
+        rootFolderUrl,
+        gasUrl,
+        oauthClientId,
+        allowedTypes,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    db.collection(SETTINGS_STORE).doc('file_upload_settings').set(payload, { merge: true })
+        .then(() => {
+            fileUploadSettings = { rootFolderUrl, gasUrl, oauthClientId, allowedTypes };
+            populateUploadFileTypeSelect();
+            closeFileUploadSettingsModal();
+        })
+        .catch(err => {
+            alert('Ayarlar kaydedilirken hata oluştu: ' + err.message);
+        });
+}
+
+function getReadyAppsScriptCode() {
+    return `function extractFolderId(urlOrId) {
+  var s = String(urlOrId || '').trim();
+  var m = s.match(/\\/folders\\/([a-zA-Z0-9_-]+)/);
+  if (m) return m[1];
+  var m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m2) return m2[1];
+  return s;
+}
+
+function getOrCreateSubFolder(parentFolder, name) {
+  var clean = String(name || '').trim();
+  if (!clean) return parentFolder;
+  var it = parentFolder.getFoldersByName(clean);
+  if (it.hasNext()) return it.next();
+  return parentFolder.createFolder(clean);
+}
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    if (data.action === 'delete') {
+      if (data.fileId) {
+        DriveApp.getFileById(data.fileId).setTrashed(true);
+      }
+      return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var rootId = extractFolderId(data.rootFolderUrl);
+    var folder = rootId ? DriveApp.getFolderById(rootId) : DriveApp.getRootFolder();
+    if (data.projectFolder) folder = getOrCreateSubFolder(folder, data.projectFolder);
+    if (data.themeFolder) folder = getOrCreateSubFolder(folder, data.themeFolder);
+    if (data.activityFolder) folder = getOrCreateSubFolder(folder, data.activityFolder);
+
+    var bytes = Utilities.base64Decode(data.base64Data);
+    var blob = Utilities.newBlob(bytes, data.mimeType || 'application/octet-stream', data.fileName);
+    var file = folder.createFile(blob);
+    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
+
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      fileId: file.getId(),
+      fileUrl: file.getUrl(),
+      folderUrl: folder.getUrl()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+}
+
+function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        reader.readAsDataURL(file);
+    });
+}
+
+function loadGoogleIdentityScript() {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+        if (existing) {
+            existing.addEventListener('load', resolve);
+            existing.addEventListener('error', () => reject(new Error('Google kimlik doğrulama yüklenemedi')));
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Google kimlik doğrulama yüklenemedi'));
+        document.head.appendChild(s);
+    });
+}
+
+async function getDriveOAuthToken(clientId) {
+    if (googleDriveAccessToken) return googleDriveAccessToken;
+    await loadGoogleIdentityScript();
+    return new Promise((resolve, reject) => {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: 'https://www.googleapis.com/auth/drive',
+            callback: (resp) => {
+                if (resp && resp.access_token) {
+                    googleDriveAccessToken = resp.access_token;
+                    resolve(resp.access_token);
+                } else {
+                    reject(new Error((resp && resp.error) || 'Google Drive oturumu açılamadı'));
+                }
+            }
+        });
+        tokenClient.requestAccessToken({ prompt: '' });
+    });
+}
+
+async function findOrCreateDriveFolder(token, parentId, folderName) {
+    const cleanName = String(folderName || '').trim();
+    if (!cleanName) return parentId;
+    const escaped = cleanName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const q = encodeURIComponent(`name='${escaped}' and mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`);
+    const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
+        headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!searchRes.ok) throw new Error('Drive klasör arama hatası: HTTP ' + searchRes.status);
+    const searchData = await searchRes.json();
+    if (searchData.files && searchData.files.length > 0) {
+        return searchData.files[0].id;
+    }
+    const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name&supportsAllDrives=true', {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            name: cleanName,
+            mimeType: 'application/vnd.google-apps.folder',
+            parents: [parentId]
+        })
+    });
+    if (!createRes.ok) throw new Error('Drive klasör oluşturma hatası: HTTP ' + createRes.status);
+    const created = await createRes.json();
+    return created.id;
+}
+
+async function uploadFileViaDriveOAuth(file, ctx, rootFolderUrl, clientId) {
+    const rootFolderId = extractDriveFolderId(rootFolderUrl);
+    if (!rootFolderId) throw new Error('Geçerli bir Google Drive klasör linki girilmemiş.');
+    const token = await getDriveOAuthToken(clientId);
+    let targetFolderId = rootFolderId;
+    targetFolderId = await findOrCreateDriveFolder(token, targetFolderId, ctx.projectFolder);
+    if (ctx.themeName) {
+        targetFolderId = await findOrCreateDriveFolder(token, targetFolderId, ctx.themeName);
+    }
+    targetFolderId = await findOrCreateDriveFolder(token, targetFolderId, ctx.activityName);
+
+    const metadata = { name: file.name, parents: [targetFolderId] };
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+    form.append('file', file);
+
+    const upRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink&supportsAllDrives=true', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form
+    });
+    if (!upRes.ok) {
+        if (upRes.status === 401) googleDriveAccessToken = null;
+        throw new Error('Drive dosya yükleme hatası: HTTP ' + upRes.status);
+    }
+    const upData = await upRes.json();
+    return {
+        fileId: upData.id,
+        fileUrl: upData.webViewLink || `https://drive.google.com/file/d/${upData.id}/view`,
+        storageMode: 'drive_oauth'
+    };
+}
+
+async function uploadFileViaAppsScript(file, ctx, rootFolderUrl, gasUrl) {
+    const base64Data = await readFileAsBase64(file);
+    const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+            action: 'upload',
+            rootFolderUrl,
+            projectFolder: ctx.projectFolder,
+            themeFolder: ctx.themeName || '',
+            activityFolder: ctx.activityName,
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data
+        })
+    });
+    const text = await res.text();
+    let json;
+    try { json = JSON.parse(text); } catch (e) { throw new Error('Apps Script geçersiz yanıt döndü.'); }
+    if (!json.ok) throw new Error(json.error || 'Apps Script yükleme hatası');
+    return {
+        fileId: json.fileId,
+        fileUrl: json.fileUrl || `https://drive.google.com/file/d/${json.fileId}/view`,
+        storageMode: 'gas'
+    };
+}
+
+function setUploadStatusMsg(html, isError = false) {
+    const el = document.getElementById('upload-status-msg');
+    if (!el) return;
+    if (!html) {
+        el.style.display = 'none';
+        el.innerHTML = '';
+        return;
+    }
+    el.style.display = 'block';
+    el.style.color = isError ? '#f87171' : '#38bdf8';
+    el.innerHTML = html;
+}
+
+async function handleUploadActivityFile() {
+    const ctx = getCurrentActivityContext();
+    if (!ctx.activityName) {
+        alert('Lütfen önce Faaliyet Adı alanını doldurun veya listeden seçin.');
+        return;
+    }
+
+    const fileType = document.getElementById('upload-file-type')?.value || '';
+    const description = (document.getElementById('upload-file-desc')?.value || '').trim();
+    const fileInput = document.getElementById('upload-file-input');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+    if (!fileType || !FILE_TYPE_CONFIG[fileType]) {
+        alert('Lütfen yüklenecek belge türünü seçin.');
+        return;
+    }
+    if (!file) {
+        alert('Lütfen yüklenecek dosyayı seçin.');
+        return;
+    }
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!FILE_TYPE_CONFIG[fileType].exts.includes(ext)) {
+        alert(`Seçilen dosya türü (${FILE_TYPE_CONFIG[fileType].label}) ile dosya uzantısı (.${ext}) uyuşmuyor.`);
+        return;
+    }
+
+    const rootUrl = (fileUploadSettings.rootFolderUrl || '').trim();
+    const gasUrl = (fileUploadSettings.gasUrl || '').trim() || (rootUrl.includes('script.google.com/macros/') ? rootUrl : '');
+    const oauthClientId = (fileUploadSettings.oauthClientId || '').trim();
+
+    if (!rootUrl && !gasUrl) {
+        alert('Lütfen DOSYA EKLE başlığına SHIFT + Sağ Tık yaparak DOSYA YÜKLEME ANA KLASÖRÜ ayarını yapın.');
+        return;
+    }
+    if (!gasUrl && !oauthClientId) {
+        alert('Google Drive klasörüne tarayıcıdan dosya yükleyebilmek için SHIFT + Sağ Tık panelinden Google Apps Script URL\'si veya Google OAuth Client ID girin.');
+        return;
+    }
+
+    const btnUpload = document.getElementById('btn-upload-file');
+    if (btnUpload) btnUpload.disabled = true;
+    const pathPreview = [ctx.projectFolder, ctx.themeName, ctx.activityName].filter(Boolean).join(' / ');
+    setUploadStatusMsg(`<i class="fas fa-spinner fa-spin"></i> Yükleniyor: <b>${escapeHtmlForFiles(pathPreview)}</b>...`);
+
+    try {
+        let uploadResult;
+        if (gasUrl) {
+            uploadResult = await uploadFileViaAppsScript(file, ctx, rootUrl, gasUrl);
+        } else {
+            uploadResult = await uploadFileViaDriveOAuth(file, ctx, rootUrl, oauthClientId);
+        }
+
+        await db.collection(ACTIVITY_FILES_STORE).add({
+            recordId: ctx.recordId || '',
+            eduYear: ctx.eduYear,
+            projectType: ctx.projectType,
+            projectFolder: ctx.projectFolder,
+            themeName: ctx.themeName || '',
+            activityName: ctx.activityName,
+            activityNameNorm: ctx.activityName.toLocaleLowerCase('tr-TR'),
+            fileType,
+            description: description || file.name,
+            fileName: file.name,
+            fileSize: file.size || 0,
+            fileUrl: uploadResult.fileUrl,
+            driveFileId: uploadResult.fileId || '',
+            storageMode: uploadResult.storageMode || 'gas',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            createdAtMs: Date.now()
+        });
+
+        // Alanları temizle ve satırı kapat
+        if (document.getElementById('upload-file-desc')) document.getElementById('upload-file-desc').value = '';
+        if (fileInput) fileInput.value = '';
+        if (document.getElementById('chosen-file-name')) document.getElementById('chosen-file-name').textContent = 'Dosya Seç';
+        setUploadStatusMsg('');
+        const uploadRow = document.getElementById('new-file-upload-row');
+        if (uploadRow) uploadRow.style.display = 'none';
+    } catch (err) {
+        console.error('Dosya yükleme hatası:', err);
+        setUploadStatusMsg(`<i class="fas fa-exclamation-triangle"></i> Hata: ${escapeHtmlForFiles(err.message)}`, true);
+    } finally {
+        if (btnUpload) btnUpload.disabled = false;
+    }
+}
+
+window.deleteUploadedActivityFile = async function(docId) {
+    const fileRec = activityFilesCache.find(f => f.id === docId);
+    if (!fileRec) return;
+    if (!confirm(`"${fileRec.fileName || fileRec.description}" dosyası silinsin mi?`)) return;
+
+    const gasUrl = (fileUploadSettings.gasUrl || '').trim() ||
+        ((fileUploadSettings.rootFolderUrl || '').includes('script.google.com/macros/') ? fileUploadSettings.rootFolderUrl.trim() : '');
+    const oauthClientId = (fileUploadSettings.oauthClientId || '').trim();
+
+    try {
+        if (fileRec.driveFileId) {
+            if (fileRec.storageMode === 'gas' && gasUrl) {
+                await fetch(gasUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'delete', fileId: fileRec.driveFileId })
+                });
+            } else if (fileRec.storageMode === 'drive_oauth' && oauthClientId) {
+                const token = await getDriveOAuthToken(oauthClientId);
+                await fetch(`https://www.googleapis.com/drive/v3/files/${fileRec.driveFileId}?supportsAllDrives=true`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+            }
+        }
+    } catch (cloudErr) {
+        console.warn('Buluttan silme uyarısı:', cloudErr);
+    }
+
+    try {
+        await db.collection(ACTIVITY_FILES_STORE).doc(docId).delete();
+    } catch (err) {
+        alert('Kayıt silinirken hata oluştu: ' + err.message);
+    }
+};
+
+function renderUploadedFilesList() {
+    const container = document.getElementById('uploaded-files-list');
+    if (!container) return;
+    const ctx = getCurrentActivityContext();
+    if (!ctx.activityName) {
+        container.innerHTML = '';
+        return;
+    }
+    const normName = ctx.activityName.toLocaleLowerCase('tr-TR');
+    const matched = activityFilesCache.filter(f => {
+        if (ctx.recordId && f.recordId && f.recordId === ctx.recordId) return true;
+        const fNorm = (f.activityNameNorm || (f.activityName || '').toLocaleLowerCase('tr-TR')).trim();
+        if (fNorm !== normName) return false;
+        if (f.projectType && ctx.projectType && f.projectType !== ctx.projectType) return false;
+        if (f.eduYear && ctx.eduYear && f.eduYear !== ctx.eduYear) return false;
+        return true;
+    });
+
+    if (matched.length === 0) {
+        container.innerHTML = '<div style="font-size:0.82rem; color:#94a3b8; font-style:italic;">Bu faaliyet için henüz yüklenmiş dosya yok.</div>';
+        return;
+    }
+
+    container.innerHTML = matched.map(f => {
+        const cfg = FILE_TYPE_CONFIG[f.fileType] || { label: (f.fileType || 'DOSYA').toUpperCase(), color: '#38bdf8', icon: 'fa-file' };
+        const desc = escapeHtmlForFiles(f.description || f.fileName || 'Dosya');
+        const fname = escapeHtmlForFiles(f.fileName || '');
+        const url = escapeHtmlForFiles(f.fileUrl || '#');
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:0.65rem 0.9rem; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:10px; min-width:200px; flex:1;">
+                    <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:6px; font-size:0.75rem; font-weight:700; background:${cfg.color}22; color:${cfg.color}; border:1px solid ${cfg.color}55;">
+                        <i class="fas ${cfg.icon}"></i> ${cfg.label}
+                    </span>
+                    <div style="display:flex; flex-direction:column;">
+                        <span style="font-size:0.9rem; font-weight:600; color:#f1f5f9;">${desc}</span>
+                        ${fname && fname !== desc ? `<span style="font-size:0.75rem; color:#94a3b8;">${fname}</span>` : ''}
+                    </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" style="padding:0.35rem 0.7rem; border-radius:7px; background:rgba(56,189,248,0.15); color:#38bdf8; text-decoration:none; font-size:0.8rem; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+                        <i class="fas fa-external-link-alt"></i> Aç
+                    </a>
+                    <button type="button" onclick="deleteUploadedActivityFile('${escapeHtmlForFiles(f.id)}')" style="padding:0.35rem 0.7rem; border-radius:7px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); color:#f87171; font-size:0.8rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                        <i class="fas fa-trash"></i> Sil
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function initFileAttachSystem() {
+    const header = document.getElementById('file-attach-header');
+    if (header) {
+        header.addEventListener('contextmenu', (e) => {
+            if (e.shiftKey) {
+                e.preventDefault();
+                openFileUploadSettingsModal();
+            }
+        });
+    }
+
+    const closeBtn = document.getElementById('fus-close-btn');
+    const cancelBtn = document.getElementById('fus-cancel-btn');
+    const saveBtn = document.getElementById('fus-save-btn');
+    const copyGasBtn = document.getElementById('fus-copy-gas-btn');
+    if (closeBtn) closeBtn.addEventListener('click', closeFileUploadSettingsModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeFileUploadSettingsModal);
+    if (saveBtn) saveBtn.addEventListener('click', saveFileUploadSettings);
+    if (copyGasBtn) {
+        copyGasBtn.addEventListener('click', () => {
+            const code = getReadyAppsScriptCode();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => {
+                    copyGasBtn.innerHTML = '<i class="fas fa-check"></i> Kopyalandı!';
+                    setTimeout(() => {
+                        copyGasBtn.innerHTML = '<i class="fas fa-copy"></i> Hazır Script Kodunu Kopyala';
+                    }, 2200);
+                });
+            } else {
+                prompt('Apps Script Kodunu Kopyalayın:', code);
+            }
+        });
+    }
+
+    const btnAddNew = document.getElementById('btn-add-new-file');
+    const uploadRow = document.getElementById('new-file-upload-row');
+    if (btnAddNew && uploadRow) {
+        btnAddNew.addEventListener('click', () => {
+            const isHidden = uploadRow.style.display === 'none' || !uploadRow.style.display;
+            uploadRow.style.display = isHidden ? 'block' : 'none';
+            populateUploadFileTypeSelect();
+        });
+    }
+
+    const typeSel = document.getElementById('upload-file-type');
+    if (typeSel) typeSel.addEventListener('change', updateFileInputAccept);
+
+    const btnChoose = document.getElementById('btn-choose-file');
+    const fileInput = document.getElementById('upload-file-input');
+    const chosenName = document.getElementById('chosen-file-name');
+    if (btnChoose && fileInput) {
+        btnChoose.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', () => {
+            const f = fileInput.files && fileInput.files[0];
+            if (chosenName) chosenName.textContent = f ? f.name : 'Dosya Seç';
+        });
+    }
+
+    const btnUpload = document.getElementById('btn-upload-file');
+    if (btnUpload) btnUpload.addEventListener('click', handleUploadActivityFile);
+
+    document.querySelectorAll('input[name="project-type"]').forEach(r => {
+        r.addEventListener('change', renderUploadedFilesList);
+    });
+    const eduSel = document.getElementById('edu-year');
+    if (eduSel) eduSel.addEventListener('change', renderUploadedFilesList);
+
+    syncFileUploadSettings();
+    syncActivityFiles();
+}
+
+if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initFileAttachSystem);
+} else {
+    initFileAttachSystem();
+}
