@@ -2111,7 +2111,28 @@ let globalLeadersMap = new Map();
 
         // Initialize App
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => { loadSchoolNameForLogin(); loadData(); });
+            function filterFutureEduYears() {
+            const sel = document.getElementById('fl-edu-year-select');
+            if (!sel) return;
+            const now = new Date();
+            const activeStartYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+            const activeVal = `${activeStartYear} - ${activeStartYear + 1}`;
+            Array.from(sel.options).forEach(opt => {
+                const optStart = parseInt(String(opt.value || '').split('-')[0].trim(), 10);
+                if (!isNaN(optStart) && optStart > activeStartYear) {
+                    opt.remove();
+                }
+            });
+            if (!sel.querySelector(`option[value="${activeVal}"]`)) {
+                const opt = document.createElement('option');
+                opt.value = activeVal;
+                opt.textContent = `${activeVal} (${(activeStartYear - 2025) + 1}. Yıl)`;
+                sel.appendChild(opt);
+            }
+            sel.value = activeVal;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { filterFutureEduYears(); loadSchoolNameForLogin(); loadData(); });
         } else {
             loadData();
         }

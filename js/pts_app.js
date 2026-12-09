@@ -280,15 +280,18 @@ function calculateEduYear() {
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth(); // 0=Ocak, 8=Eylül
-    
-    let eduYear = "";
-    if (month >= 8) { // Eylül ve sonrası: yeni eğitim yılı başladı
-        eduYear = `${year} - ${year + 1}`;
-    } else { // Eylül'den önce: önceki yıl hala devam ediyor
-        eduYear = `${year - 1} - ${year}`;
-    }
+    const activeStartYear = month >= 8 ? year : year - 1;
+    const eduYear = `${activeStartYear} - ${activeStartYear + 1}`;
+
     const el = document.getElementById('edu-year');
     if (el) {
+        // Zamanı gelmemiş gelecek eğitim yıllarını gizle/kaldır
+        Array.from(el.options).forEach(opt => {
+            const optStart = parseInt(String(opt.value || '').split('-')[0].trim(), 10);
+            if (!isNaN(optStart) && optStart > activeStartYear) {
+                opt.remove();
+            }
+        });
         if (!el.querySelector(`option[value="${eduYear}"]`)) {
             const opt = document.createElement('option');
             opt.value = eduYear;
