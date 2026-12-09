@@ -745,13 +745,25 @@
 
                 <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.85rem; display:flex; flex-direction:column; gap:0.75rem;">
                     <div class="field-group">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:6px;">
                             <label style="font-size:0.82rem; color:#94a3b8;">Google Apps Script Web App URL (Drive Yükleme Köprüsü)</label>
-                            <button type="button" id="fus-copy-gas-btn" style="background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; border-radius:6px; padding:2px 8px; font-size:0.75rem; cursor:pointer;">
-                                <i class="fas fa-copy"></i> Hazır Script Kodunu Kopyala
-                            </button>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <button type="button" id="fus-copy-gas-btn" style="background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; border-radius:6px; padding:3px 9px; font-size:0.75rem; cursor:pointer;">
+                                    <i class="fas fa-copy"></i> Hazır Script Kodunu Kopyala
+                                </button>
+                                <button type="button" id="fus-test-gas-btn" style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#34d399; border-radius:6px; padding:3px 9px; font-size:0.75rem; cursor:pointer;">
+                                    <i class="fas fa-plug"></i> Bağlantıyı Test Et
+                                </button>
+                            </div>
                         </div>
                         <input type="url" id="fus-gas-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; padding:0.65rem 0.85rem; border-radius:10px; background:rgba(255,255,255,0.05); color:white; border:1px solid var(--border); font-size:0.85rem;">
+                        <div id="fus-test-result" style="display:none; margin-top:6px; font-size:0.78rem; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.04);"></div>
+                        <div style="margin-top:6px; font-size:0.75rem; color:#94a3b8; line-height:1.45;">
+                            <b>Drive Kurulumu:</b> 1) <a href="https://script.google.com/create" target="_blank" style="color:#38bdf8;">script.google.com</a> açıp kodu yapıştırın &rarr;
+                            2) <b>Dağıt &gt; Yeni dağıtım &gt; Web uygulaması</b> &rarr;
+                            3) Çalıştıracak kullanıcı: <b>Ben</b>, Erişim: <b>Herkes</b> seçip yayınlayın &rarr;
+                            4) Çıkan <code>.../exec</code> linkini yukarıya yapıştırın.
+                        </div>
                     </div>
                     <div class="field-group">
                         <label style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px; display:block;">veya Google OAuth Client ID (Apps Script olmadan doğrudan Drive API için)</label>
@@ -770,7 +782,7 @@
     <!-- Firebase SDK (Compat Version for traditional non-module environments) -->
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
-    <script src="js/pts_app.js?v=2026.12.09.2"></script>
+    <script src="js/pts_app.js?v=2026.12.09.3"></script>
 
 
 <style>

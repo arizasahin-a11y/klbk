@@ -3888,30 +3888,51 @@ function getReadyAppsScriptCode() {
   if (m) return m[1];
   var m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (m2) return m2[1];
-  return s;
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(s) && s.indexOf('http') === -1) return s;
+  return '';
 }
 
 function getOrCreateSubFolder(parentFolder, name) {
-  var clean = String(name || '').trim();
+  var clean = String(name || '').replace(/\\s+/g, ' ').trim();
   if (!clean) return parentFolder;
   var it = parentFolder.getFoldersByName(clean);
   if (it.hasNext()) return it.next();
   return parentFolder.createFolder(clean);
 }
 
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  return jsonOut({ ok: true, status: 'ready' });
+}
+
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents);
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var data = JSON.parse(raw);
+
+    if (data.action === 'ping') {
+      var pingId = extractFolderId(data.rootFolderUrl);
+      if (!pingId) return jsonOut({ ok: false, error: 'Geçerli bir Google Drive klasör linki bulunamadı.' });
+      var pf = DriveApp.getFolderById(pingId);
+      return jsonOut({ ok: true, folderName: pf.getName(), folderId: pf.getId() });
+    }
+
     if (data.action === 'delete') {
       if (data.fileId) {
         DriveApp.getFileById(data.fileId).setTrashed(true);
       }
-      return ContentService.createTextOutput(JSON.stringify({ ok: true }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return jsonOut({ ok: true });
     }
 
     var rootId = extractFolderId(data.rootFolderUrl);
-    var folder = rootId ? DriveApp.getFolderById(rootId) : DriveApp.getRootFolder();
+    if (!rootId) {
+      return jsonOut({ ok: false, error: 'DOSYA YÜKLEME ANA KLASÖRÜ linkinden klasör ID okunamadı.' });
+    }
+    var folder = DriveApp.getFolderById(rootId);
     if (data.projectFolder) folder = getOrCreateSubFolder(folder, data.projectFolder);
     if (data.themeFolder) folder = getOrCreateSubFolder(folder, data.themeFolder);
     if (data.activityFolder) folder = getOrCreateSubFolder(folder, data.activityFolder);
@@ -3921,15 +3942,14 @@ function doPost(e) {
     var file = folder.createFile(blob);
     try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
 
-    return ContentService.createTextOutput(JSON.stringify({
+    return jsonOut({
       ok: true,
       fileId: file.getId(),
       fileUrl: file.getUrl(),
       folderUrl: folder.getUrl()
-    })).setMimeType(ContentService.MimeType.JSON);
+    });
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ ok: false, error: err && err.message ? err.message : String(err) });
   }
 }`;
 }
@@ -4054,6 +4074,7 @@ async function uploadFileViaAppsScript(file, ctx, rootFolderUrl, gasUrl) {
     const base64Data = await readFileAsBase64(file);
     const res = await fetch(gasUrl, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
             action: 'upload',
@@ -4068,13 +4089,70 @@ async function uploadFileViaAppsScript(file, ctx, rootFolderUrl, gasUrl) {
     });
     const text = await res.text();
     let json;
-    try { json = JSON.parse(text); } catch (e) { throw new Error('Apps Script geçersiz yanıt döndü.'); }
+    try {
+        json = JSON.parse(text);
+    } catch (e) {
+        if (text && (text.includes('accounts.google.com') || text.includes('<html'))) {
+            throw new Error('Apps Script erişim hatası: Dağıtım ayarında "Erişimi olan kullanıcılar: Herkes" seçili olmalıdır.');
+        }
+        throw new Error('Apps Script geçersiz yanıt döndü.');
+    }
     if (!json.ok) throw new Error(json.error || 'Apps Script yükleme hatası');
     return {
         fileId: json.fileId,
         fileUrl: json.fileUrl || `https://drive.google.com/file/d/${json.fileId}/view`,
         storageMode: 'gas'
     };
+}
+
+async function testAppsScriptConnection() {
+    const resultEl = document.getElementById('fus-test-result');
+    const rootFolderUrl = (document.getElementById('fus-root-folder-url')?.value || '').trim();
+    const gasUrl = (document.getElementById('fus-gas-url')?.value || '').trim();
+    if (!resultEl) return;
+
+    resultEl.style.display = 'block';
+    if (!gasUrl) {
+        resultEl.style.color = '#f87171';
+        resultEl.textContent = 'Lütfen önce Google Apps Script Web App URL alanını doldurun.';
+        return;
+    }
+    if (!rootFolderUrl) {
+        resultEl.style.color = '#f87171';
+        resultEl.textContent = 'Lütfen önce DOSYA YÜKLEME ANA KLASÖRÜ linkini girin.';
+        return;
+    }
+
+    resultEl.style.color = '#38bdf8';
+    resultEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Bağlantı ve klasör erişimi test ediliyor...';
+
+    try {
+        const res = await fetch(gasUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'ping', rootFolderUrl })
+        });
+        const text = await res.text();
+        let json;
+        try {
+            json = JSON.parse(text);
+        } catch (e) {
+            resultEl.style.color = '#f87171';
+            resultEl.textContent = 'Hata: Apps Script JSON yanıtı vermedi. Dağıtım ayarını ("Erişim: Herkes") kontrol edin ve en son kodu yayınlayın.';
+            return;
+        }
+        if (json.ok) {
+            resultEl.style.color = '#34d399';
+            resultEl.innerHTML = `<i class="fas fa-check-circle"></i> Bağlantı başarılı! Ana klasör: <b>${escapeHtmlForFiles(json.folderName || 'Klasör')}</b>`;
+        } else {
+            resultEl.style.color = '#f87171';
+            resultEl.textContent = 'Hata: ' + (json.error || 'Bilinmeyen hata');
+        }
+    } catch (err) {
+        resultEl.style.color = '#f87171';
+        resultEl.textContent = 'Bağlantı hatası: ' + err.message + ' (Apps Script dağıtımında "Erişim: Herkes" seçili olduğundan emin olun)';
+    }
 }
 
 function setUploadStatusMsg(html, isError = false) {
@@ -4290,9 +4368,11 @@ function initFileAttachSystem() {
     const cancelBtn = document.getElementById('fus-cancel-btn');
     const saveBtn = document.getElementById('fus-save-btn');
     const copyGasBtn = document.getElementById('fus-copy-gas-btn');
+    const testGasBtn = document.getElementById('fus-test-gas-btn');
     if (closeBtn) closeBtn.addEventListener('click', closeFileUploadSettingsModal);
     if (cancelBtn) cancelBtn.addEventListener('click', closeFileUploadSettingsModal);
     if (saveBtn) saveBtn.addEventListener('click', saveFileUploadSettings);
+    if (testGasBtn) testGasBtn.addEventListener('click', testAppsScriptConnection);
     if (copyGasBtn) {
         copyGasBtn.addEventListener('click', () => {
             const code = getReadyAppsScriptCode();
