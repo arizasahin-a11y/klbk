@@ -4070,34 +4070,56 @@ async function uploadFileViaDriveOAuth(file, ctx, rootFolderUrl, clientId) {
     };
 }
 
-async function uploadFileViaAppsScript(file, ctx, rootFolderUrl, gasUrl) {
-    const base64Data = await readFileAsBase64(file);
-    const res = await fetch(gasUrl, {
+async function callAppsScript(gasUrl, payload) {
+    const cleanGasUrl = String(gasUrl || '').trim();
+    const isHttpOrigin = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+
+    if (isHttpOrigin) {
+        try {
+            const proxyRes = await fetch('/api/drive_proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gasUrl: cleanGasUrl, payload })
+            });
+            if (proxyRes.status !== 404 && proxyRes.status !== 413) {
+                const proxyJson = await proxyRes.json();
+                return proxyJson;
+            }
+        } catch (proxyErr) {
+            console.warn('Proxy fallback to direct GAS fetch:', proxyErr);
+        }
+    }
+
+    const res = await fetch(cleanGasUrl, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-            action: 'upload',
-            rootFolderUrl,
-            projectFolder: ctx.projectFolder,
-            themeFolder: ctx.themeName || '',
-            activityFolder: ctx.activityName,
-            fileName: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            base64Data
-        })
+        body: JSON.stringify(payload)
     });
     const text = await res.text();
-    let json;
     try {
-        json = JSON.parse(text);
+        return JSON.parse(text);
     } catch (e) {
         if (text && (text.includes('accounts.google.com') || text.includes('<html'))) {
             throw new Error('Apps Script erişim hatası: Dağıtım ayarında "Erişimi olan kullanıcılar: Herkes" seçili olmalıdır.');
         }
         throw new Error('Apps Script geçersiz yanıt döndü.');
     }
-    if (!json.ok) throw new Error(json.error || 'Apps Script yükleme hatası');
+}
+
+async function uploadFileViaAppsScript(file, ctx, rootFolderUrl, gasUrl) {
+    const base64Data = await readFileAsBase64(file);
+    const json = await callAppsScript(gasUrl, {
+        action: 'upload',
+        rootFolderUrl,
+        projectFolder: ctx.projectFolder,
+        themeFolder: ctx.themeName || '',
+        activityFolder: ctx.activityName,
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        base64Data
+    });
+    if (!json || !json.ok) throw new Error((json && json.error) || 'Apps Script yükleme hatası');
     return {
         fileId: json.fileId,
         fileUrl: json.fileUrl || `https://drive.google.com/file/d/${json.fileId}/view`,
@@ -4127,31 +4149,17 @@ async function testAppsScriptConnection() {
     resultEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Bağlantı ve klasör erişimi test ediliyor...';
 
     try {
-        const res = await fetch(gasUrl, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'ping', rootFolderUrl })
-        });
-        const text = await res.text();
-        let json;
-        try {
-            json = JSON.parse(text);
-        } catch (e) {
-            resultEl.style.color = '#f87171';
-            resultEl.textContent = 'Hata: Apps Script JSON yanıtı vermedi. Dağıtım ayarını ("Erişim: Herkes") kontrol edin ve en son kodu yayınlayın.';
-            return;
-        }
-        if (json.ok) {
+        const json = await callAppsScript(gasUrl, { action: 'ping', rootFolderUrl });
+        if (json && json.ok) {
             resultEl.style.color = '#34d399';
             resultEl.innerHTML = `<i class="fas fa-check-circle"></i> Bağlantı başarılı! Ana klasör: <b>${escapeHtmlForFiles(json.folderName || 'Klasör')}</b>`;
         } else {
             resultEl.style.color = '#f87171';
-            resultEl.textContent = 'Hata: ' + (json.error || 'Bilinmeyen hata');
+            resultEl.textContent = 'Hata: ' + ((json && json.error) || 'Bilinmeyen hata');
         }
     } catch (err) {
         resultEl.style.color = '#f87171';
-        resultEl.textContent = 'Bağlantı hatası: ' + err.message + ' (Apps Script dağıtımında "Erişim: Herkes" seçili olduğundan emin olun)';
+        resultEl.textContent = 'Bağlantı hatası: ' + err.message;
     }
 }
 
@@ -4267,11 +4275,7 @@ window.deleteUploadedActivityFile = async function(docId) {
     try {
         if (fileRec.driveFileId) {
             if (fileRec.storageMode === 'gas' && gasUrl) {
-                await fetch(gasUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'delete', fileId: fileRec.driveFileId })
-                });
+                await callAppsScript(gasUrl, { action: 'delete', fileId: fileRec.driveFileId });
             } else if (fileRec.storageMode === 'drive_oauth' && oauthClientId) {
                 const token = await getDriveOAuthToken(oauthClientId);
                 await fetch(`https://www.googleapis.com/drive/v3/files/${fileRec.driveFileId}?supportsAllDrives=true`, {
