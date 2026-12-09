@@ -988,7 +988,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 fillerName: urlParams.get('fillerName'),
                 startDate: urlParams.get('startDate'),
                 endDate: urlParams.get('endDate'),
-                eduYear: urlParams.get('eduYear')
+                eduYear: urlParams.get('eduYear'),
+                activityStatus: urlParams.get('activityStatus')
             };
             if (extraData.eduYear) {
                 const eduEl = document.getElementById('edu-year');
@@ -1537,6 +1538,14 @@ function fillReportForm(taskId, selectedType, extraData = {}) {
             eduEl.value = extraData.eduYear;
             eduEl.dataset.userChanged = 'true';
             updateFilledState(eduEl);
+        }
+    }
+
+    if (extraData.activityStatus) {
+        const stRadio = document.querySelector(`input[name="activity-status"][value="${extraData.activityStatus}"]`);
+        if (stRadio) {
+            stRadio.checked = true;
+            stRadio.dispatchEvent(new Event('change', { bubbles: true }));
         }
     }
 
