@@ -2821,13 +2821,17 @@ function renderGlobalLeadersList() {
     if (!ul) return;
     ul.innerHTML = '';
     
-    // Havuzdaki isimler + Faaliyetlerdeki isimleri göster (havuzda olmayanları işaretle)
-    const activeInActivities = new Set();
-    activityLeadersCache.forEach(names => names.forEach(n => {
-        if (n) activeInActivities.add(formatNameTR(n));
-    }));
-    
-    const allNames = new Set([...registeredLeadersCache, ...activeInActivities]);
+    let allNames;
+    if (Array.isArray(registeredLeadersCache) && registeredLeadersCache.length > 0) {
+        // Yalnızca güncel okul öğretmenleri listesindeki kişiler listelensin
+        allNames = new Set(registeredLeadersCache.map(n => formatNameTR(n)).filter(Boolean));
+    } else {
+        const activeInActivities = new Set();
+        activityLeadersCache.forEach(names => names.forEach(n => {
+            if (n) activeInActivities.add(formatNameTR(n));
+        }));
+        allNames = new Set([...registeredLeadersCache, ...activeInActivities]);
+    }
     const sortedNames = Array.from(allNames).sort((a, b) => a.localeCompare(b, 'tr'));
 
     if (sortedNames.length === 0) {
@@ -3133,6 +3137,11 @@ function renderLeaderFilterSuggestions(fragment) {
 
     const currentYearMap = getLeadersMapForCurrentYear();
     const allLeaders = new Set();
+    if (Array.isArray(registeredLeadersCache)) {
+        registeredLeadersCache.forEach(l => {
+            if (l) allLeaders.add(formatNameTR(l));
+        });
+    }
     currentYearMap.forEach((leaders, planId) => {
         if (planId.startsWith(prefix)) {
             leaders.forEach(l => {
@@ -3261,14 +3270,20 @@ function showAllLeadersModal() {
 
     if (almTitle) almTitle.textContent = `Faaliyet Liderleri (${eduYearVal}) — ${typeLabel} / ${statusLabel}`;
 
-    // Lider → faaliyet sayısı hesapla
+    // Lider → faaliyet sayısı hesapla (okul öğretmenleri listesindeki herkes dahil)
     const leaderCounts = new Map();
+    if (Array.isArray(registeredLeadersCache)) {
+        registeredLeadersCache.forEach(l => {
+            if (l) leaderCounts.set(formatNameTR(l), 0);
+        });
+    }
     const currentYearMap = getLeadersMapForCurrentYear(eduYearVal);
     const prefix = typeVal === 'OKUL GELİŞİM PROJESİ' ? 'og-' : 'oo-';
     currentYearMap.forEach((leaders, planId) => {
         if (!planId.startsWith(prefix)) return;
         leaders.forEach(l => {
-            leaderCounts.set(l, (leaderCounts.get(l) || 0) + 1);
+            const formatted = formatNameTR(l);
+            leaderCounts.set(formatted, (leaderCounts.get(formatted) || 0) + 1);
         });
     });
 
