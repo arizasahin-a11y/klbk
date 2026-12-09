@@ -2732,18 +2732,25 @@ function syncLeadersCache() {
 function getLeadersForPlanAndYear(planId, eduYear) {
     const selectedYear = eduYear || (document.getElementById('edu-year') ? document.getElementById('edu-year').value : '2026 - 2027');
     const raw = activityLeadersRawCache.get(planId);
+    let result = [];
     if (raw) {
         if (raw.leadersByYear && Array.isArray(raw.leadersByYear[selectedYear])) {
-            return raw.leadersByYear[selectedYear];
+            result = raw.leadersByYear[selectedYear];
+        } else if (raw.leadersByYear && Array.isArray(raw.leadersByYear['2025 - 2026']) && raw.leadersByYear['2025 - 2026'].length > 0) {
+            result = raw.leadersByYear['2025 - 2026'];
+        } else if (Array.isArray(raw.leaders) && raw.leaders.length > 0) {
+            result = raw.leaders;
         }
-        if (raw.leadersByYear && Array.isArray(raw.leadersByYear['2025 - 2026']) && raw.leadersByYear['2025 - 2026'].length > 0) {
-            return raw.leadersByYear['2025 - 2026'];
-        }
-        if (Array.isArray(raw.leaders) && raw.leaders.length > 0) {
-            return raw.leaders;
-        }
+    } else {
+        result = activityLeadersCache.get(planId) || [];
     }
-    return activityLeadersCache.get(planId) || [];
+
+    if (Array.isArray(registeredLeadersCache) && registeredLeadersCache.length > 0) {
+        const normName = s => String(s || '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
+        const allowed = new Set(registeredLeadersCache.map(normName));
+        result = (result || []).filter(ldr => allowed.has(normName(ldr)));
+    }
+    return result;
 }
 
 function getLeadersMapForCurrentYear(eduYear) {

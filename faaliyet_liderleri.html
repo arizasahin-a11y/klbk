@@ -1198,6 +1198,7 @@ let globalLeadersMap = new Map();
             if (typeof COMBINED_DB === 'undefined') return;
 
             let baseTeachers = [];
+            let teachersLoadedFromSchoolList = false;
             try {
                 const res = await fetch("https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app/app_store/klbk_users.json");
                 if (res.ok) {
@@ -1215,6 +1216,9 @@ let globalLeadersMap = new Map();
                                 }
                             }
                         });
+                        if (baseTeachers.length > 0) {
+                            teachersLoadedFromSchoolList = true;
+                        }
                     }
                 }
             } catch (e) {
@@ -1232,22 +1236,33 @@ let globalLeadersMap = new Map();
                 ].map(t => formatNameTR(t));
             }
 
+            const allowedTeacherNorms = new Set(baseTeachers.map(t => norm(t)));
+            const filterBySchoolTeachers = (list) => {
+                if (!teachersLoadedFromSchoolList) return list || [];
+                return (list || []).filter(ldr => allowedTeacherNorms.has(norm(ldr)));
+            };
+
             const selectedEduYear = getSelectedEduYear();
             _leadersMap.clear();
             _leadersRawMap.forEach((_, planId) => {
-                _leadersMap.set(planId, getLeadersForPlan(planId, selectedEduYear));
+                _leadersMap.set(planId, filterBySchoolTeachers(getLeadersForPlan(planId, selectedEduYear)));
             });
             Object.keys(DEFAULT_ACTIVITY_LEADERS).forEach(planId => {
                 if (!_leadersMap.has(planId) || _leadersMap.get(planId).length === 0) {
-                    _leadersMap.set(planId, DEFAULT_ACTIVITY_LEADERS[planId]);
+                    const filteredDef = filterBySchoolTeachers(DEFAULT_ACTIVITY_LEADERS[planId]);
+                    if (filteredDef.length > 0) {
+                        _leadersMap.set(planId, filteredDef);
+                    }
                 }
             });
             globalLeadersMap = _leadersMap;
 
             const teacherSet = new Set(baseTeachers);
-            _leadersMap.forEach((leaders) => {
-                leaders.forEach(ldr => teacherSet.add(formatNameTR(ldr)));
-            });
+            if (!teachersLoadedFromSchoolList) {
+                _leadersMap.forEach((leaders) => {
+                    leaders.forEach(ldr => teacherSet.add(formatNameTR(ldr)));
+                });
+            }
 
             const ALL_TEACHERS = Array.from(teacherSet).sort((a,b) => a.localeCompare(b, 'tr'));
             
