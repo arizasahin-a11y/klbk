@@ -1,6 +1,7 @@
 // Vercel Serverless Function: Act API (Firebase RTDB Backend for Etkinlik Yönetimi)
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { seedData } from '../lib/act_seed_data.js';
 
 const FIREBASE_DB_URL = "https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app";
@@ -196,15 +197,37 @@ export default async function handler(req, res) {
     };
 
     try {
+      const hashPin = (pin) => crypto.createHash('sha256').update(String(pin || '')).digest('hex');
+
       if (req.method === 'GET') {
-        const [settings, assignments] = await Promise.all([
+        const studentNo = req.query && req.query.studentNo ? String(req.query.studentNo).trim() : '';
+        const [settings, assignments, allSubs] = await Promise.all([
           duFb('settings', 'GET'),
-          duFb('assignments', 'GET')
+          duFb('assignments', 'GET'),
+          studentNo ? duFb('submissions', 'GET') : Promise.resolve(null)
         ]);
+
+        const studentSubmissions = {};
+        if (studentNo && allSubs && typeof allSubs === 'object') {
+          for (const [hwId, byStudent] of Object.entries(allSubs)) {
+            if (byStudent && byStudent[studentNo]) {
+              const s = byStudent[studentNo];
+              // Güvenlik: fileUrl ve pinHash gizlenir, yalnızca şifre doğrulaması sonrası verilir
+              studentSubmissions[hwId] = {
+                hasSubmission: true,
+                fileName: s.fileName || '',
+                uploadedAt: s.uploadedAt || 0,
+                updatedAt: s.updatedAt || 0
+              };
+            }
+          }
+        }
+
         return res.status(200).json({
           ok: true,
           settings: settings || { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' },
-          assignments: assignments || {}
+          assignments: assignments || {},
+          studentSubmissions
         });
       }
 
@@ -234,6 +257,72 @@ export default async function handler(req, res) {
           if (!id) return res.status(400).json({ ok: false, error: 'Ödev ID eksik.' });
           await duFb(`assignments/${encodeURIComponent(id)}`, 'DELETE');
           return res.status(200).json({ ok: true });
+        }
+
+        if (op === 'verifySubmissionPin') {
+          const { assignmentId, studentNo, pin } = body || {};
+          if (!assignmentId || !studentNo || !/^\d{6}$/.test(String(pin || ''))) {
+            return res.status(400).json({ ok: false, error: 'Geçerli 6 rakamlı şifre giriniz.' });
+          }
+          const existing = await duFb(`submissions/${encodeURIComponent(assignmentId)}/${encodeURIComponent(String(studentNo))}`, 'GET');
+          if (!existing) {
+            return res.status(404).json({ ok: false, error: 'Kayıtlı teslim bulunamadı.' });
+          }
+          if (existing.pinHash !== hashPin(pin)) {
+            return res.status(403).json({ ok: false, error: 'Girdiğiniz 6 rakamlı şifre hatalı!' });
+          }
+          return res.status(200).json({
+            ok: true,
+            submission: {
+              fileName: existing.fileName,
+              fileUrl: existing.fileUrl,
+              driveFileId: existing.driveFileId || '',
+              uploadedAt: existing.uploadedAt,
+              updatedAt: existing.updatedAt
+            }
+          });
+        }
+
+        if (op === 'saveSubmission') {
+          const { assignmentId, studentNo, pin, submission } = body || {};
+          if (!assignmentId || !studentNo || !submission) {
+            return res.status(400).json({ ok: false, error: 'Eksik teslim bilgisi.' });
+          }
+          if (!/^\d{6}$/.test(String(pin || ''))) {
+            return res.status(400).json({ ok: false, error: '6 rakamlı geçerli bir şifre belirlemelisiniz.' });
+          }
+          const subPath = `submissions/${encodeURIComponent(assignmentId)}/${encodeURIComponent(String(studentNo))}`;
+          const existing = await duFb(subPath, 'GET');
+          if (existing && existing.pinHash) {
+            if (existing.pinHash !== hashPin(pin)) {
+              return res.status(403).json({ ok: false, error: 'Mevcut dosyayı değiştirmek için doğru 6 rakamlı şifreyi girmelisiniz.' });
+            }
+          }
+          const now = Date.now();
+          const record = {
+            assignmentId,
+            studentNo: String(studentNo),
+            studentName: submission.studentName || '',
+            studentClass: submission.studentClass || '',
+            fileName: submission.fileName || '',
+            fileUrl: submission.fileUrl || '',
+            driveFileId: submission.driveFileId || '',
+            fileSize: submission.fileSize || 0,
+            pinHash: existing && existing.pinHash ? existing.pinHash : hashPin(pin),
+            uploadedAt: existing && existing.uploadedAt ? existing.uploadedAt : now,
+            updatedAt: now
+          };
+          await duFb(subPath, 'PUT', record);
+          return res.status(200).json({
+            ok: true,
+            oldDriveFileId: existing && existing.driveFileId ? existing.driveFileId : '',
+            submission: {
+              hasSubmission: true,
+              fileName: record.fileName,
+              uploadedAt: record.uploadedAt,
+              updatedAt: record.updatedAt
+            }
+          });
         }
 
         return res.status(400).json({ ok: false, error: 'Geçersiz işlem (op).' });

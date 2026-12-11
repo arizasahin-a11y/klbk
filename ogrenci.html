@@ -566,14 +566,14 @@
                 <h2>Öğrenci İşlem Paneli</h2>
                 <div id="schoolNameDisplay" style="font-weight: 600; color: var(--primary); margin-bottom: 5px; min-height: 1.2em;"></div>
                 <p>Bu sayfadan Sınav yeriniz, nöbet göreviniz ve gelecekte olabilecek işlemlerle ilgili bilgi alabilir, işlem yapabilirsiniz.</p>
-                <p style="font-size: 0.85em; margin-top: 8px; color: var(--gray-500);">Sınav bilgisi için numaranızı, nöbet bilgisi için ise numaranızın başına "n" harfi koyarak giriniz.</p>
+                <p style="font-size: 0.85em; margin-top: 8px; color: var(--gray-500);">Sınav bilgisi için numaranızı, nöbet bilgisi için başına <b>"n"</b>, dijital ödev teslimi için başına <b>"d"</b> harfi koyarak giriniz.</p>
             </div>
             <div class="login-form">
                 <div class="form-group">
                     <label>Okul Numarası</label>
                     <div class="input-wrapper">
                         <i class="fa-solid fa-hashtag"></i>
-                        <input type="text" id="studentNo" placeholder="Örn: n123 veya 123"
+                        <input type="text" id="studentNo" placeholder="Örn: d2500, n123 veya 123"
                             onkeyup="if(event.key==='Enter') queryExams()">
                     </div>
                 </div>
@@ -735,6 +735,24 @@
         </div>
     </div>
 
+    <!-- Dijital Ödev Teslim Ekranı (d + numara) -->
+    <div id="duView" class="hidden">
+        <div class="student-top-banner" style="background: linear-gradient(135deg, #be123c, #881337);">
+            <div>
+                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Dijital Ödev Teslim Sistemi</div>
+                <h2 id="duStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;"></h2>
+                <p id="duStudentClassDisplay" style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;"></p>
+            </div>
+            <button class="btn" onclick="logout()"
+                style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 0.5rem 1rem; border-radius: 10px; font-weight: 600;">
+                <i class="fa-solid fa-right-from-bracket"></i> Çıkış
+            </button>
+        </div>
+        <div class="query-container" style="margin-top: 0;">
+            <div id="duAssignmentsListContainer" style="display: flex; flex-direction: column; gap: 15px;"></div>
+        </div>
+    </div>
+
     <!-- PDF Modification Libraries (defer: sayfa render'ı engellemez) -->
     <script defer src="js/vendor/pdf-lib.min.js"></script>
     <script defer src="js/vendor/fontkit.umd.min.js"></script>
@@ -742,7 +760,7 @@
     <script defer src="js/pdf_engine_v11_9_1.js"></script>
     <script src="js/vendor/sweetalert2.all.min.js"></script>
     <script src="js/core_data_v11_9_1.js?v=12.3"></script>
-    <script src="js/ogrenci.js?v=41"></script>
+    <script src="js/ogrenci.js?v=42"></script>
 
 
 <style>

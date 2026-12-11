@@ -814,6 +814,14 @@ DataManager._getStorageKey = function () {
                     return;
                 }
                 
+                // --- Dijital Ödev Dosya Aktarma Sistemi (d + numara) ---
+                if (studentNo.startsWith('d') && !isNaN(studentNo.substring(1))) {
+                    const duNo = studentNo.substring(1).trim();
+                    if (!duNo) return;
+                    await openStudentDuAssignments(duNo);
+                    return;
+                }
+
                 // --- Öğrenci Nöbet Kontrol Sistemi (n + numara) ---
                 if (studentNo.startsWith('n') && !isNaN(studentNo.substring(1))) {
                     const dutyNo = studentNo.substring(1);
@@ -1192,6 +1200,7 @@ DataManager._getStorageKey = function () {
             if (document.getElementById('dutyView')) document.getElementById('dutyView').classList.add('hidden');
             if (document.getElementById('srhListView')) document.getElementById('srhListView').classList.add('hidden');
             if (document.getElementById('srhView')) document.getElementById('srhView').classList.add('hidden');
+            if (document.getElementById('duView')) document.getElementById('duView').classList.add('hidden');
             const overlay = document.getElementById('fullScreenPlanOverlay');
             if (overlay) overlay.remove();
             document.getElementById('studentNo').value = '';
@@ -4195,3 +4204,437 @@ DataManager._getStorageKey = function () {
 
         // Script sonunda çalıştır
         initDutyCheck();
+
+// =========================================================
+// DİJİTAL ÖDEV DOSYA AKTARMA SİSTEMİ (ÖĞRENCİ AYAĞI: d + no)
+// =========================================================
+const DU_TYPE_CONFIG = {
+    video: { label: 'Video', accept: '.mp4,.mov,.webm,.avi,video/*', exts: ['mp4', 'mov', 'webm', 'avi', 'mkv'], icon: 'fa-video', color: '#a855f7' },
+    audio: { label: 'Ses',   accept: '.mp3,.wav,.m4a,.ogg,audio/*', exts: ['mp3', 'wav', 'm4a', 'ogg', 'aac'], icon: 'fa-microphone-lines', color: '#f59e0b' },
+    pdf:   { label: 'PDF',   accept: '.pdf,application/pdf', exts: ['pdf'], icon: 'fa-file-pdf', color: '#ef4444' },
+    excel: { label: 'Excel', accept: '.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel', exts: ['xlsx', 'xls', 'csv'], icon: 'fa-file-excel', color: '#22c55e' },
+    word:  { label: 'Word',  accept: '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document', exts: ['doc', 'docx'], icon: 'fa-file-word', color: '#3b82f6' },
+    image: { label: 'Resim', accept: '.jpg,.jpeg,.png,.webp,image/*', exts: ['jpg', 'jpeg', 'png', 'webp'], icon: 'fa-image', color: '#10b981' }
+};
+
+window._duStudent = null;
+window._duSettings = {};
+window._duAssignments = [];
+window._duSubmissions = {};
+
+function cleanDuClassToken(str) {
+    return String(str || '').toLocaleUpperCase('tr-TR').replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '');
+}
+
+function escapeDuHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function readDuFileBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = () => reject(new Error('Dosya okunamadı.'));
+        reader.readAsDataURL(file);
+    });
+}
+
+async function openStudentDuAssignments(duNo) {
+    let students = null;
+    try {
+        const db = (typeof DataManager !== 'undefined') ? DataManager._getData() : null;
+        if (db && db.students && db.students.length > 0) {
+            students = db.students;
+        } else {
+            Swal.fire({ title: 'Yükleniyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const fbUrl = (typeof DataManager !== 'undefined' && DataManager.firebaseDatabaseUrl)
+                ? DataManager.firebaseDatabaseUrl
+                : 'https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app';
+            let res = await fetch(`${fbUrl}/app_store/klbk_students.json?_=${Date.now()}`).catch(() => null);
+            if (!res || !res.ok) {
+                res = await fetch(`${fbUrl}/school/students.json?_=${Date.now()}`).catch(() => null);
+            }
+            if (res && res.ok) {
+                const fbData = await res.json();
+                if (fbData) students = Array.isArray(fbData) ? fbData : Object.values(fbData);
+            }
+            Swal.close();
+        }
+    } catch (e) {
+        Swal.close();
+        console.error('Öğrenci verisi alınamadı:', e);
+    }
+
+    if (!students || students.length === 0) {
+        Swal.fire('Hata', 'Öğrenci veritabanı bulunamadı.', 'error');
+        return;
+    }
+
+    const studentObj = students.find(s => s && String(s.no).trim() === String(duNo).trim());
+    if (!studentObj) {
+        Swal.fire('Hata', `${duNo} numaralı öğrenci bulunamadı.`, 'error');
+        return;
+    }
+
+    window._duStudent = studentObj;
+
+    try {
+        Swal.fire({ title: 'Ödevler kontrol ediliyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await fetch(`/api/du_api?studentNo=${encodeURIComponent(duNo)}&_=${Date.now()}`);
+        const data = await res.json();
+        Swal.close();
+
+        if (!data || !data.ok) {
+            throw new Error((data && data.error) || 'Ödev verileri alınamadı.');
+        }
+
+        window._duSettings = data.settings || {};
+        window._duSubmissions = data.studentSubmissions || {};
+
+        const stuClassClean = cleanDuClassToken(studentObj.class || '');
+        const allAssigns = Object.values(data.assignments || {}).filter(Boolean);
+        const myAssigns = allAssigns.filter(hw => {
+            if (hw.status !== 'published') return false;
+            if (Array.isArray(hw.targetClasses) && hw.targetClasses.length > 0) {
+                return hw.targetClasses.some(c => cleanDuClassToken(c) === stuClassClean);
+            }
+            if (!hw.targetClass || hw.targetClass === 'Tümü') return true;
+            return hw.targetClass.split(',').some(c => cleanDuClassToken(c) === stuClassClean);
+        }).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+        window._duAssignments = myAssigns;
+
+        if (myAssigns.length === 0) {
+            Swal.fire('Bilgi', 'Sınıfınıza atanmış yayınlanmış bir ödev bulunmuyor.', 'info');
+            return;
+        }
+
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('resultsView').classList.add('hidden');
+        document.getElementById('rulesView').classList.add('hidden');
+        if (document.getElementById('dutyView')) document.getElementById('dutyView').classList.add('hidden');
+        if (document.getElementById('srhListView')) document.getElementById('srhListView').classList.add('hidden');
+        if (document.getElementById('srhView')) document.getElementById('srhView').classList.add('hidden');
+
+        const duView = document.getElementById('duView');
+        if (duView) duView.classList.remove('hidden');
+
+        document.getElementById('duStudentNameDisplay').textContent = studentObj.name || `${duNo} Nolu Öğrenci`;
+        document.getElementById('duStudentClassDisplay').textContent = `${studentObj.class || ''} Sınıfı • No: ${studentObj.no}`;
+
+        renderStudentDuList();
+    } catch (err) {
+        Swal.close();
+        Swal.fire('Hata', err.message, 'error');
+    }
+}
+
+function renderStudentDuList() {
+    const container = document.getElementById('duAssignmentsListContainer');
+    if (!container) return;
+    const myAssigns = window._duAssignments || [];
+    const subs = window._duSubmissions || {};
+    const maxMb = Number(window._duSettings && window._duSettings.maxFileSizeMb) || 25;
+
+    container.innerHTML = myAssigns.map(hw => {
+        const sub = subs[hw.id];
+        const isSubmitted = !!(sub && sub.hasSubmission);
+        const dueTs = hw.dueDate ? new Date(hw.dueDate).getTime() : 0;
+        const isExpired = dueTs > 0 && dueTs < Date.now();
+        const dueText = hw.dueDate ? new Date(hw.dueDate).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : 'Belirtilmedi';
+
+        const typesHtml = (hw.allowedTypes || []).map(t => {
+            const cfg = DU_TYPE_CONFIG[t] || { label: t.toUpperCase(), icon: 'fa-file', color: '#64748b' };
+            return `<span style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; background:${cfg.color}18; color:${cfg.color}; border:1px solid ${cfg.color}44;">
+                <i class="fa-solid ${cfg.icon}"></i> ${cfg.label}
+            </span>`;
+        }).join('');
+
+        let actionBtnHtml = '';
+        if (isSubmitted) {
+            actionBtnHtml = `
+                <button type="button" class="btn" onclick="openDuProtectedAction('${escapeDuHtml(hw.id)}')"
+                    style="background:#0f766e; color:#fff; border:none; padding:0.7rem 1.2rem; border-radius:10px; font-weight:700; display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+                    <i class="fa-solid fa-lock"></i> Dosyayı Gör / Değiştir
+                </button>
+            `;
+        } else if (isExpired) {
+            actionBtnHtml = `
+                <span style="padding:0.55rem 1rem; border-radius:10px; background:#fee2e2; color:#b91c1c; font-weight:700; font-size:0.85rem;">
+                    <i class="fa-solid fa-clock"></i> Teslim Süresi Doldu
+                </span>
+            `;
+        } else {
+            actionBtnHtml = `
+                <button type="button" class="btn" onclick="startDuFileSelect('${escapeDuHtml(hw.id)}', null)"
+                    style="background:#be123c; color:#fff; border:none; padding:0.7rem 1.3rem; border-radius:10px; font-weight:700; display:inline-flex; align-items:center; gap:8px; cursor:pointer; box-shadow:0 4px 12px rgba(190,18,60,0.3);">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Yükle
+                </button>
+            `;
+        }
+
+        return `
+            <div class="glass-panel" style="padding:1.35rem; border-left:5px solid ${isSubmitted ? '#10b981' : (isExpired ? '#ef4444' : '#be123c')}; display:flex; flex-direction:column; gap:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#1e293b;">${escapeDuHtml(hw.title)}</h3>
+                        <div style="font-size:0.85rem; color:#475569; margin-top:4px; display:flex; flex-wrap:wrap; gap:12px;">
+                            ${hw.subject ? `<span><i class="fa-solid fa-book"></i> <b>${escapeDuHtml(hw.subject)}</b></span>` : ''}
+                            <span><i class="fa-solid fa-chalkboard-user"></i> ${escapeDuHtml(hw.teacherName || '')}</span>
+                            <span><i class="fa-solid fa-calendar-check"></i> Son Teslim: <b>${escapeDuHtml(dueText)}</b></span>
+                            <span><i class="fa-solid fa-weight-hanging"></i> Max: ${maxMb} MB</span>
+                        </div>
+                    </div>
+                    <span style="padding:4px 11px; border-radius:999px; font-size:0.78rem; font-weight:800; background:${isSubmitted ? '#d1fae5' : (isExpired ? '#fee2e2' : '#ffe4e6')}; color:${isSubmitted ? '#065f46' : (isExpired ? '#991b1b' : '#9f1239')};">
+                        ${isSubmitted ? '<i class="fa-solid fa-circle-check"></i> Teslim Edildi' : (isExpired ? 'Süresi Doldu' : 'Teslim Bekleniyor')}
+                    </span>
+                </div>
+                ${hw.description ? `<p style="margin:0; font-size:0.9rem; color:#334155; background:#f8fafc; padding:10px 12px; border-radius:10px;">${escapeDuHtml(hw.description)}</p>` : ''}
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                    <span style="font-size:0.78rem; font-weight:700; color:#64748b; margin-right:4px;">İzinli Türler:</span>
+                    ${typesHtml}
+                </div>
+                ${isSubmitted && sub.fileName ? `<div style="font-size:0.82rem; color:#0f766e; font-weight:600;"><i class="fa-solid fa-file-shield"></i> Yüklenen Dosya: ${escapeDuHtml(sub.fileName)}</div>` : ''}
+                <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+                    ${actionBtnHtml}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function openDuProtectedAction(hwId) {
+    const hw = (window._duAssignments || []).find(a => a.id === hwId);
+    const st = window._duStudent;
+    if (!hw || !st) return;
+
+    const { value: pin } = await Swal.fire({
+        title: 'Şifre Doğrulama',
+        html: '<p style="font-size:0.92rem; color:#475569;">Dosyanıza ulaşmak veya değişiklik yapmak için yükleme sırasında belirlediğiniz <b>6 rakamlı şifreyi</b> giriniz.</p>',
+        input: 'password',
+        inputPlaceholder: '6 rakamlı şifre...',
+        inputAttributes: { maxlength: 6, inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'off' },
+        showCancelButton: true,
+        confirmButtonText: 'Doğrula',
+        cancelButtonText: 'İptal',
+        confirmButtonColor: '#be123c',
+        inputValidator: (val) => {
+            if (!/^\d{6}$/.test(String(val || '').trim())) {
+                return 'Lütfen tam olarak 6 rakamlı şifrenizi girin!';
+            }
+        }
+    });
+
+    if (!pin) return;
+
+    try {
+        Swal.fire({ title: 'Doğrulanıyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const res = await fetch('/api/du_api', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                op: 'verifySubmissionPin',
+                assignmentId: hw.id,
+                studentNo: String(st.no),
+                pin: String(pin).trim()
+            })
+        });
+        const data = await res.json();
+        Swal.close();
+
+        if (!data || !data.ok) {
+            Swal.fire('Hatalı Şifre', (data && data.error) || 'Şifre doğrulanamadı!', 'error');
+            return;
+        }
+
+        const dueTs = hw.dueDate ? new Date(hw.dueDate).getTime() : 0;
+        const isExpired = dueTs > 0 && dueTs < Date.now();
+        const subInfo = data.submission || {};
+
+        const choice = await Swal.fire({
+            title: 'Dosya İşlemleri',
+            html: `<div style="text-align:left; font-size:0.92rem; color:#334155;">
+                <p><b>Dosya:</b> ${escapeDuHtml(subInfo.fileName || '')}</p>
+                ${isExpired ? '<p style="color:#b91c1c; font-weight:700; margin-top:6px;">Teslim süresi dolduğu için yeni dosya yüklenemez, sadece mevcut dosyanızı açabilirsiniz.</p>' : ''}
+            </div>`,
+            icon: 'success',
+            showCancelButton: true,
+            showDenyButton: !isExpired,
+            confirmButtonText: '<i class="fa-solid fa-external-link-alt"></i> Dosyayı Aç',
+            denyButtonText: '<i class="fa-solid fa-arrows-rotate"></i> Dosyayı Değiştir',
+            cancelButtonText: 'Kapat',
+            confirmButtonColor: '#0f766e',
+            denyButtonColor: '#be123c'
+        });
+
+        if (choice.isConfirmed && subInfo.fileUrl) {
+            window.open(subInfo.fileUrl, '_blank', 'noopener,noreferrer');
+        } else if (choice.isDenied && !isExpired) {
+            startDuFileSelect(hw.id, String(pin).trim());
+        }
+    } catch (err) {
+        Swal.close();
+        Swal.fire('Hata', err.message, 'error');
+    }
+}
+
+function startDuFileSelect(hwId, verifiedPin) {
+    const hw = (window._duAssignments || []).find(a => a.id === hwId);
+    const st = window._duStudent;
+    if (!hw || !st) return;
+
+    const existingSub = (window._duSubmissions || {})[hw.id];
+    if (existingSub && existingSub.hasSubmission && !verifiedPin) {
+        openDuProtectedAction(hwId);
+        return;
+    }
+
+    const allowedExts = [];
+    const acceptList = [];
+    (hw.allowedTypes || []).forEach(t => {
+        const cfg = DU_TYPE_CONFIG[t];
+        if (cfg) {
+            allowedExts.push(...cfg.exts);
+            acceptList.push(cfg.accept);
+        }
+    });
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    if (acceptList.length > 0) input.accept = acceptList.join(',');
+
+    input.onchange = async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (allowedExts.length > 0 && !allowedExts.includes(ext)) {
+            const allowedLabels = (hw.allowedTypes || []).map(t => (DU_TYPE_CONFIG[t] ? DU_TYPE_CONFIG[t].label : t)).join(', ');
+            Swal.fire('Geçersiz Dosya Türü', `Bu ödev için yalnızca şu türlerde dosya yükleyebilirsiniz: ${allowedLabels}`, 'warning');
+            return;
+        }
+
+        const maxMb = Number((window._duSettings && window._duSettings.maxFileSizeMb) || hw.maxFileSizeMb || 25);
+        if (file.size > maxMb * 1024 * 1024) {
+            Swal.fire('Dosya Çok Büyük', `Maksimum dosya boyutu ${maxMb} MB olmalıdır. Seçilen dosya: ${(file.size / (1024 * 1024)).toFixed(1)} MB`, 'warning');
+            return;
+        }
+
+        const settings = window._duSettings || {};
+        const rootUrl = (settings.rootFolderUrl || '').trim();
+        const gasUrl = (settings.gasUrl || '').trim() || (rootUrl.includes('script.google.com/macros/') ? rootUrl : '');
+        if (!gasUrl || !rootUrl) {
+            Swal.fire('Sistem Ayarı Eksik', 'Yönetici tarafından Drive ana klasörü veya yükleme köprüsü henüz ayarlanmamış.', 'error');
+            return;
+        }
+
+        const formattedFileName = `${String(st.class || '').trim()} ${String(st.no || '').trim()} ${String(st.name || '').trim()}.${ext}`.replace(/\s+/g, ' ').trim();
+
+        let pinToUse = verifiedPin;
+        if (!pinToUse) {
+            const pinResult = await Swal.fire({
+                title: '6 Rakamlı Şifre Belirleyin',
+                html: `
+                    <div style="text-align:left; font-size:0.9rem; color:#334155; line-height:1.5;">
+                        <p style="margin-bottom:8px;"><b>Yüklenecek Dosya Adı:</b><br><code style="background:#f1f5f9; padding:3px 7px; border-radius:6px;">${escapeDuHtml(formattedFileName)}</code></p>
+                        <div style="background:#fffbeb; border:1px solid #fcd34d; color:#92400e; padding:10px 12px; border-radius:10px; font-size:0.85rem;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> <b>Önemli Uyarı:</b> Bu yükleme için <b>6 rakamlı bir şifre</b> belirleyin. Gelecekte bu dosyaya ulaşmak veya değiştirmek istediğinizde bu şifreyi kullanacaksınız — <b>lütfen şifrenizi unutmayın!</b>
+                        </div>
+                    </div>
+                `,
+                input: 'password',
+                inputPlaceholder: '6 rakamlı şifre (ör: 123456)',
+                inputAttributes: { maxlength: 6, inputmode: 'numeric', pattern: '[0-9]*', autocomplete: 'new-password' },
+                showCancelButton: true,
+                confirmButtonText: 'Şifreyi Onayla ve Yükle',
+                cancelButtonText: 'İptal',
+                confirmButtonColor: '#be123c',
+                inputValidator: (val) => {
+                    if (!/^\d{6}$/.test(String(val || '').trim())) {
+                        return 'Lütfen yalnızca 6 rakamdan oluşan bir şifre belirleyin!';
+                    }
+                }
+            });
+            if (!pinResult.value) return;
+            pinToUse = String(pinResult.value).trim();
+        }
+
+        try {
+            Swal.fire({
+                title: 'Dosya Yükleniyor...',
+                html: `<b>${escapeDuHtml(formattedFileName)}</b><br><small>Klasör: ${escapeDuHtml(hw.title)} / ${escapeDuHtml(st.class || '')}</small>`,
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const base64Data = await readDuFileBase64(file);
+            const driveRes = await fetch('/api/drive_proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    gasUrl,
+                    payload: {
+                        action: 'upload',
+                        rootFolderUrl: rootUrl,
+                        assignmentFolder: hw.title,
+                        classFolder: String(st.class || '').trim(),
+                        fileName: formattedFileName,
+                        mimeType: file.type || 'application/octet-stream',
+                        base64Data
+                    }
+                })
+            });
+            const driveJson = await driveRes.json();
+            if (!driveJson || !driveJson.ok) {
+                throw new Error((driveJson && driveJson.error) || 'Drive yükleme hatası.');
+            }
+
+            const saveRes = await fetch('/api/du_api', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    op: 'saveSubmission',
+                    assignmentId: hw.id,
+                    studentNo: String(st.no),
+                    pin: pinToUse,
+                    submission: {
+                        studentName: st.name || '',
+                        studentClass: st.class || '',
+                        fileName: formattedFileName,
+                        fileUrl: driveJson.fileUrl || `https://drive.google.com/file/d/${driveJson.fileId}/view`,
+                        driveFileId: driveJson.fileId || '',
+                        fileSize: file.size || 0
+                    }
+                })
+            });
+            const saveJson = await saveRes.json();
+            if (!saveJson || !saveJson.ok) {
+                throw new Error((saveJson && saveJson.error) || 'Teslim kaydedilemedi.');
+            }
+
+            if (saveJson.oldDriveFileId && saveJson.oldDriveFileId !== driveJson.fileId) {
+                try {
+                    await fetch('/api/drive_proxy', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ gasUrl, payload: { action: 'delete', fileId: saveJson.oldDriveFileId } })
+                    });
+                } catch (e) {}
+            }
+
+            window._duSubmissions[hw.id] = saveJson.submission;
+            renderStudentDuList();
+            Swal.fire('Başarılı!', `"${formattedFileName}" başarıyla yüklendi. Şifrenizi güvenli bir yerde saklamayı unutmayın.`, 'success');
+        } catch (err) {
+            Swal.fire('Yükleme Hatası', err.message, 'error');
+        }
+    };
+
+    input.click();
+}

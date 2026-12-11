@@ -1080,10 +1080,14 @@ function doPost(e) {
       var pf = DriveApp.getFolderById(pid);
       return jsonOut({ ok: true, folderName: pf.getName(), folderId: pf.getId() });
     }
+    if (data.action === 'delete') {
+      if (data.fileId) DriveApp.getFileById(data.fileId).setTrashed(true);
+      return jsonOut({ ok: true });
+    }
     var rootId = extractFolderId(data.rootFolderUrl);
     var folder = rootId ? DriveApp.getFolderById(rootId) : DriveApp.getRootFolder();
     if (data.assignmentFolder) folder = getOrCreateSubFolder(folder, data.assignmentFolder);
-    if (data.studentFolder) folder = getOrCreateSubFolder(folder, data.studentFolder);
+    if (data.classFolder || data.studentFolder) folder = getOrCreateSubFolder(folder, data.classFolder || data.studentFolder);
     var bytes = Utilities.base64Decode(data.base64Data);
     var blob = Utilities.newBlob(bytes, data.mimeType || 'application/octet-stream', data.fileName);
     var file = folder.createFile(blob);
