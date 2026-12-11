@@ -10,24 +10,24 @@
     <script src="js/app_permissions.js"></script>
     <style>
         :root {
-            --bg-1: #0b1120;
-            --bg-2: #111b33;
-            --card: rgba(17, 25, 45, 0.88);
+            --bg-1: #16040a;
+            --bg-2: #2a0714;
+            --card: rgba(38, 7, 18, 0.88);
             --card-soft: rgba(255, 255, 255, 0.04);
-            --border: rgba(148, 163, 184, 0.18);
-            --primary: #38bdf8;
-            --primary-dark: #0284c7;
-            --accent: #6366f1;
+            --border: rgba(244, 63, 94, 0.24);
+            --primary: #f43f5e;
+            --primary-dark: #be123c;
+            --accent: #e11d48;
             --success: #10b981;
             --warning: #f59e0b;
             --danger: #ef4444;
-            --text: #f8fafc;
-            --muted: #94a3b8;
+            --text: #fff1f2;
+            --muted: #fda4af;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Outfit', sans-serif;
-            background: radial-gradient(circle at top right, #1e293b 0%, var(--bg-1) 55%, #060913 100%);
+            background: radial-gradient(circle at top right, #4c0519 0%, var(--bg-1) 55%, #090104 100%);
             color: var(--text);
             min-height: 100vh;
             line-height: 1.5;
@@ -60,10 +60,10 @@
         .du-logo {
             width: 50px; height: 50px; flex-shrink: 0;
             border-radius: 14px;
-            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            background: linear-gradient(135deg, #e11d48, #9f1239);
             display: flex; align-items: center; justify-content: center;
             font-size: 1.4rem; color: #fff;
-            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+            box-shadow: 0 8px 22px rgba(225, 29, 72, 0.45);
         }
         .du-title-wrap h1 {
             font-size: clamp(1.15rem, 2.6vw, 1.55rem);
@@ -82,7 +82,7 @@
         .role-pill {
             display: inline-flex; align-items: center; gap: 5px;
             padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
-            background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);
+            background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45);
         }
         .role-pill.admin {
             background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);
@@ -112,10 +112,10 @@
             cursor: pointer; transition: all 0.2s ease;
         }
         .du-tab-btn.active {
-            background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.24));
-            border-color: rgba(56, 189, 248, 0.55);
+            background: linear-gradient(135deg, rgba(225, 29, 72, 0.34), rgba(159, 18, 57, 0.34));
+            border-color: rgba(244, 63, 94, 0.7);
             color: #fff;
-            box-shadow: 0 8px 22px rgba(14, 165, 233, 0.2);
+            box-shadow: 0 8px 22px rgba(225, 29, 72, 0.28);
         }
         .du-tab-btn.admin-tab.active {
             background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.18));
@@ -171,8 +171,8 @@
             padding: 11px 14px;
             border-radius: 12px;
             border: 1px solid var(--border);
-            background: rgba(15, 23, 42, 0.8);
-            color: #f8fafc;
+            background: rgba(22, 5, 11, 0.85);
+            color: #fff1f2;
             font-size: 0.95rem;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
@@ -180,7 +180,7 @@
         .du-input:focus, .du-select:focus, .du-textarea:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+            box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22);
         }
         .two-col {
             display: grid;
@@ -210,10 +210,10 @@
         }
         .type-chip input { position: absolute; opacity: 0; pointer-events: none; }
         .type-chip.selected {
-            background: rgba(56, 189, 248, 0.16);
-            border-color: rgba(56, 189, 248, 0.65);
+            background: rgba(225, 29, 72, 0.24);
+            border-color: rgba(244, 63, 94, 0.78);
             color: #fff;
-            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18);
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.24);
         }
 
         /* Buttons */
@@ -236,8 +236,8 @@
         }
         .btn-publish:hover { filter: brightness(1.08); transform: translateY(-1px); }
         .btn-primary-du {
-            background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
-            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.28);
+            background: linear-gradient(135deg, #e11d48, #9f1239); color: #fff;
+            box-shadow: 0 8px 20px rgba(225, 29, 72, 0.35);
         }
         .btn-primary-du:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
@@ -251,8 +251,8 @@
             color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
         }
         .filter-pill.active {
-            background: rgba(56, 189, 248, 0.18);
-            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(225, 29, 72, 0.26);
+            border-color: rgba(244, 63, 94, 0.65);
             color: #fff;
         }
 
@@ -317,9 +317,9 @@
 
         .info-banner {
             padding: 12px 14px; border-radius: 12px;
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid rgba(56, 189, 248, 0.28);
-            color: #bae6fd; font-size: 0.84rem;
+            background: rgba(225, 29, 72, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.34);
+            color: #fecdd3; font-size: 0.84rem;
             display: flex; align-items: flex-start; gap: 10px;
             margin-bottom: 16px;
         }
