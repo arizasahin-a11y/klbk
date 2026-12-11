@@ -4457,27 +4457,98 @@ async function openDuProtectedAction(hwId) {
         const isExpired = dueTs > 0 && dueTs < Date.now();
         const subInfo = data.submission || {};
 
-        const choice = await Swal.fire({
+        let chosenAction = null;
+        await Swal.fire({
             title: 'Dosya İşlemleri',
             html: `<div style="text-align:left; font-size:0.92rem; color:#334155;">
-                <p><b>Dosya:</b> ${escapeDuHtml(subInfo.fileName || '')}</p>
-                ${isExpired ? '<p style="color:#b91c1c; font-weight:700; margin-top:6px;">Teslim süresi dolduğu için yeni dosya yüklenemez, sadece mevcut dosyanızı açabilirsiniz.</p>' : ''}
+                <p style="margin-bottom:10px;"><b>Dosya:</b> ${escapeDuHtml(subInfo.fileName || '')}</p>
+                ${isExpired ? '<p style="color:#b91c1c; font-weight:700; margin-bottom:10px;">Teslim süresi dolduğu için değiştirme/silme kapalıdır, yalnızca mevcut dosyanızı açabilirsiniz.</p>' : ''}
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+                    <button type="button" id="du-act-open" class="swal2-confirm swal2-styled" style="background:#0f766e; margin:0; width:100%;">
+                        <i class="fa-solid fa-external-link-alt"></i> Dosyayı Aç
+                    </button>
+                    ${!isExpired ? `
+                    <button type="button" id="du-act-replace" class="swal2-confirm swal2-styled" style="background:#be123c; margin:0; width:100%;">
+                        <i class="fa-solid fa-arrows-rotate"></i> Dosyayı Değiştir
+                    </button>
+                    <button type="button" id="du-act-delete" class="swal2-confirm swal2-styled" style="background:#dc2626; margin:0; width:100%;">
+                        <i class="fa-solid fa-trash"></i> Dosyayı Sil
+                    </button>` : ''}
+                </div>
             </div>`,
             icon: 'success',
+            showConfirmButton: false,
             showCancelButton: true,
-            showDenyButton: !isExpired,
-            confirmButtonText: '<i class="fa-solid fa-external-link-alt"></i> Dosyayı Aç',
-            denyButtonText: '<i class="fa-solid fa-arrows-rotate"></i> Dosyayı Değiştir',
             cancelButtonText: 'Kapat',
-            confirmButtonColor: '#0f766e',
-            denyButtonColor: '#be123c'
+            didOpen: () => {
+                const bOpen = document.getElementById('du-act-open');
+                const bRep = document.getElementById('du-act-replace');
+                const bDel = document.getElementById('du-act-delete');
+                if (bOpen) bOpen.onclick = () => { chosenAction = 'open'; Swal.close(); };
+                if (bRep) bRep.onclick = () => { chosenAction = 'replace'; Swal.close(); };
+                if (bDel) bDel.onclick = () => { chosenAction = 'delete'; Swal.close(); };
+            }
         });
 
-        if (choice.isConfirmed && subInfo.fileUrl) {
+        if (chosenAction === 'open' && subInfo.fileUrl) {
             window.open(subInfo.fileUrl, '_blank', 'noopener,noreferrer');
-        } else if (choice.isDenied && !isExpired) {
+        } else if (chosenAction === 'replace' && !isExpired) {
             startDuFileSelect(hw.id, String(pin).trim());
+        } else if (chosenAction === 'delete' && !isExpired) {
+            await deleteStudentDuSubmission(hw, st, String(pin).trim());
         }
+    } catch (err) {
+        Swal.close();
+        Swal.fire('Hata', err.message, 'error');
+    }
+}
+
+async function deleteStudentDuSubmission(hw, st, verifiedPin) {
+    const conf = await Swal.fire({
+        title: 'Dosya Silinsin mi?',
+        text: `"${hw.title}" ödevine yüklediğiniz dosya kalıcı olarak silinecek.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Evet, Sil',
+        cancelButtonText: 'İptal',
+        confirmButtonColor: '#dc2626'
+    });
+    if (!conf.isConfirmed) return;
+
+    try {
+        Swal.fire({ title: 'Dosya siliniyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const delRes = await fetch('/api/du_api', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                op: 'deleteSubmission',
+                assignmentId: hw.id,
+                studentNo: String(st.no),
+                pin: verifiedPin
+            })
+        });
+        const delJson = await delRes.json();
+        if (!delJson || !delJson.ok) {
+            throw new Error((delJson && delJson.error) || 'Dosya silinemedi.');
+        }
+
+        const settings = window._duSettings || {};
+        const rootUrl = (settings.rootFolderUrl || '').trim();
+        const gasUrl = (settings.gasUrl || '').trim() || (rootUrl.includes('script.google.com/macros/') ? rootUrl : '');
+        if (delJson.deletedDriveFileId && gasUrl) {
+            try {
+                await fetch('/api/drive_proxy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gasUrl, payload: { action: 'delete', fileId: delJson.deletedDriveFileId } })
+                });
+            } catch (e) {}
+        }
+
+        Swal.close();
+        delete window._duSubmissions[hw.id];
+        renderStudentDuList();
+        Swal.fire('Silindi', 'Yüklediğiniz dosya başarıyla silindi.', 'success');
     } catch (err) {
         Swal.close();
         Swal.fire('Hata', err.message, 'error');

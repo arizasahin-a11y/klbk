@@ -348,6 +348,26 @@ export default async function handler(req, res) {
           });
         }
 
+        if (op === 'deleteSubmission') {
+          const { assignmentId, studentNo, pin } = body || {};
+          if (!assignmentId || !studentNo || !/^\d{6}$/.test(String(pin || ''))) {
+            return res.status(400).json({ ok: false, error: 'Silme işlemi için 6 rakamlı geçerli şifre giriniz.' });
+          }
+          const subPath = `submissions/${encodeURIComponent(assignmentId)}/${encodeURIComponent(String(studentNo))}`;
+          const existing = await duFb(subPath, 'GET');
+          if (!existing) {
+            return res.status(404).json({ ok: false, error: 'Silinecek teslim bulunamadı.' });
+          }
+          if (existing.pinHash !== hashPin(pin)) {
+            return res.status(403).json({ ok: false, error: 'Girdiğiniz 6 rakamlı şifre hatalı!' });
+          }
+          await duFb(subPath, 'DELETE');
+          return res.status(200).json({
+            ok: true,
+            deletedDriveFileId: existing.driveFileId || ''
+          });
+        }
+
         return res.status(400).json({ ok: false, error: 'Geçersiz işlem (op).' });
       }
 
