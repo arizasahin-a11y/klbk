@@ -91,6 +91,17 @@ async function initMasterApp() {
             }
         }
 
+        if (!dbApps.some(l => l && l.url && l.url.toLowerCase().includes('du.html'))) {
+            dbApps.push({
+                id: 'du_default',
+                title: 'Dijital Ödev Dosya Aktarma Sistemi',
+                desc: 'Öğretmen ödev tanımlama, yayınlama ve bulut dosya aktarma ayarları',
+                url: '/du.html',
+                icon: 'fa-cloud-arrow-up',
+                active: true
+            });
+        }
+
         renderAppList();
         Swal.close();
     } catch (e) {

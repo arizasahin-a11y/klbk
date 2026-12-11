@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Dijital Ödev Dosya Aktarma Sistemi | KLBK</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="js/app_permissions.js"></script>
+    <style>
+        :root {
+            --bg-1: #0b1120;
+            --bg-2: #111b33;
+            --card: rgba(17, 25, 45, 0.88);
+            --card-soft: rgba(255, 255, 255, 0.04);
+            --border: rgba(148, 163, 184, 0.18);
+            --primary: #38bdf8;
+            --primary-dark: #0284c7;
+            --accent: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top right, #1e293b 0%, var(--bg-1) 55%, #060913 100%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button, input, select, textarea, label { touch-action: manipulation; font-family: inherit; }
+
+        .du-shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: clamp(12px, 2.5vw, 28px);
+        }
+
+        /* Header */
+        .du-header {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: clamp(14px, 2.5vw, 22px) clamp(16px, 3vw, 26px);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+            margin-bottom: 20px;
+        }
+        .du-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .du-logo {
+            width: 50px; height: 50px; flex-shrink: 0;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; color: #fff;
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+        }
+        .du-title-wrap h1 {
+            font-size: clamp(1.15rem, 2.6vw, 1.55rem);
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #fff;
+        }
+        .du-title-wrap p {
+            font-size: 0.85rem;
+            color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .role-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+            background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+        .role-pill.admin {
+            background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);
+        }
+
+        .du-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .btn-nav {
+            min-height: 44px; padding: 10px 16px; border-radius: 12px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+            display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-nav:hover { background: rgba(255, 255, 255, 0.11); transform: translateY(-1px); }
+
+        /* Tabs */
+        .du-tabs {
+            display: flex; gap: 10px; flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .du-tab-btn {
+            min-height: 46px; padding: 10px 20px; border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--card); color: var(--muted);
+            font-weight: 700; font-size: 0.95rem;
+            display: inline-flex; align-items: center; gap: 9px;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .du-tab-btn.active {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.24));
+            border-color: rgba(56, 189, 248, 0.55);
+            color: #fff;
+            box-shadow: 0 8px 22px rgba(14, 165, 233, 0.2);
+        }
+        .du-tab-btn.admin-tab.active {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.18));
+            border-color: rgba(251, 191, 36, 0.55);
+            color: #fde68a;
+        }
+
+        /* Layout Grid */
+        .du-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 960px) {
+            .du-grid { grid-template-columns: 1fr; }
+        }
+
+        .du-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: clamp(16px, 2.5vw, 24px);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+        }
+        .du-card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Form Elements */
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 7px;
+            letter-spacing: 0.02em;
+        }
+        .du-input, .du-select, .du-textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.8);
+            color: #f8fafc;
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .du-textarea { min-height: 82px; resize: vertical; }
+        .du-input:focus, .du-select:focus, .du-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 560px) {
+            .two-col { grid-template-columns: 1fr; }
+        }
+
+        /* File Type Chips */
+        .type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+            gap: 10px;
+        }
+        .type-chip {
+            position: relative;
+            display: flex; align-items: center; gap: 9px;
+            min-height: 46px; padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            cursor: pointer; user-select: none;
+            font-weight: 600; font-size: 0.9rem; color: #cbd5e1;
+            transition: all 0.18s ease;
+        }
+        .type-chip input { position: absolute; opacity: 0; pointer-events: none; }
+        .type-chip.selected {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.65);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18);
+        }
+
+        /* Buttons */
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+        .btn-du {
+            min-height: 46px; padding: 11px 18px; border-radius: 12px;
+            border: none; font-weight: 700; font-size: 0.92rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            cursor: pointer; transition: all 0.2s ease; flex: 1; min-width: 150px;
+        }
+        .btn-du:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-draft {
+            background: rgba(148, 163, 184, 0.16); color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+        .btn-draft:hover { background: rgba(148, 163, 184, 0.26); }
+        .btn-publish {
+            background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+        }
+        .btn-publish:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-primary-du {
+            background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.28);
+        }
+        .btn-primary-du:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+        /* Assignment List */
+        .filter-bar {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+        }
+        .filter-pill {
+            min-height: 36px; padding: 6px 13px; border-radius: 999px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+            color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+        }
+        .filter-pill.active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #fff;
+        }
+
+        .hw-list { display: flex; flex-direction: column; gap: 12px; }
+        .hw-item {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .hw-top {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+        }
+        .hw-name { font-size: 1.03rem; font-weight: 700; color: #fff; }
+        .hw-meta {
+            display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: var(--muted);
+        }
+        .hw-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+        }
+        .badge-pub { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .badge-draft { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-expired { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .badge-type { background: rgba(99, 102, 241, 0.16); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.35); }
+
+        .hw-actions {
+            display: flex; flex-wrap: wrap; gap: 8px;
+            padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.12);
+        }
+        .btn-sm {
+            min-height: 36px; padding: 6px 12px; border-radius: 9px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0; font-size: 0.8rem; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+        }
+        .btn-sm:hover { background: rgba(255, 255, 255, 0.12); }
+        .btn-sm.pub { border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
+        .btn-sm.unpub { border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
+        .btn-sm.del { border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+
+        /* Size presets */
+        .size-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .size-chip {
+            min-height: 38px; padding: 6px 14px; border-radius: 10px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+        }
+        .size-chip.active {
+            background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.6); color: #fde68a;
+        }
+
+        /* Auth Box */
+        .auth-box {
+            max-width: 440px; margin: 50px auto;
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 22px; padding: 28px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+        }
+
+        .info-banner {
+            padding: 12px 14px; border-radius: 12px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            color: #bae6fd; font-size: 0.84rem;
+            display: flex; align-items: flex-start; gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        /* Interactive board / large screen scaling */
+        @media (min-width: 1600px) {
+            .du-shell { max-width: 1380px; }
+            body { font-size: 17px; }
+            .du-input, .du-select, .du-textarea, .btn-du { min-height: 52px; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="du-shell">
+        <header class="du-header">
+            <div class="du-brand">
+                <div class="du-logo"><i class="fas fa-cloud-arrow-up"></i></div>
+                <div class="du-title-wrap">
+                    <h1>Dijital Ödev Dosya Aktarma Sistemi</h1>
+                    <p>
+                        <span id="du-school-name">KLBK Eğitim Portalı</span>
+                        <span id="du-user-badge" class="role-pill" style="display:none;"></span>
+                    </p>
+                </div>
+            </div>
+            <div class="du-header-actions">
+                <a href="enter.html" class="btn-nav"><i class="fas fa-home"></i> Portal Ana Sayfa</a>
+                <button type="button" id="du-logout-btn" class="btn-nav" style="display:none;" onclick="duLogout()"><i class="fas fa-sign-out-alt"></i> Çıkış</button>
+            </div>
+        </header>
+
+        <!-- Oturum Açılmamışsa Giriş Ekranı -->
+        <div id="du-auth-section" class="auth-box" style="display:none;">
+            <h2 style="font-size:1.25rem; font-weight:800; margin-bottom:6px;"><i class="fas fa-lock" style="color:#38bdf8; margin-right:8px;"></i>Öğretmen / Yönetici Girişi</h2>
+            <p style="font-size:0.86rem; color:var(--muted); margin-bottom:18px;">Ödev tanımlamak veya sistem ayarlarını düzenlemek için giriş yapın.</p>
+            <div class="form-group">
+                <label>Kullanıcı Adı</label>
+                <input type="text" id="du-login-user" class="du-input" placeholder="Kullanıcı adınız..." autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Şifre</label>
+                <input type="password" id="du-login-pass" class="du-input" placeholder="Şifreniz..." autocomplete="current-password" onkeydown="if(event.key==='Enter') duLogin()">
+            </div>
+            <button type="button" id="du-login-btn" class="btn-du btn-primary-du" style="width:100%;" onclick="duLogin()">
+                <i class="fas fa-sign-in-alt"></i> Giriş Yap
+            </button>
+        </div>
+
+        <!-- Ana İçerik -->
+        <div id="du-main-section" style="display:none;">
+            <div class="du-tabs">
+                <button type="button" class="du-tab-btn active" id="tab-btn-teacher" onclick="switchDuTab('teacher')">
+                    <i class="fas fa-book-open"></i> Ödev Oluştur &amp; Yayınla
+                </button>
+                <button type="button" class="du-tab-btn admin-tab" id="tab-btn-admin" style="display:none;" onclick="switchDuTab('admin')">
+                    <i class="fas fa-sliders"></i> Admin Ayarları (Klasör &amp; Boyut)
+                </button>
+            </div>
+
+            <!-- SEKMELER: ÖĞRETMEN PANELİ -->
+            <div id="tab-panel-teacher" class="du-grid">
+                <!-- Sol Kart: Ödev Formu -->
+                <section class="du-card">
+                    <div class="du-card-title">
+                        <span id="du-form-heading"><i class="fas fa-plus-circle" style="color:#38bdf8; margin-right:8px;"></i>Yeni Ödev Tanımla</span>
+                        <button type="button" id="du-cancel-edit-btn" class="btn-sm" style="display:none;" onclick="resetAssignmentForm()">
+                            <i class="fas fa-times"></i> İptal
+                        </button>
+                    </div>
+
+                    <div class="info-banner" id="du-system-limits-banner">
+                        <i class="fas fa-circle-info" style="margin-top:2px;"></i>
+                        <span id="du-system-limits-text">Sistem ayarları yükleniyor...</span>
+                    </div>
+
+                    <input type="hidden" id="du-edit-id" value="">
+
+                    <div class="form-group">
+                        <label for="du-hw-title">Ödevin İsmi</label>
+                        <input type="text" id="du-hw-title" class="du-input" placeholder="Örn: 10. Sınıf Tarih Sunumu veya Biyoloji Deney Videosu">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ödev Türü (Öğrencinin yükleyebileceği dosya türleri)</label>
+                        <div class="type-grid" id="du-type-grid">
+                            <label class="type-chip" data-type="video">
+                                <input type="checkbox" name="du-hw-type" value="video">
+                                <i class="fas fa-video" style="color:#a855f7;"></i> Video
+                            </label>
+                            <label class="type-chip" data-type="audio">
+                                <input type="checkbox" name="du-hw-type" value="audio">
+                                <i class="fas fa-microphone-lines" style="color:#f59e0b;"></i> Ses
+                            </label>
+                            <label class="type-chip" data-type="pdf">
+                                <input type="checkbox" name="du-hw-type" value="pdf">
+                                <i class="fas fa-file-pdf" style="color:#ef4444;"></i> PDF
+                            </label>
+                            <label class="type-chip" data-type="excel">
+                                <input type="checkbox" name="du-hw-type" value="excel">
+                                <i class="fas fa-file-excel" style="color:#22c55e;"></i> Excel
+                            </label>
+                            <label class="type-chip" data-type="word">
+                                <input type="checkbox" name="du-hw-type" value="word">
+                                <i class="fas fa-file-word" style="color:#3b82f6;"></i> Word
+                            </label>
+                            <label class="type-chip" data-type="image">
+                                <input type="checkbox" name="du-hw-type" value="image">
+                                <i class="fas fa-image" style="color:#10b981;"></i> Resim
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="two-col">
+                        <div class="form-group">
+                            <label for="du-hw-due">Son Teslim Tarihi ve Saati</label>
+                            <input type="datetime-local" id="du-hw-due" class="du-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="du-hw-class">Hedef Sınıf / Grup (Opsiyonel)</label>
+                            <input type="text" id="du-hw-class" class="du-input" placeholder="Örn: Tümü veya 10-A, 10-B">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="du-hw-desc">Ödev Açıklaması / Yönerge (Opsiyonel)</label>
+                        <textarea id="du-hw-desc" class="du-textarea" placeholder="Öğrencilere gösterilecek ödev açıklaması veya teslim notları..."></textarea>
+                    </div>
+
+                    <div class="btn-row">
+                        <button type="button" class="btn-du btn-draft" onclick="saveAssignment('draft')">
+                            <i class="fas fa-save"></i> Taslak Olarak Kaydet
+                        </button>
+                        <button type="button" class="btn-du btn-publish" onclick="saveAssignment('published')">
+                            <i class="fas fa-paper-plane"></i> Kaydet ve Yayınla
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Sağ Kart: Ödev Listesi -->
+                <section class="du-card">
+                    <div class="du-card-title">
+                        <span><i class="fas fa-list-check" style="color:#10b981; margin-right:8px;"></i>Tanımlı Ödevler</span>
+                        <span id="du-hw-count" style="font-size:0.82rem; color:var(--muted);">0 ödev</span>
+                    </div>
+
+                    <div class="filter-bar">
+                        <button type="button" class="filter-pill active" data-filter="all" onclick="setHwFilter('all', this)">Tümü</button>
+                        <button type="button" class="filter-pill" data-filter="published" onclick="setHwFilter('published', this)">Yayında</button>
+                        <button type="button" class="filter-pill" data-filter="draft" onclick="setHwFilter('draft', this)">Taslak</button>
+                        <button type="button" class="filter-pill" data-filter="expired" onclick="setHwFilter('expired', this)">Süresi Dolan</button>
+                    </div>
+
+                    <div id="du-hw-list" class="hw-list">
+                        <div style="text-align:center; padding:24px; color:var(--muted);">Yükleniyor...</div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- SEKMELER: ADMİN AYARLARI (Yalnızca Admin Görür) -->
+            <div id="tab-panel-admin" style="display:none;">
+                <section class="du-card" style="max-width: 780px; margin: 0 auto;">
+                    <div class="du-card-title">
+                        <span><i class="fas fa-shield-halved" style="color:#fbbf24; margin-right:8px;"></i>Yönetici Bulut &amp; Dosya Yükleme Ayarları</span>
+                    </div>
+
+                    <div class="info-banner" style="background:rgba(245,158,11,0.1); border-color:rgba(245,158,11,0.3); color:#fde68a;">
+                        <i class="fas fa-lock" style="margin-top:2px;"></i>
+                        <span>Bu sekme yalnızca <b>Admin / İdareci</b> yetkisine sahip kullanıcılara görünür. Öğrenci yüklemeleri burada belirlenen ana klasör ve maksimum dosya boyutu sınırına göre denetlenir.</span>
+                    </div>
+
+                    <div class="two-col">
+                        <div class="form-group">
+                            <label for="adm-cloud-type">Bulut Depolama Türü</label>
+                            <select id="adm-cloud-type" class="du-select">
+                                <option value="Google Drive">Google Drive</option>
+                                <option value="OneDrive">Microsoft OneDrive</option>
+                                <option value="Yandex Disk">Yandex Disk</option>
+                                <option value="Diğer Bulut">Diğer Bulut Klasörü</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="adm-max-size">Maksimum Dosya Boyutu (MB)</label>
+                            <input type="number" id="adm-max-size" class="du-input" min="1" max="2048" value="25" placeholder="Örn: 25">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Hızlı Boyut Seçimi</label>
+                        <div class="size-presets" id="adm-size-presets">
+                            <button type="button" class="size-chip" onclick="setAdminMaxSize(10)">10 MB</button>
+                            <button type="button" class="size-chip" onclick="setAdminMaxSize(25)">25 MB</button>
+                            <button type="button" class="size-chip" onclick="setAdminMaxSize(50)">50 MB</button>
+                            <button type="button" class="size-chip" onclick="setAdminMaxSize(100)">100 MB</button>
+                            <button type="button" class="size-chip" onclick="setAdminMaxSize(250)">250 MB</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adm-root-folder">Dosyaların Yükleneceği Ana Klasör Linki (Drive / Bulut)</label>
+                        <input type="url" id="adm-root-folder" class="du-input" placeholder="https://drive.google.com/drive/folders/...">
+                    </div>
+
+                    <div class="form-group">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:7px;">
+                            <label for="adm-gas-url" style="margin:0;">Google Apps Script Web App URL (Otomatik Klasör &amp; Yükleme Köprüsü)</label>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="btn-sm" onclick="copyDuAppsScript()"><i class="fas fa-copy"></i> Hazır Kodu Kopyala</button>
+                                <button type="button" class="btn-sm pub" onclick="testDuAppsScript()"><i class="fas fa-plug"></i> Bağlantıyı Test Et</button>
+                            </div>
+                        </div>
+                        <input type="url" id="adm-gas-url" class="du-input" placeholder="https://script.google.com/macros/s/.../exec">
+                        <div id="adm-test-result" style="display:none; margin-top:8px; font-size:0.82rem; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.04);"></div>
+                    </div>
+
+                    <div class="btn-row">
+                        <button type="button" class="btn-du btn-primary-du" id="adm-save-btn" onclick="saveAdminSettings()">
+                            <i class="fas fa-save"></i> Yönetici Ayarlarını Kaydet
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/vendor/sweetalert2.all.min.js"></script>
+    <script>
+        const FIREBASE_DB_URL = "https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app";
+        const TYPE_META = {
+            video: { label: 'Video', icon: 'fa-video', color: '#a855f7' },
+            audio: { label: 'Ses',   icon: 'fa-microphone-lines', color: '#f59e0b' },
+            pdf:   { label: 'PDF',   icon: 'fa-file-pdf', color: '#ef4444' },
+            excel: { label: 'Excel', icon: 'fa-file-excel', color: '#22c55e' },
+            word:  { label: 'Word',  icon: 'fa-file-word', color: '#3b82f6' },
+            image: { label: 'Resim', icon: 'fa-image', color: '#10b981' }
+        };
+
+        let currentUserObj = null;
+        let isAdminUser = false;
+        let duSettings = { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' };
+        let duAssignments = [];
+        let currentFilter = 'all';
+
+        function esc(s) {
+            return String(s || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function isAdminRole(role, userObj) {
+            const r = String(role || '').toLowerCase().trim();
+            if (['admin', 'master', 'idareci', 'mudur', 'mudur_basyardimcisi', 'mudur_yardimcisi'].includes(r)) return true;
+            if (userObj && (userObj.isAdmin === true || ['admin', 'master', 'idareci', 'mudur', 'mudur_basyardimcisi', 'mudur_yardimcisi'].includes(String(userObj.role || '').toLowerCase().trim()))) {
+                return true;
+            }
+            return false;
+        }
+
+        async function initAuthAndLoad() {
+            const storedUser = sessionStorage.getItem('klbk_currentUser') || localStorage.getItem('klbk_currentUser');
+            const storedRole = sessionStorage.getItem('klbk_role') || localStorage.getItem('klbk_role') || '';
+
+            if (!storedUser) {
+                document.getElementById('du-auth-section').style.display = 'block';
+                document.getElementById('du-main-section').style.display = 'none';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL}/app_store/klbk_users.json?_=${Date.now()}`);
+                if (res.ok) {
+                    const users = await res.json();
+                    if (users) {
+                        const found = users[storedUser] || Object.values(users).find(u => u && u.username === storedUser);
+                        if (found) {
+                            currentUserObj = { username: storedUser, ...found };
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            if (!currentUserObj) {
+                currentUserObj = { username: storedUser, name: storedUser, role: storedRole };
+            }
+
+            isAdminUser = isAdminRole(storedRole, currentUserObj);
+            applyAuthenticatedUI();
+            await loadDuData();
+        }
+
+        function applyAuthenticatedUI() {
+            document.getElementById('du-auth-section').style.display = 'none';
+            document.getElementById('du-main-section').style.display = 'block';
+            document.getElementById('du-logout-btn').style.display = 'inline-flex';
+
+            if (currentUserObj.schoolName) {
+                document.getElementById('du-school-name').textContent = currentUserObj.schoolName;
+            }
+            const badge = document.getElementById('du-user-badge');
+            badge.style.display = 'inline-flex';
+            badge.className = isAdminUser ? 'role-pill admin' : 'role-pill';
+            badge.innerHTML = `<i class="fas ${isAdminUser ? 'fa-shield-halved' : 'fa-chalkboard-user'}"></i> ${esc(currentUserObj.name || currentUserObj.username)} (${isAdminUser ? 'Admin' : 'Öğretmen'})`;
+
+            const adminTabBtn = document.getElementById('tab-btn-admin');
+            if (adminTabBtn) adminTabBtn.style.display = isAdminUser ? 'inline-flex' : 'none';
+        }
+
+        async function duLogin() {
+            const username = document.getElementById('du-login-user').value.trim();
+            const password = document.getElementById('du-login-pass').value;
+            if (!username || !password) {
+                Swal.fire('Uyarı', 'Lütfen kullanıcı adı ve şifre girin.', 'warning');
+                return;
+            }
+            const btn = document.getElementById('du-login-btn');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Kullanıcı adı veya şifre hatalı.');
+                }
+                sessionStorage.setItem('klbk_currentUser', data.username || username);
+                localStorage.setItem('klbk_currentUser', data.username || username);
+                sessionStorage.setItem('klbk_role', data.role || 'ogretmen');
+                localStorage.setItem('klbk_role', data.role || 'ogretmen');
+                await initAuthAndLoad();
+            } catch (err) {
+                Swal.fire('Giriş Hatası', err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function duLogout() {
+            sessionStorage.removeItem('klbk_currentUser');
+            localStorage.removeItem('klbk_currentUser');
+            sessionStorage.removeItem('klbk_role');
+            localStorage.removeItem('klbk_role');
+            window.location.href = 'enter.html';
+        }
+
+        function switchDuTab(tabName) {
+            if (tabName === 'admin' && !isAdminUser) return;
+            document.getElementById('tab-panel-teacher').style.display = tabName === 'teacher' ? 'grid' : 'none';
+            document.getElementById('tab-panel-admin').style.display = tabName === 'admin' ? 'block' : 'none';
+            document.getElementById('tab-btn-teacher').classList.toggle('active', tabName === 'teacher');
+            document.getElementById('tab-btn-admin').classList.toggle('active', tabName === 'admin');
+        }
+
+        async function loadDuData() {
+            try {
+                const res = await fetch(`/api/du_api?_=${Date.now()}`);
+                const data = await res.json();
+                if (data && data.ok) {
+                    duSettings = {
+                        rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive',
+                        ...(data.settings || {})
+                    };
+                    const rawMap = data.assignments || {};
+                    duAssignments = Object.values(rawMap).filter(Boolean).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+                }
+            } catch (err) {
+                console.error('Veri yükleme hatası:', err);
+            }
+            populateAdminForm();
+            updateLimitsBanner();
+            renderAssignmentsList();
+        }
+
+        function updateLimitsBanner() {
+            const el = document.getElementById('du-system-limits-text');
+            if (!el) return;
+            const maxMb = Number(duSettings.maxFileSizeMb) || 25;
+            const cloud = duSettings.cloudType || 'Google Drive';
+            const hasFolder = !!(duSettings.rootFolderUrl || '').trim();
+            el.innerHTML = `Hedef Bulut: <b>${esc(cloud)}</b> &bull; Maksimum Dosya Boyutu: <b>${maxMb} MB</b>` +
+                (hasFolder ? ' &bull; <span style="color:#34d399;">Ana klasör tanımlı</span>' : ' &bull; <span style="color:#fbbf24;">Ana klasör henüz yönetici tarafından tanımlanmamış</span>');
+        }
+
+        function populateAdminForm() {
+            if (!isAdminUser) return;
+            document.getElementById('adm-cloud-type').value = duSettings.cloudType || 'Google Drive';
+            document.getElementById('adm-max-size').value = Number(duSettings.maxFileSizeMb) || 25;
+            document.getElementById('adm-root-folder').value = duSettings.rootFolderUrl || '';
+            document.getElementById('adm-gas-url').value = duSettings.gasUrl || '';
+            highlightSizePreset(Number(duSettings.maxFileSizeMb) || 25);
+        }
+
+        function setAdminMaxSize(mb) {
+            document.getElementById('adm-max-size').value = mb;
+            highlightSizePreset(mb);
+        }
+
+        function highlightSizePreset(mb) {
+            document.querySelectorAll('#adm-size-presets .size-chip').forEach(btn => {
+                const val = parseInt(btn.textContent, 10);
+                btn.classList.toggle('active', val === Number(mb));
+            });
+        }
+
+        async function saveAdminSettings() {
+            if (!isAdminUser) return;
+            const cloudType = document.getElementById('adm-cloud-type').value;
+            const maxFileSizeMb = Math.max(1, Math.min(2048, parseInt(document.getElementById('adm-max-size').value || '25', 10)));
+            const rootFolderUrl = document.getElementById('adm-root-folder').value.trim();
+            const gasUrl = document.getElementById('adm-gas-url').value.trim();
+
+            const btn = document.getElementById('adm-save-btn');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/du_api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        op: 'saveSettings',
+                        settings: {
+                            cloudType,
+                            maxFileSizeMb,
+                            rootFolderUrl,
+                            gasUrl,
+                            updatedBy: currentUserObj.name || currentUserObj.username
+                        }
+                    })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'Ayarlar kaydedilemedi.');
+                duSettings = data.settings;
+                updateLimitsBanner();
+                Swal.fire('Kaydedildi', 'Yönetici bulut ve dosya boyutu ayarları veritabanına kaydedildi.', 'success');
+            } catch (err) {
+                Swal.fire('Hata', err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function copyDuAppsScript() {
+            const code = `function extractFolderId(urlOrId) {
+  var s = String(urlOrId || '').trim();
+  var m = s.match(/\\/folders\\/([a-zA-Z0-9_-]+)/);
+  if (m) return m[1];
+  var m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (m2) return m2[1];
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(s) && s.indexOf('http') === -1) return s;
+  return '';
+}
+function getOrCreateSubFolder(parentFolder, name) {
+  var clean = String(name || '').replace(/\\s+/g, ' ').trim();
+  if (!clean) return parentFolder;
+  var it = parentFolder.getFoldersByName(clean);
+  if (it.hasNext()) return it.next();
+  return parentFolder.createFolder(clean);
+}
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) { return jsonOut({ ok: true, status: 'ready' }); }
+function doPost(e) {
+  try {
+    var data = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
+    if (data.action === 'ping') {
+      var pid = extractFolderId(data.rootFolderUrl);
+      if (!pid) return jsonOut({ ok: false, error: 'Geçerli Drive klasör linki bulunamadı.' });
+      var pf = DriveApp.getFolderById(pid);
+      return jsonOut({ ok: true, folderName: pf.getName(), folderId: pf.getId() });
+    }
+    var rootId = extractFolderId(data.rootFolderUrl);
+    var folder = rootId ? DriveApp.getFolderById(rootId) : DriveApp.getRootFolder();
+    if (data.assignmentFolder) folder = getOrCreateSubFolder(folder, data.assignmentFolder);
+    if (data.studentFolder) folder = getOrCreateSubFolder(folder, data.studentFolder);
+    var bytes = Utilities.base64Decode(data.base64Data);
+    var blob = Utilities.newBlob(bytes, data.mimeType || 'application/octet-stream', data.fileName);
+    var file = folder.createFile(blob);
+    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
+    return jsonOut({ ok: true, fileId: file.getId(), fileUrl: file.getUrl() });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
+}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => Swal.fire('Kopyalandı', 'Google Apps Script kodu panoya kopyalandı.', 'success'));
+            } else {
+                prompt('Kodu Kopyalayın:', code);
+            }
+        }
+
+        async function testDuAppsScript() {
+            const rootFolderUrl = document.getElementById('adm-root-folder').value.trim();
+            const gasUrl = document.getElementById('adm-gas-url').value.trim();
+            const resEl = document.getElementById('adm-test-result');
+            resEl.style.display = 'block';
+            if (!gasUrl || !rootFolderUrl) {
+                resEl.style.color = '#f87171';
+                resEl.textContent = 'Lütfen hem Ana Klasör Linkini hem Apps Script URL alanını doldurun.';
+                return;
+            }
+            resEl.style.color = '#38bdf8';
+            resEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Bağlantı test ediliyor...';
+            try {
+                const res = await fetch('/api/drive_proxy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gasUrl, payload: { action: 'ping', rootFolderUrl } })
+                });
+                const json = await res.json();
+                if (json && json.ok) {
+                    resEl.style.color = '#34d399';
+                    resEl.innerHTML = `<i class="fas fa-check-circle"></i> Bağlantı başarılı! Ana klasör: <b>${esc(json.folderName)}</b>`;
+                } else {
+                    resEl.style.color = '#f87171';
+                    resEl.textContent = 'Hata: ' + ((json && json.error) || 'Bağlanılamadı');
+                }
+            } catch (err) {
+                resEl.style.color = '#f87171';
+                resEl.textContent = 'Bağlantı hatası: ' + err.message;
+            }
+        }
+
+        // Type chips toggle
+        document.querySelectorAll('#du-type-grid .type-chip input').forEach(cb => {
+            cb.addEventListener('change', () => {
+                cb.closest('.type-chip').classList.toggle('selected', cb.checked);
+            });
+        });
+
+        async function saveAssignment(targetStatus) {
+            const title = document.getElementById('du-hw-title').value.trim();
+            const dueDate = document.getElementById('du-hw-due').value;
+            const targetClass = document.getElementById('du-hw-class').value.trim();
+            const description = document.getElementById('du-hw-desc').value.trim();
+            const allowedTypes = Array.from(document.querySelectorAll('input[name="du-hw-type"]:checked')).map(c => c.value);
+
+            if (!title) { Swal.fire('Uyarı', 'Lütfen ödevin ismini girin.', 'warning'); return; }
+            if (allowedTypes.length === 0) { Swal.fire('Uyarı', 'Lütfen en az bir dosya türü seçin.', 'warning'); return; }
+            if (!dueDate) { Swal.fire('Uyarı', 'Lütfen son teslim tarihini seçin.', 'warning'); return; }
+
+            const editId = document.getElementById('du-edit-id').value;
+            const existing = editId ? duAssignments.find(a => a.id === editId) : null;
+            const now = Date.now();
+            const id = editId || ('hw_' + now + '_' + Math.random().toString(36).slice(2, 6));
+
+            const assignment = {
+                id,
+                title,
+                allowedTypes,
+                dueDate,
+                targetClass: targetClass || 'Tümü',
+                description,
+                status: targetStatus,
+                teacherUsername: existing ? existing.teacherUsername : currentUserObj.username,
+                teacherName: existing ? existing.teacherName : (currentUserObj.name || currentUserObj.username),
+                maxFileSizeMb: Number(duSettings.maxFileSizeMb) || 25,
+                createdAt: existing ? existing.createdAt : now,
+                updatedAt: now
+            };
+
+            try {
+                const res = await fetch('/api/du_api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ op: 'saveAssignment', assignment })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'Ödev kaydedilemedi.');
+
+                if (existing) {
+                    const idx = duAssignments.findIndex(a => a.id === id);
+                    if (idx >= 0) duAssignments[idx] = assignment;
+                } else {
+                    duAssignments.unshift(assignment);
+                }
+
+                resetAssignmentForm();
+                renderAssignmentsList();
+                Swal.fire(
+                    targetStatus === 'published' ? 'Yayınlandı' : 'Kaydedildi',
+                    targetStatus === 'published' ? 'Ödev kaydedildi ve yayınlandı.' : 'Ödev taslak olarak kaydedildi.',
+                    'success'
+                );
+            } catch (err) {
+                Swal.fire('Hata', err.message, 'error');
+            }
+        }
+
+        function resetAssignmentForm() {
+            document.getElementById('du-edit-id').value = '';
+            document.getElementById('du-hw-title').value = '';
+            document.getElementById('du-hw-due').value = '';
+            document.getElementById('du-hw-class').value = '';
+            document.getElementById('du-hw-desc').value = '';
+            document.querySelectorAll('#du-type-grid .type-chip input').forEach(cb => {
+                cb.checked = false;
+                cb.closest('.type-chip').classList.remove('selected');
+            });
+            document.getElementById('du-form-heading').innerHTML = '<i class="fas fa-plus-circle" style="color:#38bdf8; margin-right:8px;"></i>Yeni Ödev Tanımla';
+            document.getElementById('du-cancel-edit-btn').style.display = 'none';
+        }
+
+        function editAssignment(id) {
+            const item = duAssignments.find(a => a.id === id);
+            if (!item) return;
+            document.getElementById('du-edit-id').value = item.id;
+            document.getElementById('du-hw-title').value = item.title || '';
+            document.getElementById('du-hw-due').value = item.dueDate || '';
+            document.getElementById('du-hw-class').value = item.targetClass === 'Tümü' ? '' : (item.targetClass || '');
+            document.getElementById('du-hw-desc').value = item.description || '';
+            const setTypes = new Set(item.allowedTypes || []);
+            document.querySelectorAll('#du-type-grid .type-chip input').forEach(cb => {
+                cb.checked = setTypes.has(cb.value);
+                cb.closest('.type-chip').classList.toggle('selected', cb.checked);
+            });
+            document.getElementById('du-form-heading').innerHTML = '<i class="fas fa-pen" style="color:#fbbf24; margin-right:8px;"></i>Ödevi Düzenle';
+            document.getElementById('du-cancel-edit-btn').style.display = 'inline-flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function togglePublishAssignment(id) {
+            const item = duAssignments.find(a => a.id === id);
+            if (!item) return;
+            const nextStatus = item.status === 'published' ? 'draft' : 'published';
+            const updated = { ...item, status: nextStatus, updatedAt: Date.now() };
+            try {
+                const res = await fetch('/api/du_api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ op: 'saveAssignment', assignment: updated })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'Durum güncellenemedi.');
+                const idx = duAssignments.findIndex(a => a.id === id);
+                if (idx >= 0) duAssignments[idx] = updated;
+                renderAssignmentsList();
+            } catch (err) {
+                Swal.fire('Hata', err.message, 'error');
+            }
+        }
+
+        async function deleteAssignment(id) {
+            const item = duAssignments.find(a => a.id === id);
+            if (!item) return;
+            const conf = await Swal.fire({
+                title: 'Ödev Silinsin mi?',
+                text: `"${item.title}" kalıcı olarak silinecek.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Evet, Sil',
+                cancelButtonText: 'İptal',
+                confirmButtonColor: '#ef4444'
+            });
+            if (!conf.isConfirmed) return;
+            try {
+                const res = await fetch('/api/du_api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ op: 'deleteAssignment', id })
+                });
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'Silinemedi.');
+                duAssignments = duAssignments.filter(a => a.id !== id);
+                renderAssignmentsList();
+            } catch (err) {
+                Swal.fire('Hata', err.message, 'error');
+            }
+        }
+
+        function setHwFilter(filterVal, btn) {
+            currentFilter = filterVal;
+            document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderAssignmentsList();
+        }
+
+        function renderAssignmentsList() {
+            const container = document.getElementById('du-hw-list');
+            const countEl = document.getElementById('du-hw-count');
+            if (!container) return;
+
+            const visible = duAssignments.filter(item => {
+                if (!isAdminUser && item.teacherUsername && currentUserObj && item.teacherUsername !== currentUserObj.username) {
+                    return false;
+                }
+                const dueTs = item.dueDate ? new Date(item.dueDate).getTime() : 0;
+                const isExpired = dueTs > 0 && dueTs < Date.now();
+                if (currentFilter === 'published') return item.status === 'published' && !isExpired;
+                if (currentFilter === 'draft') return item.status !== 'published';
+                if (currentFilter === 'expired') return isExpired;
+                return true;
+            });
+
+            if (countEl) countEl.textContent = `${visible.length} ödev`;
+
+            if (visible.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--muted); font-size:0.9rem;">Seçili filtreye uygun ödev bulunmuyor.</div>';
+                return;
+            }
+
+            container.innerHTML = visible.map(item => {
+                const dueTs = item.dueDate ? new Date(item.dueDate).getTime() : 0;
+                const isExpired = dueTs > 0 && dueTs < Date.now();
+                const dueText = item.dueDate ? new Date(item.dueDate).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : 'Belirtilmedi';
+                const statusBadge = item.status === 'published'
+                    ? (isExpired ? '<span class="badge badge-expired"><i class="fas fa-clock"></i> Süresi Doldu</span>' : '<span class="badge badge-pub"><i class="fas fa-globe"></i> Yayında</span>')
+                    : '<span class="badge badge-draft"><i class="fas fa-pen-ruler"></i> Taslak</span>';
+
+                const typeBadges = (item.allowedTypes || []).map(t => {
+                    const m = TYPE_META[t] || { label: t.toUpperCase(), icon: 'fa-file', color: '#94a3b8' };
+                    return `<span class="badge badge-type"><i class="fas ${m.icon}" style="color:${m.color};"></i> ${m.label}</span>`;
+                }).join('');
+
+                return `
+                    <div class="hw-item">
+                        <div class="hw-top">
+                            <div>
+                                <div class="hw-name">${esc(item.title)}</div>
+                                <div class="hw-meta" style="margin-top:4px;">
+                                    <span><i class="fas fa-user"></i> ${esc(item.teacherName || '-')}</span>
+                                    <span><i class="fas fa-users"></i> ${esc(item.targetClass || 'Tümü')}</span>
+                                    <span><i class="fas fa-calendar-check"></i> Son: ${esc(dueText)}</span>
+                                </div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        ${item.description ? `<div style="font-size:0.84rem; color:#cbd5e1;">${esc(item.description)}</div>` : ''}
+                        <div class="hw-badges">${typeBadges}</div>
+                        <div class="hw-actions">
+                            <button type="button" class="btn-sm ${item.status === 'published' ? 'unpub' : 'pub'}" onclick="togglePublishAssignment('${esc(item.id)}')">
+                                <i class="fas ${item.status === 'published' ? 'fa-eye-slash' : 'fa-paper-plane'}"></i> ${item.status === 'published' ? 'Yayından Kaldır' : 'Yayınla'}
+                            </button>
+                            <button type="button" class="btn-sm" onclick="editAssignment('${esc(item.id)}')">
+                                <i class="fas fa-pen"></i> Düzenle
+                            </button>
+                            <button type="button" class="btn-sm del" onclick="deleteAssignment('${esc(item.id)}')">
+                                <i class="fas fa-trash"></i> Sil
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', initAuthAndLoad);
+    </script>
+</body>
+</html>

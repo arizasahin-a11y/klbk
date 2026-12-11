@@ -177,6 +177,74 @@ export default async function handler(req, res) {
     }
   }
 
+  // Dijital Ödev Dosya Aktarma Sistemi (du.html) API
+  if (routeName === 'duApi' || routeName === 'du_api') {
+    const secret = process.env.FIREBASE_SECRET || '';
+    const qs = secret ? `?auth=${secret}` : '';
+    const duFb = async (subPath, method = 'GET', bodyData = null) => {
+      const url = `${FIREBASE_DB_URL}/app_store/du_store/${subPath}.json${qs}`;
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (bodyData !== null && method !== 'GET' && method !== 'DELETE') {
+        opts.body = JSON.stringify(bodyData);
+      }
+      const r = await fetch(url, opts);
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error(`Firebase HTTP ${r.status}: ${t}`);
+      }
+      return r.json();
+    };
+
+    try {
+      if (req.method === 'GET') {
+        const [settings, assignments] = await Promise.all([
+          duFb('settings', 'GET'),
+          duFb('assignments', 'GET')
+        ]);
+        return res.status(200).json({
+          ok: true,
+          settings: settings || { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' },
+          assignments: assignments || {}
+        });
+      }
+
+      if (req.method === 'POST') {
+        let body = req.body;
+        if (typeof body === 'string') body = JSON.parse(body);
+        const { op } = body || {};
+
+        if (op === 'saveSettings') {
+          const settingsPayload = {
+            ...(body.settings || {}),
+            updatedAt: Date.now()
+          };
+          await duFb('settings', 'PUT', settingsPayload);
+          return res.status(200).json({ ok: true, settings: settingsPayload });
+        }
+
+        if (op === 'saveAssignment') {
+          const item = body.assignment || {};
+          if (!item.id) return res.status(400).json({ ok: false, error: 'Ödev ID eksik.' });
+          await duFb(`assignments/${encodeURIComponent(item.id)}`, 'PUT', item);
+          return res.status(200).json({ ok: true, assignment: item });
+        }
+
+        if (op === 'deleteAssignment') {
+          const id = body.id;
+          if (!id) return res.status(400).json({ ok: false, error: 'Ödev ID eksik.' });
+          await duFb(`assignments/${encodeURIComponent(id)}`, 'DELETE');
+          return res.status(200).json({ ok: true });
+        }
+
+        return res.status(400).json({ ok: false, error: 'Geçersiz işlem (op).' });
+      }
+
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: err && err.message ? err.message : String(err) });
+    }
+  }
+
   // Handle explicit seed command
   if (req.query.action === 'seed' || req.query.seed === 'true') {
     if (seedData) {

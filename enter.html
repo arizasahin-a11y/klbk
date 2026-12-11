@@ -627,6 +627,18 @@
                 });
             }
 
+            if (!portalLinks.some(l => l && l.url && l.url.toLowerCase().includes('du.html'))) {
+                portalLinks.push({
+                    id: 'du_default',
+                    title: 'Dijital Ödev Dosya Aktarma Sistemi',
+                    desc: 'Öğretmen ödev tanımlama, yayınlama ve bulut dosya aktarma ayarları',
+                    url: '/du.html',
+                    icon: 'fa-cloud-arrow-up',
+                    active: true,
+                    guideUrl: ''
+                });
+            }
+
             // Deduplicate links by URL so duplicate cards never show up
             const seenUrls = new Set();
             portalLinks = portalLinks.filter(link => {

@@ -155,6 +155,10 @@
       "dest": "/api/act_api.js?action=driveProxy"
     },
     {
+      "src": "/api/du_api",
+      "dest": "/api/act_api.js?action=duApi"
+    },
+    {
       "src": "/calismaKaydet",
       "dest": "/api/act_api.js?action=calismaKaydet"
     },
