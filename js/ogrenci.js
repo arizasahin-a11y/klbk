@@ -1201,6 +1201,7 @@ DataManager._getStorageKey = function () {
             if (document.getElementById('srhListView')) document.getElementById('srhListView').classList.add('hidden');
             if (document.getElementById('srhView')) document.getElementById('srhView').classList.add('hidden');
             if (document.getElementById('duView')) document.getElementById('duView').classList.add('hidden');
+            if (window._duCountdownInterval) { clearInterval(window._duCountdownInterval); window._duCountdownInterval = null; }
             const overlay = document.getElementById('fullScreenPlanOverlay');
             if (overlay) overlay.remove();
             document.getElementById('studentNo').value = '';
@@ -4391,9 +4392,16 @@ function renderStudentDuList() {
                             <span><i class="fa-solid fa-weight-hanging"></i> Max: ${maxMb} MB</span>
                         </div>
                     </div>
-                    <span style="padding:4px 11px; border-radius:999px; font-size:0.78rem; font-weight:800; background:${isSubmitted ? '#d1fae5' : (isExpired ? '#fee2e2' : '#ffe4e6')}; color:${isSubmitted ? '#065f46' : (isExpired ? '#991b1b' : '#9f1239')};">
-                        ${isSubmitted ? '<i class="fa-solid fa-circle-check"></i> Teslim Edildi' : (isExpired ? 'Süresi Doldu' : 'Teslim Bekleniyor')}
-                    </span>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        ${(!isExpired && dueTs > 0) ? `
+                            <span class="du-countdown-badge" data-due="${dueTs}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-family:'Courier New', monospace; font-size:0.82rem; font-weight:800; background:#0f172a; color:#38bdf8; border:1px solid rgba(56,189,248,0.45); letter-spacing:0.5px;" title="Kalan Süre (Gün:Saat:Dakika:Saniye)">
+                                <i class="fa-solid fa-hourglass-half"></i> <span class="du-cd-val">--:--:--:--</span>
+                            </span>
+                        ` : ''}
+                        <span style="padding:4px 11px; border-radius:999px; font-size:0.78rem; font-weight:800; background:${isSubmitted ? '#d1fae5' : (isExpired ? '#fee2e2' : '#ffe4e6')}; color:${isSubmitted ? '#065f46' : (isExpired ? '#991b1b' : '#9f1239')};">
+                            ${isSubmitted ? '<i class="fa-solid fa-circle-check"></i> Teslim Edildi' : (isExpired ? 'Süresi Doldu' : 'Teslim Bekleniyor')}
+                        </span>
+                    </div>
                 </div>
                 ${hw.description ? `<p style="margin:0; font-size:0.9rem; color:#334155; background:#f8fafc; padding:10px 12px; border-radius:10px;">${escapeDuHtml(hw.description)}</p>` : ''}
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
@@ -4407,6 +4415,56 @@ function renderStudentDuList() {
             </div>
         `;
     }).join('');
+
+    startDuCountdownTimer();
+}
+
+function updateDuCountdowns() {
+    const badges = document.querySelectorAll('.du-countdown-badge[data-due]');
+    if (!badges.length) return;
+    const now = Date.now();
+    let anyJustExpired = false;
+    badges.forEach(badge => {
+        const dueTs = Number(badge.getAttribute('data-due')) || 0;
+        const diff = dueTs - now;
+        const valEl = badge.querySelector('.du-cd-val');
+        if (!valEl) return;
+        if (diff <= 0) {
+            valEl.textContent = '00:00:00:00';
+            anyJustExpired = true;
+            return;
+        }
+        const totalSec = Math.floor(diff / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hrs = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        const pad = n => String(n).padStart(2, '0');
+        valEl.textContent = `${pad(days)}:${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+
+        if (diff < 24 * 3600 * 1000) {
+            badge.style.color = '#fbbf24';
+            badge.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+        }
+    });
+    if (anyJustExpired) {
+        if (window._duCountdownInterval) {
+            clearInterval(window._duCountdownInterval);
+            window._duCountdownInterval = null;
+        }
+        renderStudentDuList();
+    }
+}
+
+function startDuCountdownTimer() {
+    if (window._duCountdownInterval) {
+        clearInterval(window._duCountdownInterval);
+        window._duCountdownInterval = null;
+    }
+    updateDuCountdowns();
+    if (document.querySelectorAll('.du-countdown-badge[data-due]').length > 0) {
+        window._duCountdownInterval = setInterval(updateDuCountdowns, 1000);
+    }
 }
 
 async function openDuProtectedAction(hwId) {
