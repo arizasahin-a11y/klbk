@@ -434,13 +434,29 @@
 
                     <div class="two-col">
                         <div class="form-group">
+                            <label for="du-hw-subject">Ders Seçin</label>
+                            <select id="du-hw-subject" class="du-select">
+                                <option value="">Dersler yükleniyor...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
                             <label for="du-hw-due">Son Teslim Tarihi ve Saati</label>
                             <input type="datetime-local" id="du-hw-due" class="du-input">
                         </div>
-                        <div class="form-group">
-                            <label for="du-hw-class">Hedef Sınıf / Grup (Opsiyonel)</label>
-                            <input type="text" id="du-hw-class" class="du-input" placeholder="Örn: Tümü veya 10-A, 10-B">
+                    </div>
+
+                    <div class="form-group">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:7px;">
+                            <label for="du-class-select" style="margin:0;">Ödevin Verileceği Sınıflar (Birden fazla seçebilirsiniz)</label>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="btn-sm" onclick="selectAllMyClasses()"><i class="fas fa-check-double"></i> Girdiğim Tüm Sınıflar</button>
+                                <button type="button" class="btn-sm" onclick="clearSelectedClasses()"><i class="fas fa-eraser"></i> Temizle</button>
+                            </div>
                         </div>
+                        <select id="du-class-select" class="du-select" onchange="onDuClassSelectChange(this)">
+                            <option value="">Sınıflar yükleniyor...</option>
+                        </select>
+                        <div id="du-selected-classes" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"></div>
                     </div>
 
                     <div class="form-group">
@@ -557,10 +573,37 @@
         };
 
         let currentUserObj = null;
+        let allUsersMap = {};
+        let schoolStudentsList = [];
+        let teacherMyClasses = [];
+        let selectedDuClasses = [];
         let isAdminUser = false;
         let duSettings = { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' };
         let duAssignments = [];
         let currentFilter = 'all';
+
+        function normalizeScheduleDays(rawSchedule) {
+            if (!rawSchedule || typeof rawSchedule !== 'object') return {};
+            const normalized = {};
+            for (const [key, val] of Object.entries(rawSchedule)) {
+                if (!key) continue;
+                const k = key.trim().toLowerCase();
+                let targetKey = null;
+                if (k.startsWith('pa') || k === 'pt' || k.includes('paz')) targetKey = 'Pa';
+                else if (k.startsWith('sa') || k.includes('sal')) targetKey = 'Sa';
+                else if (k.startsWith('ça') || k.startsWith('ca') || k.includes('çar') || k.includes('car')) targetKey = 'Ça';
+                else if (k.startsWith('pe') || k.includes('per')) targetKey = 'Pe';
+                else if (k.startsWith('cu') || k.includes('cum')) targetKey = 'Cu';
+                else if (k.startsWith('ct') || k.includes('cumartesi')) targetKey = 'Ct';
+                else if (k.startsWith('pz') || k.includes('pazar')) targetKey = 'Pz';
+                if (targetKey) normalized[targetKey] = val;
+            }
+            return normalized;
+        }
+
+        function cleanClassToken(str) {
+            return String(str || '').toLocaleUpperCase('tr-TR').replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '');
+        }
 
         function esc(s) {
             return String(s || '')
@@ -588,15 +631,24 @@
             }
 
             try {
-                const res = await fetch(`${FIREBASE_DB_URL}/app_store/klbk_users.json?_=${Date.now()}`);
-                if (res.ok) {
-                    const users = await res.json();
-                    if (users) {
-                        const found = users[storedUser] || Object.values(users).find(u => u && u.username === storedUser);
+                const [uRes, sRes] = await Promise.all([
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_users.json?_=${Date.now()}`).catch(() => null),
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_students.json?_=${Date.now()}`).catch(() => null)
+                ]);
+                if (uRes && uRes.ok) {
+                    const users = await uRes.json();
+                    if (users && typeof users === 'object') {
+                        allUsersMap = users;
+                        const found = users[storedUser] || Object.entries(users).map(([k, v]) => v ? { username: k, ...v } : null).find(u => u && (u.username === storedUser || (u.name && u.name.trim() === storedUser)));
                         if (found) {
                             currentUserObj = { username: storedUser, ...found };
                         }
                     }
+                }
+                if (sRes && sRes.ok) {
+                    const stData = await sRes.json();
+                    if (Array.isArray(stData)) schoolStudentsList = stData.filter(Boolean);
+                    else if (stData && typeof stData === 'object') schoolStudentsList = Object.values(stData).filter(Boolean);
                 }
             } catch (e) {}
 
@@ -606,7 +658,196 @@
 
             isAdminUser = isAdminRole(storedRole, currentUserObj);
             applyAuthenticatedUI();
+            populateDuClassesAndSubjects();
             await loadDuData();
+        }
+
+        function populateDuClassesAndSubjects() {
+            const classSelect = document.getElementById('du-class-select');
+            const subjectSelect = document.getElementById('du-hw-subject');
+            if (!classSelect || !subjectSelect) return;
+
+            const schoolClassesSet = new Set();
+            schoolStudentsList.forEach(s => {
+                if (s && s.class && String(s.class).trim()) {
+                    schoolClassesSet.add(String(s.class).trim());
+                }
+            });
+            const allSchoolClasses = Array.from(schoolClassesSet).sort((a, b) =>
+                a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' })
+            );
+
+            const teacherClassesSet = new Set();
+            const scheduleSubjectsSet = new Set();
+
+            if (currentUserObj && currentUserObj.schedule) {
+                const normSched = normalizeScheduleDays(currentUserObj.schedule);
+                for (const dayObj of Object.values(normSched)) {
+                    if (!dayObj || typeof dayObj !== 'object') continue;
+                    for (const cellVal of Object.values(dayObj)) {
+                        if (!cellVal || cellVal === '-') continue;
+                        const rawCell = String(cellVal).trim();
+                        if (!rawCell) continue;
+                        const parts = rawCell.split(/\s*[-–:]\s*/);
+                        const potentialClass = parts[0].trim();
+                        const cleanPot = cleanClassToken(potentialClass);
+                        const matchedSchoolCls = allSchoolClasses.find(c => cleanClassToken(c) === cleanPot);
+                        if (matchedSchoolCls) {
+                            teacherClassesSet.add(matchedSchoolCls);
+                        } else if (cleanPot && /\d/.test(cleanPot)) {
+                            teacherClassesSet.add(potentialClass);
+                        }
+                        if (parts.length > 1 && parts[1].trim()) {
+                            scheduleSubjectsSet.add(parts[1].trim());
+                        }
+                    }
+                }
+            }
+
+            if (currentUserObj && Array.isArray(currentUserObj.classes)) {
+                currentUserObj.classes.forEach(c => {
+                    if (c && String(c).trim()) teacherClassesSet.add(String(c).trim());
+                });
+            }
+
+            teacherMyClasses = Array.from(teacherClassesSet).sort((a, b) =>
+                a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' })
+            );
+
+            // Populate Class Dropdown
+            classSelect.innerHTML = '<option value="">-- Sınıf Seçin / Ekleyin --</option>';
+            if (teacherMyClasses.length > 0) {
+                const optAllMine = document.createElement('option');
+                optAllMine.value = '__ALL_MINE__';
+                optAllMine.textContent = `★ Girdiğim Tüm Sınıfları Ekle (${teacherMyClasses.length} sınıf)`;
+                classSelect.appendChild(optAllMine);
+
+                const grpMine = document.createElement('optgroup');
+                grpMine.label = 'Girdiğiniz Sınıflar';
+                teacherMyClasses.forEach(cls => {
+                    const opt = document.createElement('option');
+                    opt.value = cls;
+                    opt.textContent = cls;
+                    grpMine.appendChild(opt);
+                });
+                classSelect.appendChild(grpMine);
+            }
+
+            const otherClasses = allSchoolClasses.filter(c => !teacherMyClasses.includes(c));
+            if (otherClasses.length > 0) {
+                const grpOther = document.createElement('optgroup');
+                grpOther.label = teacherMyClasses.length > 0 ? 'Diğer Okul Sınıfları' : 'Okul Sınıfları';
+                otherClasses.forEach(cls => {
+                    const opt = document.createElement('option');
+                    opt.value = cls;
+                    opt.textContent = cls;
+                    grpOther.appendChild(opt);
+                });
+                classSelect.appendChild(grpOther);
+            } else if (teacherMyClasses.length === 0 && allSchoolClasses.length === 0) {
+                ['9A', '9B', '10A', '10B', '11A', '11B', '12A', '12B'].forEach(cls => {
+                    const opt = document.createElement('option');
+                    opt.value = cls;
+                    opt.textContent = cls;
+                    classSelect.appendChild(opt);
+                });
+            }
+
+            // Populate Subject Dropdown
+            const mySubjectsSet = new Set();
+            if (currentUserObj && currentUserObj.branch) {
+                const br = currentUserObj.branch;
+                if (Array.isArray(br)) br.forEach(b => b && String(b).trim() && mySubjectsSet.add(String(b).trim()));
+                else if (typeof br === 'string' && br.trim()) br.split(',').forEach(b => b.trim() && mySubjectsSet.add(b.trim()));
+            }
+            scheduleSubjectsSet.forEach(s => mySubjectsSet.add(s));
+            const mySubjects = Array.from(mySubjectsSet).sort((a, b) => a.localeCompare(b, 'tr'));
+
+            const allSchoolSubjectsSet = new Set();
+            Object.values(allUsersMap || {}).forEach(u => {
+                if (!u || !u.branch) return;
+                if (Array.isArray(u.branch)) u.branch.forEach(b => b && String(b).trim() && allSchoolSubjectsSet.add(String(b).trim()));
+                else if (typeof u.branch === 'string') u.branch.split(',').forEach(b => b.trim() && allSchoolSubjectsSet.add(b.trim()));
+            });
+            const otherSubjects = Array.from(allSchoolSubjectsSet).filter(s => !mySubjects.includes(s)).sort((a, b) => a.localeCompare(b, 'tr'));
+
+            subjectSelect.innerHTML = '';
+            if (mySubjects.length > 0) {
+                const grpMySub = document.createElement('optgroup');
+                grpMySub.label = 'Girdiğiniz Dersler';
+                mySubjects.forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    grpMySub.appendChild(opt);
+                });
+                subjectSelect.appendChild(grpMySub);
+            }
+            if (otherSubjects.length > 0) {
+                const grpOtherSub = document.createElement('optgroup');
+                grpOtherSub.label = mySubjects.length > 0 ? 'Diğer Dersler' : 'Dersler';
+                otherSubjects.forEach(sub => {
+                    const opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    grpOtherSub.appendChild(opt);
+                });
+                subjectSelect.appendChild(grpOtherSub);
+            }
+            if (subjectSelect.options.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = 'Genel';
+                opt.textContent = 'Genel';
+                subjectSelect.appendChild(opt);
+            }
+            if (mySubjects.length > 0) subjectSelect.value = mySubjects[0];
+            renderSelectedDuClasses();
+        }
+
+        function onDuClassSelectChange(sel) {
+            const val = sel.value;
+            if (!val) return;
+            if (val === '__ALL_MINE__') {
+                selectAllMyClasses();
+            } else if (!selectedDuClasses.includes(val)) {
+                selectedDuClasses.push(val);
+                selectedDuClasses.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+                renderSelectedDuClasses();
+            }
+            sel.value = '';
+        }
+
+        function selectAllMyClasses() {
+            teacherMyClasses.forEach(cls => {
+                if (!selectedDuClasses.includes(cls)) selectedDuClasses.push(cls);
+            });
+            selectedDuClasses.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+            renderSelectedDuClasses();
+        }
+
+        function clearSelectedClasses() {
+            selectedDuClasses = [];
+            renderSelectedDuClasses();
+        }
+
+        function removeSelectedClass(cls) {
+            selectedDuClasses = selectedDuClasses.filter(c => c !== cls);
+            renderSelectedDuClasses();
+        }
+
+        function renderSelectedDuClasses() {
+            const wrap = document.getElementById('du-selected-classes');
+            if (!wrap) return;
+            if (selectedDuClasses.length === 0) {
+                wrap.innerHTML = '<span style="font-size:0.8rem; color:var(--muted);">Henüz sınıf seçilmedi (yukarıdaki açılır listeden sınıf ekleyin).</span>';
+                return;
+            }
+            wrap.innerHTML = selectedDuClasses.map(cls => `
+                <span class="badge badge-pub" style="padding:5px 10px; font-size:0.82rem; gap:7px;">
+                    ${esc(cls)}
+                    <button type="button" onclick="removeSelectedClass('${esc(cls)}')" style="background:none; border:none; color:#fde68a; cursor:pointer; font-size:0.85rem; line-height:1; padding:0;">&times;</button>
+                </span>
+            `).join('');
         }
 
         function applyAuthenticatedUI() {
@@ -851,12 +1092,19 @@ function doPost(e) {
 
         async function saveAssignment(targetStatus) {
             const title = document.getElementById('du-hw-title').value.trim();
+            const subject = (document.getElementById('du-hw-subject')?.value || '').trim();
             const dueDate = document.getElementById('du-hw-due').value;
-            const targetClass = document.getElementById('du-hw-class').value.trim();
             const description = document.getElementById('du-hw-desc').value.trim();
             const allowedTypes = Array.from(document.querySelectorAll('input[name="du-hw-type"]:checked')).map(c => c.value);
 
+            const classSelVal = document.getElementById('du-class-select')?.value;
+            if (classSelVal && classSelVal !== '__ALL_MINE__' && !selectedDuClasses.includes(classSelVal)) {
+                selectedDuClasses.push(classSelVal);
+            }
+
             if (!title) { Swal.fire('Uyarı', 'Lütfen ödevin ismini girin.', 'warning'); return; }
+            if (!subject) { Swal.fire('Uyarı', 'Lütfen ders seçin.', 'warning'); return; }
+            if (selectedDuClasses.length === 0) { Swal.fire('Uyarı', 'Lütfen ödevin verileceği en az bir sınıf seçin.', 'warning'); return; }
             if (allowedTypes.length === 0) { Swal.fire('Uyarı', 'Lütfen en az bir dosya türü seçin.', 'warning'); return; }
             if (!dueDate) { Swal.fire('Uyarı', 'Lütfen son teslim tarihini seçin.', 'warning'); return; }
 
@@ -868,9 +1116,11 @@ function doPost(e) {
             const assignment = {
                 id,
                 title,
+                subject,
                 allowedTypes,
                 dueDate,
-                targetClass: targetClass || 'Tümü',
+                targetClasses: [...selectedDuClasses],
+                targetClass: selectedDuClasses.join(', '),
                 description,
                 status: targetStatus,
                 teacherUsername: existing ? existing.teacherUsername : currentUserObj.username,
@@ -912,8 +1162,10 @@ function doPost(e) {
             document.getElementById('du-edit-id').value = '';
             document.getElementById('du-hw-title').value = '';
             document.getElementById('du-hw-due').value = '';
-            document.getElementById('du-hw-class').value = '';
             document.getElementById('du-hw-desc').value = '';
+            if (document.getElementById('du-class-select')) document.getElementById('du-class-select').value = '';
+            selectedDuClasses = [];
+            renderSelectedDuClasses();
             document.querySelectorAll('#du-type-grid .type-chip input').forEach(cb => {
                 cb.checked = false;
                 cb.closest('.type-chip').classList.remove('selected');
@@ -928,8 +1180,28 @@ function doPost(e) {
             document.getElementById('du-edit-id').value = item.id;
             document.getElementById('du-hw-title').value = item.title || '';
             document.getElementById('du-hw-due').value = item.dueDate || '';
-            document.getElementById('du-hw-class').value = item.targetClass === 'Tümü' ? '' : (item.targetClass || '');
             document.getElementById('du-hw-desc').value = item.description || '';
+
+            const subSel = document.getElementById('du-hw-subject');
+            if (subSel && item.subject) {
+                if (!Array.from(subSel.options).some(o => o.value === item.subject)) {
+                    const opt = document.createElement('option');
+                    opt.value = item.subject;
+                    opt.textContent = item.subject;
+                    subSel.appendChild(opt);
+                }
+                subSel.value = item.subject;
+            }
+
+            if (Array.isArray(item.targetClasses)) {
+                selectedDuClasses = [...item.targetClasses];
+            } else if (item.targetClass && item.targetClass !== 'Tümü') {
+                selectedDuClasses = item.targetClass.split(',').map(s => s.trim()).filter(Boolean);
+            } else {
+                selectedDuClasses = [];
+            }
+            renderSelectedDuClasses();
+
             const setTypes = new Set(item.allowedTypes || []);
             document.querySelectorAll('#du-type-grid .type-chip input').forEach(cb => {
                 cb.checked = setTypes.has(cb.value);
@@ -1039,8 +1311,9 @@ function doPost(e) {
                             <div>
                                 <div class="hw-name">${esc(item.title)}</div>
                                 <div class="hw-meta" style="margin-top:4px;">
+                                    ${item.subject ? `<span><i class="fas fa-book"></i> ${esc(item.subject)}</span>` : ''}
                                     <span><i class="fas fa-user"></i> ${esc(item.teacherName || '-')}</span>
-                                    <span><i class="fas fa-users"></i> ${esc(item.targetClass || 'Tümü')}</span>
+                                    <span><i class="fas fa-users"></i> ${esc(Array.isArray(item.targetClasses) && item.targetClasses.length ? item.targetClasses.join(', ') : (item.targetClass || 'Tümü'))}</span>
                                     <span><i class="fas fa-calendar-check"></i> Son: ${esc(dueText)}</span>
                                 </div>
                             </div>
