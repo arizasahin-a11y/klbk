@@ -374,6 +374,9 @@
                 <button type="button" class="du-tab-btn active" id="tab-btn-teacher" onclick="switchDuTab('teacher')">
                     <i class="fas fa-book-open"></i> Ödev Oluştur &amp; Yayınla
                 </button>
+                <button type="button" class="du-tab-btn" id="tab-btn-submissions" onclick="switchDuTab('submissions')">
+                    <i class="fas fa-folder-tree"></i> Teslim Edilen Dosyalar
+                </button>
                 <button type="button" class="du-tab-btn admin-tab" id="tab-btn-admin" style="display:none;" onclick="switchDuTab('admin')">
                     <i class="fas fa-sliders"></i> Admin Ayarları (Klasör &amp; Boyut)
                 </button>
@@ -558,6 +561,49 @@
                     </div>
                 </section>
             </div>
+
+            <!-- SEKMELER: TESLİM EDİLEN DOSYALAR -->
+            <div id="tab-panel-submissions" style="display:none;">
+                <section class="du-card">
+                    <div class="du-card-title">
+                        <span><i class="fas fa-folder-open" style="color:#f43f5e; margin-right:8px;"></i>Öğrenci Teslim Dosyaları</span>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <span id="du-sub-count" style="font-size:0.84rem; color:var(--muted);">0 dosya</span>
+                            <button type="button" class="btn-sm" onclick="loadDuData()"><i class="fas fa-rotate"></i> Yenile</button>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:16px;">
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); font-weight:700; margin-bottom:5px;">Görünüm</label>
+                            <select id="sub-view-mode" class="du-select" onchange="renderSubmissionsTab()">
+                                <option value="all">Toptan Liste</option>
+                                <option value="by_class">Sınıf Sınıf Gruplu</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); font-weight:700; margin-bottom:5px;">Ödeve Göre</label>
+                            <select id="sub-filter-hw" class="du-select" onchange="renderSubmissionsTab()">
+                                <option value="">Tüm Ödevler</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); font-weight:700; margin-bottom:5px;">Sınıfa Göre</label>
+                            <select id="sub-filter-class" class="du-select" onchange="renderSubmissionsTab()">
+                                <option value="">Tüm Sınıflar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); font-weight:700; margin-bottom:5px;">Öğrenci / Dosya Ara</label>
+                            <input type="text" id="sub-filter-search" class="du-input" placeholder="No, ad veya dosya..." oninput="renderSubmissionsTab()">
+                        </div>
+                    </div>
+
+                    <div id="du-submissions-list" class="hw-list">
+                        <div style="text-align:center; padding:24px; color:var(--muted);">Yükleniyor...</div>
+                    </div>
+                </section>
+            </div>
         </div>
     </div>
 
@@ -581,6 +627,7 @@
         let isAdminUser = false;
         let duSettings = { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' };
         let duAssignments = [];
+        let duSubmissions = [];
         let currentFilter = 'all';
 
         function normalizeScheduleDays(rawSchedule) {
@@ -958,14 +1005,19 @@
         function switchDuTab(tabName) {
             if (tabName === 'admin' && !isAdminUser) return;
             document.getElementById('tab-panel-teacher').style.display = tabName === 'teacher' ? 'grid' : 'none';
+            document.getElementById('tab-panel-submissions').style.display = tabName === 'submissions' ? 'block' : 'none';
             document.getElementById('tab-panel-admin').style.display = tabName === 'admin' ? 'block' : 'none';
             document.getElementById('tab-btn-teacher').classList.toggle('active', tabName === 'teacher');
+            document.getElementById('tab-btn-submissions').classList.toggle('active', tabName === 'submissions');
             document.getElementById('tab-btn-admin').classList.toggle('active', tabName === 'admin');
+            if (tabName === 'submissions') {
+                renderSubmissionsTab();
+            }
         }
 
         async function loadDuData() {
             try {
-                const res = await fetch(`/api/du_api?_=${Date.now()}`);
+                const res = await fetch(`/api/du_api?includeSubmissions=1&_=${Date.now()}`);
                 const data = await res.json();
                 if (data && data.ok) {
                     duSettings = {
@@ -974,6 +1026,7 @@
                     };
                     const rawMap = data.assignments || {};
                     duAssignments = Object.values(rawMap).filter(Boolean).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+                    duSubmissions = Array.isArray(data.submissions) ? data.submissions : [];
                 }
             } catch (err) {
                 console.error('Veri yükleme hatası:', err);
@@ -981,6 +1034,136 @@
             populateAdminForm();
             updateLimitsBanner();
             renderAssignmentsList();
+            populateSubmissionFilters();
+            renderSubmissionsTab();
+        }
+
+        function getTeacherVisibleAssignmentMap() {
+            const map = new Map();
+            duAssignments.forEach(hw => {
+                if (!hw || !hw.id) return;
+                if (!isAdminUser && hw.teacherUsername && currentUserObj && hw.teacherUsername !== currentUserObj.username) return;
+                map.set(hw.id, hw);
+            });
+            return map;
+        }
+
+        function populateSubmissionFilters() {
+            const hwSel = document.getElementById('sub-filter-hw');
+            const clsSel = document.getElementById('sub-filter-class');
+            if (!hwSel || !clsSel) return;
+
+            const prevHw = hwSel.value;
+            const prevCls = clsSel.value;
+            const hwMap = getTeacherVisibleAssignmentMap();
+
+            hwSel.innerHTML = '<option value="">Tüm Ödevler</option>';
+            Array.from(hwMap.values()).forEach(hw => {
+                const opt = document.createElement('option');
+                opt.value = hw.id;
+                opt.textContent = hw.subject ? `${hw.title} (${hw.subject})` : hw.title;
+                hwSel.appendChild(opt);
+            });
+            if (prevHw && hwMap.has(prevHw)) hwSel.value = prevHw;
+
+            const classSet = new Set();
+            duSubmissions.forEach(s => {
+                if (hwMap.has(s.assignmentId) && s.studentClass) classSet.add(s.studentClass);
+            });
+            (teacherMyClasses || []).forEach(c => classSet.add(c));
+
+            clsSel.innerHTML = '<option value="">Tüm Sınıflar</option>';
+            Array.from(classSet).sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' })).forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                clsSel.appendChild(opt);
+            });
+            if (prevCls && classSet.has(prevCls)) clsSel.value = prevCls;
+        }
+
+        function renderSubmissionsTab() {
+            const container = document.getElementById('du-submissions-list');
+            const countEl = document.getElementById('du-sub-count');
+            if (!container) return;
+
+            const hwMap = getTeacherVisibleAssignmentMap();
+            const viewMode = document.getElementById('sub-view-mode')?.value || 'all';
+            const filterHw = document.getElementById('sub-filter-hw')?.value || '';
+            const filterClass = document.getElementById('sub-filter-class')?.value || '';
+            const query = (document.getElementById('sub-filter-search')?.value || '').toLocaleLowerCase('tr-TR').trim();
+
+            const filtered = duSubmissions.filter(s => {
+                if (!hwMap.has(s.assignmentId)) return false;
+                if (filterHw && s.assignmentId !== filterHw) return false;
+                if (filterClass && s.studentClass !== filterClass) return false;
+                if (query) {
+                    const hay = `${s.studentNo || ''} ${s.studentName || ''} ${s.studentClass || ''} ${s.fileName || ''}`.toLocaleLowerCase('tr-TR');
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                const cCmp = String(a.studentClass || '').localeCompare(String(b.studentClass || ''), 'tr', { numeric: true, sensitivity: 'base' });
+                if (cCmp !== 0) return cCmp;
+                return (Number(a.studentNo) || 0) - (Number(b.studentNo) || 0);
+            });
+
+            if (countEl) countEl.textContent = `${filtered.length} dosya`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--muted);">Seçili kriterlere uygun yüklenmiş dosya bulunamadı.</div>';
+                return;
+            }
+
+            const renderSubRow = (s) => {
+                const hw = hwMap.get(s.assignmentId) || {};
+                const dtText = s.updatedAt ? new Date(s.updatedAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+                const sizeMb = s.fileSize ? `${(s.fileSize / (1024 * 1024)).toFixed(2)} MB` : '';
+                const safeUrl = esc(s.fileUrl || '#');
+                return `
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="hw-item" style="text-decoration:none; color:inherit; transition:all 0.18s; cursor:pointer;" onmouseover="this.style.borderColor='rgba(244,63,94,0.65)'; this.style.background='rgba(255,255,255,0.06)';" onmouseout="this.style.borderColor='var(--border)'; this.style.background='rgba(255,255,255,0.035)';">
+                        <div class="hw-top" style="align-items:center;">
+                            <div style="min-width:220px; flex:1;">
+                                <div class="hw-name" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <i class="fas fa-file-lines" style="color:#f43f5e;"></i>
+                                    <span>${esc(s.fileName || `${s.studentClass} ${s.studentNo} ${s.studentName}`)}</span>
+                                </div>
+                                <div class="hw-meta" style="margin-top:5px;">
+                                    <span><i class="fas fa-users"></i> <b>${esc(s.studentClass || '-')}</b></span>
+                                    <span><i class="fas fa-hashtag"></i> ${esc(s.studentNo || '-')}</span>
+                                    <span><i class="fas fa-user"></i> ${esc(s.studentName || '-')}</span>
+                                    <span><i class="fas fa-book-open"></i> ${esc(hw.title || '')}${hw.subject ? ` (${esc(hw.subject)})` : ''}</span>
+                                    ${sizeMb ? `<span><i class="fas fa-weight-hanging"></i> ${sizeMb}</span>` : ''}
+                                    ${dtText ? `<span><i class="fas fa-clock"></i> ${esc(dtText)}</span>` : ''}
+                                </div>
+                            </div>
+                            <span class="btn-sm pub" style="pointer-events:none;">
+                                <i class="fas fa-external-link-alt"></i> Dosyayı Aç
+                            </span>
+                        </div>
+                    </a>
+                `;
+            };
+
+            if (viewMode === 'by_class') {
+                const groups = new Map();
+                filtered.forEach(s => {
+                    const cls = s.studentClass || 'Diğer';
+                    if (!groups.has(cls)) groups.set(cls, []);
+                    groups.get(cls).push(s);
+                });
+                container.innerHTML = Array.from(groups.entries()).map(([cls, list]) => `
+                    <div style="margin-bottom:14px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:10px; background:rgba(225,29,72,0.16); border:1px solid rgba(244,63,94,0.35); margin-bottom:8px;">
+                            <span style="font-weight:800; color:#fff; font-size:0.95rem;"><i class="fas fa-users" style="color:#fda4af; margin-right:6px;"></i>${esc(cls)} Sınıfı</span>
+                            <span class="badge badge-pub">${list.length} dosya</span>
+                        </div>
+                        <div class="hw-list">${list.map(renderSubRow).join('')}</div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = filtered.map(renderSubRow).join('');
+            }
         }
 
         function updateLimitsBanner() {

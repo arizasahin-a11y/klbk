@@ -201,10 +201,11 @@ export default async function handler(req, res) {
 
       if (req.method === 'GET') {
         const studentNo = req.query && req.query.studentNo ? String(req.query.studentNo).trim() : '';
+        const includeSubmissions = req.query && req.query.includeSubmissions === '1';
         const [settings, assignments, allSubs] = await Promise.all([
           duFb('settings', 'GET'),
           duFb('assignments', 'GET'),
-          studentNo ? duFb('submissions', 'GET') : Promise.resolve(null)
+          (studentNo || includeSubmissions) ? duFb('submissions', 'GET') : Promise.resolve(null)
         ]);
 
         const studentSubmissions = {};
@@ -223,11 +224,33 @@ export default async function handler(req, res) {
           }
         }
 
+        const teacherSubmissions = [];
+        if (includeSubmissions && allSubs && typeof allSubs === 'object') {
+          for (const [hwId, byStudent] of Object.entries(allSubs)) {
+            if (!byStudent || typeof byStudent !== 'object') continue;
+            for (const [sNo, s] of Object.entries(byStudent)) {
+              if (!s) continue;
+              teacherSubmissions.push({
+                assignmentId: hwId,
+                studentNo: s.studentNo || sNo,
+                studentName: s.studentName || '',
+                studentClass: s.studentClass || '',
+                fileName: s.fileName || '',
+                fileUrl: s.fileUrl || '',
+                fileSize: s.fileSize || 0,
+                uploadedAt: s.uploadedAt || 0,
+                updatedAt: s.updatedAt || 0
+              });
+            }
+          }
+        }
+
         return res.status(200).json({
           ok: true,
           settings: settings || { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' },
           assignments: assignments || {},
-          studentSubmissions
+          studentSubmissions,
+          ...(includeSubmissions ? { submissions: teacherSubmissions } : {})
         });
       }
 

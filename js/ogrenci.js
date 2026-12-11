@@ -4584,6 +4584,7 @@ function startDuFileSelect(hwId, verifiedPin) {
                         rootFolderUrl: rootUrl,
                         assignmentFolder: hw.title,
                         classFolder: String(st.class || '').trim(),
+                        studentFolder: String(st.class || '').trim(),
                         fileName: formattedFileName,
                         mimeType: file.type || 'application/octet-stream',
                         base64Data
