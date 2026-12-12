@@ -207,13 +207,16 @@ export default async function handler(req, res) {
           duFb('assignments', 'GET'),
           (studentNo || includeSubmissions) ? duFb('submissions', 'GET') : Promise.resolve(null),
           includeSubmissions
-            ? fetch(`${FIREBASE_DB_URL}/school/students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null)
+            ? fetch(`${FIREBASE_DB_URL}/app_store/klbk_data_admin/students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null)
             : Promise.resolve(null)
         ]);
 
         let studentsArr = [];
         if (includeSubmissions) {
           let stSource = rawStudents;
+          if (!stSource) {
+            stSource = await fetch(`${FIREBASE_DB_URL}/school/students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          }
           if (!stSource) {
             stSource = await fetch(`${FIREBASE_DB_URL}/app_store/klbk_students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null);
           }

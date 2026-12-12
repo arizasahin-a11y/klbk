@@ -689,7 +689,7 @@
             try {
                 const [uRes, sRes] = await Promise.all([
                     fetch(`${FIREBASE_DB_URL}/app_store/klbk_users.json?_=${Date.now()}`).catch(() => null),
-                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_students.json?_=${Date.now()}`).catch(() => null)
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_data_admin/students.json?_=${Date.now()}`).catch(() => null)
                 ]);
                 if (uRes && uRes.ok) {
                     const users = await uRes.json();
