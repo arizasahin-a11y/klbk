@@ -375,7 +375,7 @@
                     <i class="fas fa-book-open"></i> Ödev Oluştur &amp; Yayınla
                 </button>
                 <button type="button" class="du-tab-btn" id="tab-btn-submissions" onclick="switchDuTab('submissions')">
-                    <i class="fas fa-folder-tree"></i> Teslim Edilen Dosyalar
+                    <i class="fas fa-folder-tree"></i> Teslim Durumu &amp; Dosyalar
                 </button>
                 <button type="button" class="du-tab-btn admin-tab" id="tab-btn-admin" style="display:none;" onclick="switchDuTab('admin')">
                     <i class="fas fa-sliders"></i> Admin Ayarları (Klasör &amp; Boyut)
@@ -591,6 +591,14 @@
                             <label style="display:block; font-size:0.78rem; color:var(--muted); font-weight:700; margin-bottom:5px;">Sınıfa Göre</label>
                             <select id="sub-filter-class" class="du-select" onchange="renderSubmissionsTab()">
                                 <option value="">Tüm Sınıflar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); font-weight:700; margin-bottom:5px;">Teslim Durumu</label>
+                            <select id="sub-filter-status" class="du-select" onchange="renderSubmissionsTab()">
+                                <option value="all">Tümü (Eden + Etmeyen)</option>
+                                <option value="submitted">Teslim Etti</option>
+                                <option value="missing">Teslim Etmedi</option>
                             </select>
                         </div>
                         <div>
@@ -1067,6 +1075,9 @@
             if (prevHw && hwMap.has(prevHw)) hwSel.value = prevHw;
 
             const classSet = new Set();
+            hwMap.forEach(hw => {
+                if (Array.isArray(hw.targetClasses)) hw.targetClasses.forEach(c => c && classSet.add(c));
+            });
             duSubmissions.forEach(s => {
                 if (hwMap.has(s.assignmentId) && s.studentClass) classSet.add(s.studentClass);
             });
@@ -1091,76 +1102,168 @@
             const viewMode = document.getElementById('sub-view-mode')?.value || 'all';
             const filterHw = document.getElementById('sub-filter-hw')?.value || '';
             const filterClass = document.getElementById('sub-filter-class')?.value || '';
+            const filterStatus = document.getElementById('sub-filter-status')?.value || 'all';
             const query = (document.getElementById('sub-filter-search')?.value || '').toLocaleLowerCase('tr-TR').trim();
 
-            const filtered = duSubmissions.filter(s => {
-                if (!hwMap.has(s.assignmentId)) return false;
-                if (filterHw && s.assignmentId !== filterHw) return false;
-                if (filterClass && s.studentClass !== filterClass) return false;
+            const subLookup = new Map();
+            duSubmissions.forEach(s => {
+                if (s && s.assignmentId && s.studentNo !== undefined) {
+                    subLookup.set(`${s.assignmentId}__${String(s.studentNo).trim()}`, s);
+                }
+            });
+
+            const rows = [];
+            const seenRowKey = new Set();
+
+            hwMap.forEach(hw => {
+                if (filterHw && hw.id !== filterHw) return;
+                const targetSet = Array.isArray(hw.targetClasses) && hw.targetClasses.length > 0
+                    ? new Set(hw.targetClasses.map(cleanClassToken))
+                    : null;
+                const isAllClasses = !targetSet && (!hw.targetClass || hw.targetClass === 'Tümü');
+
+                (schoolStudentsList || []).forEach(stu => {
+                    if (!stu || !stu.no) return;
+                    const stuCls = String(stu.class || '').trim();
+                    const stuClsClean = cleanClassToken(stuCls);
+                    if (!isAllClasses && targetSet && !targetSet.has(stuClsClean)) return;
+
+                    const stuNo = String(stu.no).trim();
+                    const key = `${hw.id}__${stuNo}`;
+                    seenRowKey.add(key);
+                    const sub = subLookup.get(key) || null;
+                    rows.push({
+                        hw,
+                        studentNo: stuNo,
+                        studentName: stu.name || '',
+                        studentClass: stuCls,
+                        submitted: !!sub,
+                        submission: sub
+                    });
+                });
+            });
+
+            // Okul öğrenci listesinde eşleşmeyen ama teslim kaydı olan öğrenciler varsa ekle
+            duSubmissions.forEach(s => {
+                if (!hwMap.has(s.assignmentId)) return;
+                if (filterHw && s.assignmentId !== filterHw) return;
+                const key = `${s.assignmentId}__${String(s.studentNo || '').trim()}`;
+                if (seenRowKey.has(key)) return;
+                seenRowKey.add(key);
+                rows.push({
+                    hw: hwMap.get(s.assignmentId),
+                    studentNo: String(s.studentNo || '').trim(),
+                    studentName: s.studentName || '',
+                    studentClass: s.studentClass || '',
+                    submitted: true,
+                    submission: s
+                });
+            });
+
+            const filtered = rows.filter(r => {
+                if (filterClass && cleanClassToken(r.studentClass) !== cleanClassToken(filterClass)) return false;
+                if (filterStatus === 'submitted' && !r.submitted) return false;
+                if (filterStatus === 'missing' && r.submitted) return false;
                 if (query) {
-                    const hay = `${s.studentNo || ''} ${s.studentName || ''} ${s.studentClass || ''} ${s.fileName || ''}`.toLocaleLowerCase('tr-TR');
+                    const fName = r.submission ? (r.submission.fileName || '') : '';
+                    const hay = `${r.studentNo} ${r.studentName} ${r.studentClass} ${fName} ${r.hw.title || ''}`.toLocaleLowerCase('tr-TR');
                     if (!hay.includes(query)) return false;
                 }
                 return true;
             }).sort((a, b) => {
                 const cCmp = String(a.studentClass || '').localeCompare(String(b.studentClass || ''), 'tr', { numeric: true, sensitivity: 'base' });
                 if (cCmp !== 0) return cCmp;
-                return (Number(a.studentNo) || 0) - (Number(b.studentNo) || 0);
+                const nCmp = (Number(a.studentNo) || 0) - (Number(b.studentNo) || 0);
+                if (nCmp !== 0) return nCmp;
+                return String(a.hw.title || '').localeCompare(String(b.hw.title || ''), 'tr');
             });
 
-            if (countEl) countEl.textContent = `${filtered.length} dosya`;
+            const submittedCount = filtered.filter(r => r.submitted).length;
+            const missingCount = filtered.length - submittedCount;
+            if (countEl) {
+                countEl.innerHTML = `Toplam <b>${filtered.length}</b> &bull; <span style="color:#34d399;">${submittedCount} Teslim Etti</span> &bull; <span style="color:#f87171;">${missingCount} Teslim Etmedi</span>`;
+            }
 
             if (filtered.length === 0) {
-                container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--muted);">Seçili kriterlere uygun yüklenmiş dosya bulunamadı.</div>';
+                container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--muted);">Seçili kriterlere uygun öğrenci veya ödev kaydı bulunamadı.</div>';
                 return;
             }
 
-            const renderSubRow = (s) => {
-                const hw = hwMap.get(s.assignmentId) || {};
-                const dtText = s.updatedAt ? new Date(s.updatedAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-                const sizeMb = s.fileSize ? `${(s.fileSize / (1024 * 1024)).toFixed(2)} MB` : '';
-                const safeUrl = esc(s.fileUrl || '#');
-                return `
-                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="hw-item" style="text-decoration:none; color:inherit; transition:all 0.18s; cursor:pointer;" onmouseover="this.style.borderColor='rgba(244,63,94,0.65)'; this.style.background='rgba(255,255,255,0.06)';" onmouseout="this.style.borderColor='var(--border)'; this.style.background='rgba(255,255,255,0.035)';">
-                        <div class="hw-top" style="align-items:center;">
-                            <div style="min-width:220px; flex:1;">
-                                <div class="hw-name" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                    <i class="fas fa-file-lines" style="color:#f43f5e;"></i>
-                                    <span>${esc(s.fileName || `${s.studentClass} ${s.studentNo} ${s.studentName}`)}</span>
+            const renderSubRow = (r) => {
+                const hw = r.hw || {};
+                const s = r.submission;
+                const statusBadge = r.submitted
+                    ? '<span class="badge badge-pub"><i class="fas fa-circle-check"></i> Teslim Etti</span>'
+                    : '<span class="badge badge-expired"><i class="fas fa-circle-xmark"></i> Teslim Etmedi</span>';
+
+                if (r.submitted && s) {
+                    const dtText = s.updatedAt ? new Date(s.updatedAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+                    const sizeMb = s.fileSize ? `${(s.fileSize / (1024 * 1024)).toFixed(2)} MB` : '';
+                    const safeUrl = esc(s.fileUrl || '#');
+                    return `
+                        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="hw-item" style="text-decoration:none; color:inherit; border-left:4px solid #10b981; transition:all 0.18s; cursor:pointer;" onmouseover="this.style.borderColor='rgba(16,185,129,0.8)'; this.style.background='rgba(255,255,255,0.06)';" onmouseout="this.style.borderColor='var(--border)'; this.style.borderLeftColor='#10b981'; this.style.background='rgba(255,255,255,0.035)';">
+                            <div class="hw-top" style="align-items:center;">
+                                <div style="min-width:220px; flex:1;">
+                                    <div class="hw-name" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <i class="fas fa-file-lines" style="color:#34d399;"></i>
+                                        <span>${esc(r.studentClass || '-')} &bull; ${esc(r.studentNo)} &bull; ${esc(r.studentName)}</span>
+                                    </div>
+                                    <div class="hw-meta" style="margin-top:5px;">
+                                        <span><i class="fas fa-paperclip"></i> <b>${esc(s.fileName || '')}</b></span>
+                                        <span><i class="fas fa-book-open"></i> ${esc(hw.title || '')}${hw.subject ? ` (${esc(hw.subject)})` : ''}</span>
+                                        ${sizeMb ? `<span><i class="fas fa-weight-hanging"></i> ${sizeMb}</span>` : ''}
+                                        ${dtText ? `<span><i class="fas fa-clock"></i> ${esc(dtText)}</span>` : ''}
+                                    </div>
                                 </div>
-                                <div class="hw-meta" style="margin-top:5px;">
-                                    <span><i class="fas fa-users"></i> <b>${esc(s.studentClass || '-')}</b></span>
-                                    <span><i class="fas fa-hashtag"></i> ${esc(s.studentNo || '-')}</span>
-                                    <span><i class="fas fa-user"></i> ${esc(s.studentName || '-')}</span>
-                                    <span><i class="fas fa-book-open"></i> ${esc(hw.title || '')}${hw.subject ? ` (${esc(hw.subject)})` : ''}</span>
-                                    ${sizeMb ? `<span><i class="fas fa-weight-hanging"></i> ${sizeMb}</span>` : ''}
-                                    ${dtText ? `<span><i class="fas fa-clock"></i> ${esc(dtText)}</span>` : ''}
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    ${statusBadge}
+                                    <span class="btn-sm pub" style="pointer-events:none;">
+                                        <i class="fas fa-external-link-alt"></i> Aç
+                                    </span>
                                 </div>
                             </div>
-                            <span class="btn-sm pub" style="pointer-events:none;">
-                                <i class="fas fa-external-link-alt"></i> Dosyayı Aç
-                            </span>
+                        </a>
+                    `;
+                }
+
+                return `
+                    <div class="hw-item" style="border-left:4px solid rgba(239,68,68,0.65); opacity:0.88;">
+                        <div class="hw-top" style="align-items:center;">
+                            <div style="min-width:220px; flex:1;">
+                                <div class="hw-name" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:#fecdd3;">
+                                    <i class="fas fa-user-clock" style="color:#f87171;"></i>
+                                    <span>${esc(r.studentClass || '-')} &bull; ${esc(r.studentNo)} &bull; ${esc(r.studentName)}</span>
+                                </div>
+                                <div class="hw-meta" style="margin-top:5px;">
+                                    <span><i class="fas fa-book-open"></i> ${esc(hw.title || '')}${hw.subject ? ` (${esc(hw.subject)})` : ''}</span>
+                                    <span>Henüz dosya yüklenmedi</span>
+                                </div>
+                            </div>
+                            ${statusBadge}
                         </div>
-                    </a>
+                    </div>
                 `;
             };
 
             if (viewMode === 'by_class') {
                 const groups = new Map();
-                filtered.forEach(s => {
-                    const cls = s.studentClass || 'Diğer';
+                filtered.forEach(r => {
+                    const cls = r.studentClass || 'Diğer';
                     if (!groups.has(cls)) groups.set(cls, []);
-                    groups.get(cls).push(s);
+                    groups.get(cls).push(r);
                 });
-                container.innerHTML = Array.from(groups.entries()).map(([cls, list]) => `
-                    <div style="margin-bottom:14px;">
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:10px; background:rgba(225,29,72,0.16); border:1px solid rgba(244,63,94,0.35); margin-bottom:8px;">
-                            <span style="font-weight:800; color:#fff; font-size:0.95rem;"><i class="fas fa-users" style="color:#fda4af; margin-right:6px;"></i>${esc(cls)} Sınıfı</span>
-                            <span class="badge badge-pub">${list.length} dosya</span>
+                container.innerHTML = Array.from(groups.entries()).map(([cls, list]) => {
+                    const clsDone = list.filter(x => x.submitted).length;
+                    return `
+                        <div style="margin-bottom:14px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-radius:10px; background:rgba(225,29,72,0.16); border:1px solid rgba(244,63,94,0.35); margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                                <span style="font-weight:800; color:#fff; font-size:0.95rem;"><i class="fas fa-users" style="color:#fda4af; margin-right:6px;"></i>${esc(cls)} Sınıfı</span>
+                                <span class="badge badge-pub">${clsDone} / ${list.length} Teslim Etti</span>
+                            </div>
+                            <div class="hw-list">${list.map(renderSubRow).join('')}</div>
                         </div>
-                        <div class="hw-list">${list.map(renderSubRow).join('')}</div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             } else {
                 container.innerHTML = filtered.map(renderSubRow).join('');
             }
