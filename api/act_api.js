@@ -202,11 +202,35 @@ export default async function handler(req, res) {
       if (req.method === 'GET') {
         const studentNo = req.query && req.query.studentNo ? String(req.query.studentNo).trim() : '';
         const includeSubmissions = req.query && req.query.includeSubmissions === '1';
-        const [settings, assignments, allSubs] = await Promise.all([
+        const [settings, assignments, allSubs, rawStudents] = await Promise.all([
           duFb('settings', 'GET'),
           duFb('assignments', 'GET'),
-          (studentNo || includeSubmissions) ? duFb('submissions', 'GET') : Promise.resolve(null)
+          (studentNo || includeSubmissions) ? duFb('submissions', 'GET') : Promise.resolve(null),
+          includeSubmissions
+            ? fetch(`${FIREBASE_DB_URL}/school/students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null)
+            : Promise.resolve(null)
         ]);
+
+        let studentsArr = [];
+        if (includeSubmissions) {
+          let stSource = rawStudents;
+          if (!stSource) {
+            stSource = await fetch(`${FIREBASE_DB_URL}/app_store/klbk_students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          }
+          if (typeof stSource === 'string') {
+            try { stSource = JSON.parse(stSource); } catch (_) { stSource = null; }
+          }
+          if (Array.isArray(stSource)) {
+            studentsArr = stSource.filter(Boolean);
+          } else if (stSource && typeof stSource === 'object') {
+            studentsArr = Object.values(stSource).filter(Boolean);
+          }
+          studentsArr = studentsArr.map(s => ({
+            no: s.no != null ? String(s.no).trim() : '',
+            name: s.name || s.ad || '',
+            class: s.class || s.sinif || ''
+          })).filter(s => s.no);
+        }
 
         const studentSubmissions = {};
         if (studentNo && allSubs && typeof allSubs === 'object') {
@@ -250,7 +274,7 @@ export default async function handler(req, res) {
           settings: settings || { rootFolderUrl: '', gasUrl: '', maxFileSizeMb: 25, cloudType: 'Google Drive' },
           assignments: assignments || {},
           studentSubmissions,
-          ...(includeSubmissions ? { submissions: teacherSubmissions } : {})
+          ...(includeSubmissions ? { submissions: teacherSubmissions, students: studentsArr } : {})
         });
       }
 

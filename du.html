@@ -1035,6 +1035,10 @@
                     const rawMap = data.assignments || {};
                     duAssignments = Object.values(rawMap).filter(Boolean).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
                     duSubmissions = Array.isArray(data.submissions) ? data.submissions : [];
+                    if (Array.isArray(data.students) && data.students.length > 0) {
+                        schoolStudentsList = data.students;
+                        populateDuClassesAndSubjects();
+                    }
                 }
             } catch (err) {
                 console.error('Veri yükleme hatası:', err);
@@ -1117,14 +1121,18 @@
 
             hwMap.forEach(hw => {
                 if (filterHw && hw.id !== filterHw) return;
-                const targetSet = Array.isArray(hw.targetClasses) && hw.targetClasses.length > 0
-                    ? new Set(hw.targetClasses.map(cleanClassToken))
-                    : null;
-                const isAllClasses = !targetSet && (!hw.targetClass || hw.targetClass === 'Tümü');
+                let targetSet = null;
+                if (Array.isArray(hw.targetClasses) && hw.targetClasses.length > 0) {
+                    targetSet = new Set(hw.targetClasses.map(cleanClassToken));
+                } else if (hw.targetClass && hw.targetClass !== 'Tümü') {
+                    const parts = String(hw.targetClass).split(',').map(cleanClassToken).filter(Boolean);
+                    if (parts.length > 0) targetSet = new Set(parts);
+                }
+                const isAllClasses = !targetSet;
 
                 (schoolStudentsList || []).forEach(stu => {
                     if (!stu || !stu.no) return;
-                    const stuCls = String(stu.class || '').trim();
+                    const stuCls = String(stu.class || stu.sinif || '').trim();
                     const stuClsClean = cleanClassToken(stuCls);
                     if (!isAllClasses && targetSet && !targetSet.has(stuClsClean)) return;
 
