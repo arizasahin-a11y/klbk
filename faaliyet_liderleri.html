@@ -168,6 +168,64 @@
         })();
     </script>
     <script src="js/app_permissions.js"></script>
+    <style>
+        #act-admin-context-menu {
+            position: fixed;
+            z-index: 10050;
+            display: none;
+            min-width: 245px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 14px 35px rgba(15, 23, 42, 0.22);
+            padding: 6px;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+            animation: ctxFadeIn 0.12s ease-out;
+        }
+        @keyframes ctxFadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .act-ctx-header {
+            padding: 7px 10px 6px;
+            border-bottom: 1px solid #f1f5f9;
+            margin-bottom: 4px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 270px;
+        }
+        .act-ctx-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            padding: 9px 11px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.14s, color 0.14s;
+        }
+        .act-ctx-item:hover {
+            background: #f1f5f9;
+            color: #4f46e5;
+        }
+        .act-ctx-item.danger {
+            color: #dc2626;
+        }
+        .act-ctx-item.danger:hover {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+    </style>
 </head>
 <body>
 
@@ -865,6 +923,7 @@ let globalLeadersMap = new Map();
         let _leadersMap = new Map();
         let _reportsList = [];
         let _liveSnapshotInit = false;
+        let _portalUsersMap = null;
 
         function getSelectedEduYear() {
             const sel = document.getElementById('fl-edu-year-select');
@@ -1074,8 +1133,11 @@ let globalLeadersMap = new Map();
                     sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'true');
                     sessionStorage.setItem('klbk_isLoggedIn', 'true');
                     sessionStorage.setItem('klbk_faaliyet_user', displayName);
-                    if (userObj && userObj.role) {
-                        sessionStorage.setItem('klbk_role', userObj.role);
+                    sessionStorage.setItem('klbk_faaliyet_username', matchedUsername);
+                    if (userObj && (userObj.role || userObj.isAdmin === true)) {
+                        sessionStorage.setItem('klbk_role', userObj.role || 'admin');
+                    } else {
+                        sessionStorage.removeItem('klbk_role');
                     }
 
                     if (typeof Swal !== 'undefined') {
@@ -1096,6 +1158,10 @@ let globalLeadersMap = new Map();
                     sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'true');
                     sessionStorage.setItem('klbk_isLoggedIn', 'true');
                     sessionStorage.setItem('klbk_faaliyet_user', displayName);
+                    sessionStorage.setItem('klbk_faaliyet_username', user);
+                    if (pass === 'admin' || pass === 'master' || lowerTR(user) === 'admin' || lowerTR(user) === 'master') {
+                        sessionStorage.setItem('klbk_role', 'admin');
+                    }
                     showAuthenticatedPortal(displayName);
                 } else {
                     if (typeof Swal !== 'undefined') {
@@ -1110,6 +1176,8 @@ let globalLeadersMap = new Map();
         function enterAsGuest() {
             sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'guest');
             sessionStorage.setItem('klbk_faaliyet_user', 'Misafir Kullanıcı');
+            sessionStorage.removeItem('klbk_role');
+            sessionStorage.removeItem('klbk_faaliyet_username');
             showAuthenticatedPortal('Misafir Kullanıcı');
         }
 
@@ -1230,6 +1298,7 @@ let globalLeadersMap = new Map();
                 if (res.ok) {
                     const usersData = await res.json();
                     if (usersData && typeof usersData === 'object') {
+                        _portalUsersMap = usersData;
                         Object.values(usersData).forEach(u => {
                             if (u && u.name && typeof u.name === 'string' && u.name.trim()) {
                                 const role = (u.role || '').toLowerCase().trim();
@@ -1311,6 +1380,7 @@ let globalLeadersMap = new Map();
             ALL_TEACHERS.forEach(t => { ogCounts.set(norm(t), 0); ooCounts.set(norm(t), 0); });
             
             _leadersMap.forEach((leaders, planId) => {
+                if (isActivityDeletedForYear(planId, selectedEduYear)) return;
                 const targetMap = planId.startsWith('og-') ? ogCounts : ooCounts;
                 leaders.forEach(ldr => {
                     const n = norm(ldr);
@@ -1355,6 +1425,7 @@ let globalLeadersMap = new Map();
 
             dbSource.forEach(item => {
                 const planId = isOG ? `og-${item.no}` : `oo-${item.sira}`;
+                if (isActivityDeletedForYear(planId, selectedYear)) return;
                 
                 const startStr = isOG 
                     ? (item[`y${yearIdx}_bas`] || item['genel_baslangic']) 
@@ -1374,14 +1445,17 @@ let globalLeadersMap = new Map();
                 const endDate = dt ? new Date(dt) : null;
                 const isExpired = endDate ? endDate < today : false;
 
-                const nameText = isOG ? item.eylem_adi : item.eylem_gorev;
+                const origNameText = isOG ? item.eylem_adi : item.eylem_gorev;
+                const nameText = getActivityDisplayName(planId, origNameText, selectedYear);
                 const normName = normalizeString(nameText);
+                const origNormName = normalizeString(origNameText);
                 
                 const typeVal = isOG ? 'OKUL GELİŞİM PROJESİ' : 'OKUL ÖZEL PROJESİ';
                 const report = reports.find(r => {
                     if (r.projectType !== typeVal || !doesReportMatchEduYear(r, selectedYear)) return false;
                     if (r.planId && r.planId === planId) return true;
-                    return normalizeString(r.activityName) === normName;
+                    const rNorm = normalizeString(r.activityName);
+                    return rNorm === normName || rNorm === origNormName;
                 });
 
                 const actNameHtml = (isOG && item.tema) ? `${nameText} <span style="color:#94a3b8;font-size:0.85em;display:inline-block;margin-left:4px;">(TEMA ${item.tema})</span>` : nameText;
@@ -1490,7 +1564,7 @@ let globalLeadersMap = new Map();
                     const actBadgeHtml1 = hasMultiLeaders1 ? `<i class="fas fa-users" style="color:#6366f1; margin-left:6px; font-size:0.8rem;" title="Çoklu Lider (${act.leaders.length})"></i>` : '';
 
                     html += `<tr class="${rowClass} leader-start-row">
-                        <td style="font-weight:600; color:${nameColor}; padding-right: 15px; cursor:pointer;${act.isArchived ? ' font-style:italic; opacity:0.75;' : ''}" ${actOnClick1} ${actTitleAttr1}>${act.name}${actBadgeHtml1}</td>
+                        <td style="font-weight:600; color:${nameColor}; padding-right: 15px; cursor:pointer;${act.isArchived ? ' font-style:italic; opacity:0.75;' : ''}" ${actOnClick1} oncontextmenu="handleActivityRightClick(event, '${act.planId}', '${safeRawName1}', '${prefix}')" ${actTitleAttr1}>${act.name}${actBadgeHtml1}</td>
                         <td>${leadersHtml}</td>
                         <td style="text-align:center;"><span class="proj-badge">${act.project}</span></td>
                         <td style="text-align:center;color:#64748b;">${act.start}</td>
@@ -1573,7 +1647,7 @@ let globalLeadersMap = new Map();
                             
                             html += `<tr class="${rowClass} ${startClass}">
                                 ${ldrCell}
-                                <td style="font-weight:600; color:${nameColor}; ${actCursorStyle2}${act.isArchived ? ' font-style:italic; opacity:0.75;' : ''}" ${actTitleAttr2} ${actOnClick2}>${act.name}${actBadgeHtml2}</td>
+                                <td style="font-weight:600; color:${nameColor}; ${actCursorStyle2}${act.isArchived ? ' font-style:italic; opacity:0.75;' : ''}" ${actTitleAttr2} ${actOnClick2} oncontextmenu="handleActivityRightClick(event, '${act.planId}', '${safeRawName2}', '${prefix}')">${act.name}${actBadgeHtml2}</td>
                                 <td style="text-align:center;"><span class="proj-badge">${act.project}</span></td>
                                 <td style="text-align:center;color:#64748b;">${act.start}</td>
                                 <td style="text-align:center;color:#64748b;">${act.end}</td>
@@ -1665,9 +1739,12 @@ let globalLeadersMap = new Map();
             let availableHTML = '';
             let assignedCount = 0;
 
+            const selectedYear = getSelectedEduYear();
             dbSource.forEach(item => {
                 const planId = prefix + (_editingPrefix === 'og' ? item.no : item.sira);
-                const name = _editingPrefix === 'og' ? item.eylem_adi : item.eylem_gorev;
+                if (isActivityDeletedForYear(planId, selectedYear)) return;
+                const rawName = _editingPrefix === 'og' ? item.eylem_adi : item.eylem_gorev;
+                const name = getActivityDisplayName(planId, rawName, selectedYear);
                 const isAssigned = _currentAssignments.has(planId);
                 
                 const html = `
@@ -1914,9 +1991,7 @@ let globalLeadersMap = new Map();
                         </button>
                     </div>
                     <div id="pdf-content" style="background:white;">${content}</div>
-                
-
-</body>
+                </body>
                 </html>
             `);
             printWindow.document.close();
@@ -1962,9 +2037,7 @@ let globalLeadersMap = new Map();
                         </button>
                     </div>
                     <div id="pdf-content" style="background:white;">${allContent}</div>
-                
-
-</body>
+                </body>
                 </html>
             `);
             printWindow.document.close();
@@ -2162,6 +2235,207 @@ window.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => loader.remove(), 600);
     }
 });
+</script>
+
+<div id="act-admin-context-menu" role="menu">
+    <div class="act-ctx-header" id="act-ctx-title">Faaliyet İşlemleri</div>
+    <button type="button" class="act-ctx-item" onclick="renameActivityForYear()">
+        <i class="fas fa-pen" style="color:#4f46e5;"></i> Faaliyet Adını Değiştir
+    </button>
+    <button type="button" class="act-ctx-item danger" onclick="deleteActivityForYear()">
+        <i class="fas fa-trash-alt"></i> Faaliyeti Bu Yıldan Kaldır
+    </button>
+</div>
+
+<script>
+    let _ctxTargetActivity = null;
+
+    function isCurrentUserAdmin() {
+        const isGuest = sessionStorage.getItem('klbk_faaliyet_isLoggedIn') === 'guest';
+        const role = (sessionStorage.getItem('klbk_role') || localStorage.getItem('klbk_role') || '').toLowerCase().trim();
+        const adminRoles = ['admin', 'master', 'idareci', 'mudur', 'mudur_basyardimcisi', 'mudur_yardimcisi'];
+        if (adminRoles.includes(role)) return true;
+        if (isGuest && !role) return false;
+
+        const uName = (
+            sessionStorage.getItem('klbk_faaliyet_username') ||
+            sessionStorage.getItem('klbk_currentUser') ||
+            localStorage.getItem('klbk_currentUser') ||
+            sessionStorage.getItem('klbk_faaliyet_user') ||
+            ''
+        ).trim();
+        const uNorm = lowerTR(uName);
+        if (uNorm === 'admin' || uNorm === 'master') return true;
+
+        if (_portalUsersMap && typeof _portalUsersMap === 'object' && uName) {
+            const direct = _portalUsersMap[uName];
+            const found = direct || Object.entries(_portalUsersMap).map(([k, v]) => v ? { username: k, ...v } : null).find(u =>
+                u && (lowerTR(u.username || '') === uNorm || lowerTR(u.name || '') === uNorm)
+            );
+            if (found) {
+                const fRole = (found.role || '').toLowerCase().trim();
+                if (found.isAdmin === true || adminRoles.includes(fRole)) return true;
+            }
+        }
+        return false;
+    }
+
+    function isActivityDeletedForYear(planId, eduYear) {
+        const y = eduYear || getSelectedEduYear();
+        const raw = _leadersRawMap.get(planId);
+        return !!(raw && raw.deletedByYear && raw.deletedByYear[y] === true);
+    }
+
+    function getActivityDisplayName(planId, defaultName, eduYear) {
+        const y = eduYear || getSelectedEduYear();
+        const raw = _leadersRawMap.get(planId);
+        if (raw && raw.renamedByYear && typeof raw.renamedByYear[y] === 'string' && raw.renamedByYear[y].trim()) {
+            return raw.renamedByYear[y].trim();
+        }
+        return defaultName;
+    }
+
+    function closeActivityContextMenu() {
+        const menu = document.getElementById('act-admin-context-menu');
+        if (menu) menu.style.display = 'none';
+    }
+
+    function handleActivityRightClick(event, planId, actName, prefix) {
+        if (!isCurrentUserAdmin()) return;
+        event.preventDefault();
+        event.stopPropagation();
+
+        _ctxTargetActivity = {
+            planId,
+            actName,
+            prefix,
+            eduYear: getSelectedEduYear()
+        };
+
+        const menu = document.getElementById('act-admin-context-menu');
+        const titleEl = document.getElementById('act-ctx-title');
+        if (!menu) return;
+        if (titleEl) {
+            titleEl.textContent = `${_ctxTargetActivity.eduYear} • ${actName}`;
+            titleEl.title = actName;
+        }
+
+        menu.style.display = 'block';
+        const menuRect = menu.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        let left = event.clientX;
+        let top = event.clientY;
+        if (left + menuRect.width > vw - 8) left = Math.max(8, vw - menuRect.width - 8);
+        if (top + menuRect.height > vh - 8) top = Math.max(8, vh - menuRect.height - 8);
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+    }
+
+    async function renameActivityForYear() {
+        const target = _ctxTargetActivity;
+        closeActivityContextMenu();
+        if (!target || !isCurrentUserAdmin()) return;
+        if (typeof db === 'undefined' || !db) {
+            Swal.fire('Hata', 'Veritabanı bağlantısı kurulamadı.', 'error');
+            return;
+        }
+
+        const result = await Swal.fire({
+            title: 'Faaliyet Adını Değiştir',
+            html: `<div style="font-size:0.85rem;color:#64748b;margin-bottom:10px;">Eğitim Yılı: <b>${target.eduYear}</b></div>`,
+            input: 'text',
+            inputValue: target.actName,
+            inputPlaceholder: 'Yeni faaliyet adını yazın...',
+            showCancelButton: true,
+            confirmButtonText: 'Kaydet',
+            cancelButtonText: 'İptal',
+            confirmButtonColor: '#4f46e5',
+            inputValidator: (val) => {
+                if (!val || !val.trim()) return 'Faaliyet adı boş bırakılamaz!';
+            }
+        });
+
+        if (!result.isConfirmed) return;
+        const newName = result.value.trim();
+        if (newName === target.actName) return;
+
+        try {
+            Swal.fire({ title: 'Kaydediliyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const raw = _leadersRawMap.get(target.planId) || {};
+            const renamedByYear = { ...(raw.renamedByYear || {}), [target.eduYear]: newName };
+            await db.collection('activity_leaders').doc(target.planId).set({
+                planId: target.planId,
+                renamedByYear
+            }, { merge: true });
+
+            // Aynı yıl ve planId için kayıtlı rapor varsa activityName alanını da senkronize et
+            const typeVal = target.prefix === 'og' ? 'OKUL GELİŞİM PROJESİ' : 'OKUL ÖZEL PROJESİ';
+            const matchingReports = _reportsList.filter(r =>
+                r.projectType === typeVal &&
+                doesReportMatchEduYear(r, target.eduYear) &&
+                (r.planId === target.planId || normalizeString(r.activityName) === normalizeString(target.actName))
+            );
+            for (const rep of matchingReports) {
+                if (rep.id) {
+                    await db.collection('reports').doc(rep.id).set({ activityName: newName }, { merge: true });
+                }
+            }
+
+            Swal.fire({ icon: 'success', title: 'Güncellendi', text: `Faaliyet adı "${newName}" olarak kaydedildi.`, timer: 1500, showConfirmButton: false });
+        } catch (err) {
+            console.error(err);
+            Swal.fire('Hata', 'Faaliyet adı güncellenirken hata oluştu: ' + err.message, 'error');
+        }
+    }
+
+    async function deleteActivityForYear() {
+        const target = _ctxTargetActivity;
+        closeActivityContextMenu();
+        if (!target || !isCurrentUserAdmin()) return;
+        if (typeof db === 'undefined' || !db) {
+            Swal.fire('Hata', 'Veritabanı bağlantısı kurulamadı.', 'error');
+            return;
+        }
+
+        const confirmRes = await Swal.fire({
+            icon: 'warning',
+            title: 'Faaliyeti Tamamen Kaldır',
+            html: `<p style="font-size:0.92rem;color:#334155;"><b>${target.actName}</b> faaliyeti <b>${target.eduYear}</b> eğitim-öğretim yılı için veritabanından kalıcı olarak kaldırılacaktır.</p><p style="font-size:0.82rem;color:#dc2626;margin-top:6px;">Diğer yıllar etkilenmez. Devam etmek istiyor musunuz?</p>`,
+            showCancelButton: true,
+            confirmButtonText: 'Evet, Bu Yıldan Kaldır',
+            cancelButtonText: 'Vazgeç',
+            confirmButtonColor: '#dc2626'
+        });
+
+        if (!confirmRes.isConfirmed) return;
+
+        try {
+            Swal.fire({ title: 'Kaldırılıyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const raw = _leadersRawMap.get(target.planId) || {};
+            const deletedByYear = { ...(raw.deletedByYear || {}), [target.eduYear]: true };
+            await db.collection('activity_leaders').doc(target.planId).set({
+                planId: target.planId,
+                deletedByYear
+            }, { merge: true });
+
+            Swal.fire({ icon: 'success', title: 'Kaldırıldı', text: `Faaliyet ${target.eduYear} yılından kaldırıldı.`, timer: 1500, showConfirmButton: false });
+        } catch (err) {
+            console.error(err);
+            Swal.fire('Hata', 'Faaliyet kaldırılırken hata oluştu: ' + err.message, 'error');
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const menu = document.getElementById('act-admin-context-menu');
+        if (menu && menu.style.display === 'block' && !menu.contains(e.target)) {
+            closeActivityContextMenu();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeActivityContextMenu();
+    });
+    window.addEventListener('scroll', closeActivityContextMenu, true);
 </script>
 
 </body>
