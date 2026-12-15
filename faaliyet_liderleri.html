@@ -555,7 +555,7 @@
 
         function escapeStr(str) {
             if (str === null || str === undefined) return '';
-            return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\\\'").replace(/"/g, "&quot;");
+            return String(str).replace(/\\/g, "\\\\").replace(/\r?\n/g, " ").replace(/'/g, "\\'").replace(/"/g, "&quot;");
         }
 
         function normalizeString(s) {
@@ -2327,7 +2327,16 @@ window.addEventListener('DOMContentLoaded', () => {
         if (menu) menu.style.display = 'none';
     }
 
+    // Sayfa açılır açılmaz kullanıcı rol haritasını arka planda yükle
+    (function preloadAdminUsersMap() {
+        fetch("https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app/app_store/klbk_users.json?_t=" + Date.now(), { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => { if (d && typeof d === 'object') _portalUsersMap = d; })
+            .catch(() => {});
+    })();
+
     function handleActivityRightClick(event, planId, prefix) {
+        if (event && event.target && event.target.closest && event.target.closest('.ldr-cell')) return;
         if (!isCurrentUserAdmin()) return;
         event.preventDefault();
         event.stopPropagation();
