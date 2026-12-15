@@ -4605,18 +4605,27 @@ async function generateReportPdfBlob(data) {
 
     const pc = sourceEl.cloneNode(true);
     pc.removeAttribute('id');
-    pc.style.display = 'block';
     fillPrintElement(pc, data);
+    pc.style.cssText = 'display:block; width:100%; min-height:auto; height:auto; margin:0; padding:0; background:#ffffff; color:#000000; font-family:"Times New Roman", Times, serif; box-sizing:border-box; overflow:visible;';
 
     const host = document.createElement('div');
-    host.style.cssText = 'position:fixed; left:-12000px; top:0; width:794px; background:#ffffff; color:#000000; padding:38px 57px; font-family:"Times New Roman", Times, serif; box-sizing:border-box; z-index:-1;';
+    host.className = 'pts-pdf-export-root';
+    host.style.cssText = 'position:relative; left:0; top:0; width:794px; background:#ffffff; color:#000000; padding:34px 48px; font-family:"Times New Roman", Times, serif; box-sizing:border-box; line-height:1.4; overflow:visible;';
+
+    const styleEl = document.createElement('style');
+    styleEl.textContent = '.pts-pdf-export-root, .pts-pdf-export-root * { color: #000000; font-family: "Times New Roman", Times, serif; box-sizing: border-box; }';
+    host.appendChild(styleEl);
     host.appendChild(pc);
-    document.body.appendChild(host);
+
+    const savedX = window.scrollX || window.pageXOffset || 0;
+    const savedY = window.scrollY || window.pageYOffset || 0;
+    const htmlEl = document.documentElement;
+    const prevScrollBehavior = htmlEl.style.scrollBehavior;
 
     try {
         const imgs = host.querySelectorAll('img');
         await Promise.all(Array.from(imgs).map(img => {
-            if (img.complete) return Promise.resolve();
+            if (img.complete && img.naturalWidth > 0) return Promise.resolve();
             return new Promise(res => {
                 img.onload = res;
                 img.onerror = res;
@@ -4624,17 +4633,31 @@ async function generateReportPdfBlob(data) {
             });
         }));
 
+        htmlEl.style.scrollBehavior = 'auto';
+        window.scrollTo(0, 0);
+
         const opt = {
             margin: 0,
             filename: 'Faaliyet_Raporu.pdf',
-            image: { type: 'jpeg', quality: 0.95 },
-            html2canvas: { scale: 2, useCORS: true, width: 794, windowWidth: 794, backgroundColor: '#ffffff' },
+            image: { type: 'jpeg', quality: 0.96 },
+            html2canvas: {
+                scale: 2,
+                useCORS: true,
+                scrollX: 0,
+                scrollY: 0,
+                x: 0,
+                y: 0,
+                width: 794,
+                windowWidth: 794,
+                backgroundColor: '#ffffff'
+            },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
         const blob = await html2pdf().set(opt).from(host).outputPdf('blob');
         return blob;
     } finally {
-        if (host && host.parentNode) host.parentNode.removeChild(host);
+        window.scrollTo(savedX, savedY);
+        htmlEl.style.scrollBehavior = prevScrollBehavior;
     }
 }
 
