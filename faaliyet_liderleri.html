@@ -2226,7 +2226,7 @@ let globalLeadersMap = new Map();
 @keyframes spin-alt { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .loader-content p { font-size: 1.1rem; font-weight: 600; color: #8b5cf6; letter-spacing: 1px; text-transform: uppercase; font-family: sans-serif; margin: 0; }
 </style>
-<div id="appLoader" class="loader-wrapper"><div class="loader-content"><div class="loader-spinner-alt"></div>
+<div id="appLoader" class="loader-wrapper"><div class="loader-content"><div class="loader-spinner-alt"></div></div></div>
 <script>
 window.addEventListener('DOMContentLoaded', () => {
     const loader = document.getElementById('appLoader');
@@ -2266,7 +2266,14 @@ window.addEventListener('DOMContentLoaded', () => {
         const adminRoles = ['admin', 'master', 'idareci', 'mudur', 'mudur_basyardimcisi', 'mudur_yardimcisi', 'yonetici'];
         const sRole = normalizeRoleStr(sessionStorage.getItem('klbk_role'));
         const lRole = normalizeRoleStr(localStorage.getItem('klbk_role'));
-        if (adminRoles.includes(sRole) || adminRoles.includes(lRole)) return true;
+        let ps = null;
+        try {
+            const rawPs = localStorage.getItem('klbk_persistent_session');
+            if (rawPs) ps = JSON.parse(rawPs);
+        } catch (e) {}
+        const psRole = ps ? normalizeRoleStr(ps.klbk_role) : '';
+
+        if (adminRoles.includes(sRole) || adminRoles.includes(lRole) || (!isGuest && adminRoles.includes(psRole))) return true;
         if (sessionStorage.getItem('klbk_isAdmin') === 'true' || localStorage.getItem('klbk_isAdmin') === 'true') return true;
         if (isGuest && !sRole && !lRole) return false;
 
@@ -2274,6 +2281,9 @@ window.addEventListener('DOMContentLoaded', () => {
             sessionStorage.getItem('klbk_faaliyet_username'),
             sessionStorage.getItem('klbk_currentUser'),
             localStorage.getItem('klbk_currentUser'),
+            ps && ps.klbk_currentUser,
+            ps && ps.klbk_name,
+            localStorage.getItem('klbk_rememberedUser'),
             sessionStorage.getItem('klbk_faaliyet_user')
         ].map(v => String(v || '').trim()).filter(Boolean);
 
@@ -2292,6 +2302,26 @@ window.addEventListener('DOMContentLoaded', () => {
             }
         }
         return false;
+    }
+
+    function ensureActivityContextMenu() {
+        let menu = document.getElementById('act-admin-context-menu');
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'act-admin-context-menu';
+            menu.setAttribute('role', 'menu');
+            menu.innerHTML = `
+                <div class="act-ctx-header" id="act-ctx-title">Faaliyet İşlemleri</div>
+                <button type="button" class="act-ctx-item" onclick="renameActivityForYear()">
+                    <i class="fas fa-pen" style="color:#4f46e5;"></i> Faaliyet Adını Değiştir
+                </button>
+                <button type="button" class="act-ctx-item danger" onclick="deleteActivityForYear()">
+                    <i class="fas fa-trash-alt"></i> Faaliyeti Bu Yıldan Kaldır
+                </button>
+            `;
+            document.body.appendChild(menu);
+        }
+        return menu;
     }
 
     function resolveActivityNameByPlanId(planId, prefix, eduYear) {
@@ -2351,7 +2381,7 @@ window.addEventListener('DOMContentLoaded', () => {
             eduYear
         };
 
-        const menu = document.getElementById('act-admin-context-menu');
+        const menu = ensureActivityContextMenu();
         const titleEl = document.getElementById('act-ctx-title');
         if (!menu) return;
         if (titleEl) {
