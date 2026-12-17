@@ -91,13 +91,12 @@
         }
 
         .link-card {
-            backdrop-filter: blur(8px);
             border-radius: 10px;
             padding: 8px 9px;
             text-decoration: none;
             color: var(--dark);
             box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            transition: box-shadow 0.15s ease;
             position: relative;
             cursor: pointer;
             display: flex;
@@ -106,10 +105,49 @@
             gap: 7px;
             min-width: 0;
             box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
-        .link-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 14px rgba(15, 23, 42, 0.11);
+        @media (hover: hover) and (pointer: fine) {
+            .link-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 14px rgba(15, 23, 42, 0.11);
+            }
+            .adm-mini-btn:hover:not(:disabled),
+            .order-btn:hover:not(:disabled) {
+                background: #ffffff;
+                transform: translateY(-1px);
+            }
+        }
+
+        .btn-compact,
+        .adm-mini-btn,
+        .order-btn,
+        .copy-btn,
+        .guide-info-btn,
+        .toggle-switch,
+        .admin-panel-title-btn,
+        .btn-logout-portal {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .btn-compact i,
+        .adm-mini-btn i,
+        .order-btn i,
+        .copy-btn i,
+        .admin-panel-title-btn i {
+            pointer-events: none;
+        }
+
+        .btn-compact:active:not(:disabled),
+        .adm-mini-btn:active:not(:disabled),
+        .order-btn:active:not(:disabled),
+        .copy-btn:active:not(:disabled) {
+            transform: scale(0.92);
+            opacity: 0.85;
         }
 
         .card-row-top {
@@ -397,10 +435,6 @@
             transition: all 0.15s;
             flex-shrink: 0;
         }
-        .adm-mini-btn:hover:not(:disabled) {
-            background: #ffffff;
-            transform: translateY(-1px);
-        }
         .adm-mini-btn:disabled {
             opacity: 0.35;
             cursor: default;
@@ -512,73 +546,73 @@
                 gap: 5px;
             }
             .btn-compact {
-                padding: 4px 8px !important;
-                font-size: 0.72rem !important;
-                height: 27px;
+                padding: 6px 12px !important;
+                font-size: 0.78rem !important;
+                height: 34px;
             }
             #adminLinksContainer {
                 grid-template-columns: 1fr;
                 gap: 6px;
             }
             .admin-link-row {
-                padding: 6px 8px;
-                gap: 5px;
+                padding: 7px 8px;
+                gap: 6px;
             }
             .admin-title-input {
-                font-size: 0.84rem;
-                height: 27px;
-                padding: 2px 7px !important;
+                font-size: 0.86rem;
+                height: 30px;
+                padding: 3px 8px !important;
             }
             .admin-row-icon {
-                width: 24px;
-                height: 24px;
-                font-size: 0.76rem;
-                border-radius: 6px;
+                width: 28px;
+                height: 28px;
+                font-size: 0.82rem;
+                border-radius: 7px;
             }
             .adm-mini-btn {
-                width: 26px;
-                height: 25px;
-                font-size: 0.72rem;
-                border-radius: 6px;
+                width: 32px;
+                height: 30px;
+                font-size: 0.8rem;
+                border-radius: 7px;
             }
             .admin-row-controls {
-                gap: 4px;
+                gap: 5px;
             }
             .toggle-switch {
-                width: 34px;
-                height: 19px;
+                width: 38px;
+                height: 22px;
             }
             .toggle-slider:before {
-                height: 13px;
-                width: 13px;
+                height: 16px;
+                width: 16px;
                 left: 3px;
                 bottom: 3px;
             }
             input:checked + .toggle-slider:before {
-                transform: translateX(15px);
+                transform: translateX(16px);
             }
             .links-grid {
                 grid-template-columns: 1fr;
                 gap: 6px;
             }
             .link-card {
-                padding: 7px 9px;
-                border-radius: 9px;
-                gap: 5px;
+                padding: 8px 10px;
+                border-radius: 10px;
+                gap: 6px;
             }
             .link-card h3 {
-                font-size: 0.85rem;
+                font-size: 0.88rem;
             }
             .link-icon {
-                width: 24px;
-                height: 24px;
-                font-size: 0.78rem;
-                border-radius: 6px;
+                width: 28px;
+                height: 28px;
+                font-size: 0.84rem;
+                border-radius: 7px;
             }
             .order-btn, .copy-btn, .guide-info-btn {
-                width: 24px;
-                height: 24px;
-                font-size: 0.7rem;
+                width: 30px;
+                height: 28px;
+                font-size: 0.78rem;
             }
         }
     </style>
@@ -674,10 +708,10 @@
                     <span id="adminLinksCountBadge" style="background:#e0e7ff; color:#4338ca; font-size:0.72rem; padding:1px 7px; border-radius:999px; font-weight:800;">0</span>
                 </button>
                 <div class="admin-panel-actions">
-                    <button class="btn btn-secondary btn-compact" onclick="addNewLinkRow()">
+                    <button type="button" class="btn btn-secondary btn-compact" onclick="addNewLinkRow()">
                         <i class="fa-solid fa-plus"></i> Ekle
                     </button>
-                    <button class="btn btn-primary btn-compact" onclick="saveAdminLinks()">
+                    <button type="button" class="btn btn-primary btn-compact js-save-links-btn" onclick="saveAdminLinks(event)">
                         <i class="fa-solid fa-save"></i> Kaydet
                     </button>
                 </div>
@@ -691,6 +725,12 @@
 
                 <div id="adminLinksContainer">
                     <div style="grid-column:1/-1; text-align:center; padding:1rem; color:var(--gray-400);">Yükleniyor...</div>
+                </div>
+
+                <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn btn-primary btn-compact js-save-links-btn" onclick="saveAdminLinks(event)" style="width: 100%; justify-content: center; height: 36px;">
+                        <i class="fa-solid fa-save"></i> Değişiklikleri Kaydet
+                    </button>
                 </div>
             </div>
         </div>
@@ -1015,6 +1055,7 @@
                 
                 if (isAdmin) {
                     card.oncontextmenu = (e) => {
+                        if (e.target.closest('button, a, input, label')) return;
                         openGuideUrlModal(link.id, e);
                     };
                     card.title = "Sağ Tık: Kullanım Kılavuzu Linki Ekle / Düzenle";
@@ -1028,8 +1069,8 @@
                 let orderButtons = ``;
                 if (activeTeacherLinks.length > 1) {
                     orderButtons = `
-                        <button class="order-btn" onclick="moveTeacherLinkUp(${index})" ${index === 0 ? 'disabled style="opacity:0.3;"' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
-                        <button class="order-btn" onclick="moveTeacherLinkDown(${index})" ${index === activeTeacherLinks.length - 1 ? 'disabled style="opacity:0.3;"' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
+                        <button type="button" class="order-btn" onclick="event.stopPropagation(); moveTeacherLinkUp(${index})" ${index === 0 ? 'disabled style="opacity:0.3;"' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button type="button" class="order-btn" onclick="event.stopPropagation(); moveTeacherLinkDown(${index})" ${index === activeTeacherLinks.length - 1 ? 'disabled style="opacity:0.3;"' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
                     `;
                 }
 
@@ -1060,7 +1101,7 @@
                                 </a>
                             ` : ''}
                             ${orderButtons}
-                            <button class="copy-btn" onclick="copyTeacherLink('${safeUrl}', this)" title="Bağlantıyı Kopyala/Paylaş"><i class="fa-regular fa-copy"></i></button>
+                            <button type="button" class="copy-btn" onclick="event.stopPropagation(); copyTeacherLink('${safeUrl}', this)" title="Bağlantıyı Kopyala/Paylaş"><i class="fa-regular fa-copy"></i></button>
                         </div>
                     </div>
                 `;
@@ -1168,6 +1209,7 @@
                     row.style.opacity = '0.72';
                 }
                 row.oncontextmenu = (e) => {
+                    if (e.target.closest('button, a, input, label')) return;
                     openGuideUrlModal(link.id, e);
                 };
 
@@ -1177,33 +1219,33 @@
 
                 row.innerHTML = `
                     <div class="admin-row-top">
-                        <input type="text" class="admin-title-input" placeholder="Başlık" value="${escapeHtml(link.title || '')}" onchange="updateLinkData('${link.id}', 'title', this.value)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="Sağ Tık: Kullanım Kılavuzu Linki Ekle/Düzenle">
+                        <input type="text" class="admin-title-input" placeholder="Başlık" value="${escapeHtml(link.title || '')}" oninput="updateLinkData('${link.id}', 'title', this.value)" onchange="updateLinkData('${link.id}', 'title', this.value)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="Sağ Tık: Kullanım Kılavuzu Linki Ekle/Düzenle">
                     </div>
                     <div class="admin-row-icons">
                         <div class="admin-row-icon" style="background:${theme.iconBg}; color:${theme.iconColor}; border:1px solid ${theme.border};" title="${safeIcon}">
                             <i id="adm-icon-preview-${link.id}" class="fa-solid ${safeIcon}"></i>
                         </div>
                         <div class="admin-row-controls">
-                            <button type="button" class="adm-mini-btn" onclick="moveLinkUp(${index})" ${index === 0 ? 'disabled' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
-                            <button type="button" class="adm-mini-btn" onclick="moveLinkDown(${index})" ${index === portalLinks.length - 1 ? 'disabled' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
+                            <button type="button" class="adm-mini-btn" onclick="event.stopPropagation(); moveLinkUp(${index})" ${index === 0 ? 'disabled' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
+                            <button type="button" class="adm-mini-btn" onclick="event.stopPropagation(); moveLinkDown(${index})" ${index === portalLinks.length - 1 ? 'disabled' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
                             <button type="button" class="adm-mini-btn" onclick="openGuideUrlModal('${link.id}', event)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="${hasGuide ? 'Kılavuz Var: ' + escapeHtml(link.guideUrl) : 'Kılavuz Linki Ekle'}" style="${hasGuide ? 'background:#2563eb; color:#fff; border-color:#1d4ed8;' : 'color:#64748b;'}">
                                 <i class="fa-solid fa-circle-info"></i>
                             </button>
-                            <button type="button" class="adm-mini-btn" onclick="toggleAdminRowDetails('${link.id}')" title="Açıklama, URL ve İkon Düzenle" style="color:#4f46e5;">
+                            <button type="button" class="adm-mini-btn" onclick="event.stopPropagation(); toggleAdminRowDetails('${link.id}')" title="Açıklama, URL ve İkon Düzenle" style="color:#4f46e5;">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            <label class="toggle-switch" title="Aktif / Pasif">
+                            <label class="toggle-switch" title="Aktif / Pasif" onclick="event.stopPropagation();">
                                 <input type="checkbox" ${link.active ? 'checked' : ''} onchange="updateLinkData('${link.id}', 'active', this.checked); this.closest('.admin-link-row').style.opacity = this.checked ? '1' : '0.72';">
                                 <span class="toggle-slider"></span>
                             </label>
-                            <a id="test-btn-${link.id}" href="${escapeHtml(link.url || '#')}" class="adm-mini-btn" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;" title="Sayfaya Git"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
-                            <button type="button" class="adm-mini-btn" style="background:#fef2f2; color:#ef4444; border-color:#fca5a5;" onclick="removeLink('${link.id}')" title="Sil"><i class="fa-solid fa-trash"></i></button>
+                            <a id="test-btn-${link.id}" href="${escapeHtml(link.url || '#')}" class="adm-mini-btn" onclick="event.stopPropagation();" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;" title="Sayfaya Git"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            <button type="button" class="adm-mini-btn" style="background:#fef2f2; color:#ef4444; border-color:#fca5a5;" onclick="event.stopPropagation(); removeLink('${link.id}')" title="Sil"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
                     <div id="adm-details-${link.id}" class="admin-row-details ${isExpanded ? 'open' : ''}">
-                        <input type="text" placeholder="URL (Örn: /h6t3y9w1)" value="${escapeHtml(link.url || '')}" onchange="updateLinkData('${link.id}', 'url', this.value)" title="Sayfa Bağlantısı (URL)">
-                        <input type="text" placeholder="İkon (Örn: fa-list)" value="${safeIcon}" onchange="updateLinkData('${link.id}', 'icon', this.value)" title="FontAwesome İkon Sınıfı">
-                        <input type="text" class="detail-desc" placeholder="Kısa açıklama..." value="${escapeHtml(link.desc || '')}" onchange="updateLinkData('${link.id}', 'desc', this.value)" title="Açıklama">
+                        <input type="text" placeholder="URL (Örn: /h6t3y9w1)" value="${escapeHtml(link.url || '')}" oninput="updateLinkData('${link.id}', 'url', this.value)" onchange="updateLinkData('${link.id}', 'url', this.value)" title="Sayfa Bağlantısı (URL)">
+                        <input type="text" placeholder="İkon (Örn: fa-list)" value="${safeIcon}" oninput="updateLinkData('${link.id}', 'icon', this.value)" onchange="updateLinkData('${link.id}', 'icon', this.value)" title="FontAwesome İkon Sınıfı">
+                        <input type="text" class="detail-desc" placeholder="Kısa açıklama..." value="${escapeHtml(link.desc || '')}" oninput="updateLinkData('${link.id}', 'desc', this.value)" onchange="updateLinkData('${link.id}', 'desc', this.value)" title="Açıklama">
                     </div>
                 `;
                 container.appendChild(row);
@@ -1429,14 +1471,27 @@
             }
         }
 
-        window.saveAdminLinks = async function() {
+        let _isSavingAdminLinks = false;
+        window.saveAdminLinks = async function(ev) {
+            if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+            if (_isSavingAdminLinks) return;
+            _isSavingAdminLinks = true;
+
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                document.activeElement.blur();
+            }
+
+            const saveBtns = document.querySelectorAll('.js-save-links-btn');
+            const origHtmls = Array.from(saveBtns).map(b => b.innerHTML);
+            saveBtns.forEach(b => {
+                b.disabled = true;
+                b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...';
+            });
+
             try {
-                Swal.fire({
-                    title: 'Kaydediliyor...',
-                    allowOutsideClick: false,
-                    didOpen: () => { Swal.showLoading(); }
-                });
-                
                 let saved = false;
                 try {
                     const res = await fetch('/api/updateLinks', {
@@ -1463,21 +1518,36 @@
                     }
                 }
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Başarılı',
-                    text: 'Bağlantı ayarları kaydedildi!',
-                    timer: 2000,
-                    showConfirmButton: false
-                }).then(() => {
-                    renderTeacherLinks(true); // Updates the bottom view for admin immediately
-                });
+                // Kaydedilen yeni admin sıralamasının yerel öğretmen sıralaması tarafından ezilmesini önle
+                try {
+                    localStorage.setItem('klbk_teacher_link_order', JSON.stringify(portalLinks.map(l => l.id)));
+                } catch (e) {}
+                renderTeacherLinks(true);
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Bağlantı ayarları kaydedildi!',
+                        timer: 1600,
+                        showConfirmButton: false
+                    });
+                }
             } catch (err) {
                 console.error(err);
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Hata',
-                    text: 'Kaydedilemedi: ' + err.message
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Hata',
+                        text: 'Kaydedilemedi: ' + err.message
+                    });
+                }
+            } finally {
+                _isSavingAdminLinks = false;
+                saveBtns.forEach((b, i) => {
+                    b.disabled = false;
+                    b.innerHTML = origHtmls[i] || '<i class="fa-solid fa-save"></i> Kaydet';
                 });
             }
         };
