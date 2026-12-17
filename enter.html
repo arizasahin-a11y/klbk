@@ -20,10 +20,18 @@
     <link rel="stylesheet" href="css/style.css">
 
     <style>
+        body.login-body {
+            max-width: 100vw;
+            overflow-x: hidden;
+        }
+
         .portal-container {
+            width: 100%;
             max-width: 1120px;
-            margin: 12px auto;
-            padding: 10px 12px;
+            margin: 10px auto;
+            padding: 8px 10px;
+            box-sizing: border-box;
+            align-self: flex-start;
         }
 
         .portal-header {
@@ -73,160 +81,147 @@
             background: #fca5a5;
         }
 
-        /* Grid Layouts - Compact */
+        /* Grid Layouts - Compact 2-Row Boxes */
         .links-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         .link-card {
             backdrop-filter: blur(8px);
-            border-radius: 12px;
-            padding: 10px 11px;
+            border-radius: 10px;
+            padding: 8px 9px;
             text-decoration: none;
             color: var(--dark);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
             position: relative;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            min-height: 76px;
+            gap: 7px;
+            min-width: 0;
+            box-sizing: border-box;
         }
         .link-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 5px 14px rgba(15, 23, 42, 0.11);
         }
 
-        .link-card-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 5px;
-            padding-right: 22px;
-        }
-
-        .link-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 9px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.98rem;
-            flex-shrink: 0;
+        .card-row-top {
+            width: 100%;
+            min-width: 0;
         }
 
         .link-card h3 {
             margin: 0;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             font-weight: 700;
-            line-height: 1.22;
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            flex-wrap: wrap;
-        }
-
-        .card-title-text {
+            line-height: 1.25;
+            color: #0f172a;
             word-break: break-word;
         }
 
-        .link-card p {
-            margin: 0;
-            padding-right: 26px;
-            color: #475569;
-            font-size: 0.75rem;
-            line-height: 1.3;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
+        .card-row-icons {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            width: 100%;
+            padding-top: 5px;
+            border-top: 1px solid rgba(15, 23, 42, 0.08);
         }
 
-        /* Order buttons - Compact */
-        .order-btns {
-            position: absolute;
-            top: 6px;
-            right: 6px;
+        .card-actions-right {
             display: flex;
-            flex-direction: column;
-            gap: 2px;
+            align-items: center;
+            gap: 3px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
         }
+
+        .link-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        /* Order buttons - Inline Bottom Row */
         .order-btn {
-            background: rgba(255, 255, 255, 0.85);
-            border: 1px solid rgba(15, 23, 42, 0.12);
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(15, 23, 42, 0.14);
             color: #475569;
-            border-radius: 4px;
-            width: 20px;
-            height: 17px;
-            font-size: 0.62rem;
-            display: flex;
+            border-radius: 5px;
+            width: 22px;
+            height: 22px;
+            font-size: 0.64rem;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             transition: all 0.15s;
             padding: 0;
+            flex-shrink: 0;
         }
-        .order-btn:hover {
+        .order-btn:hover:not(:disabled) {
             background: #ffffff;
             color: var(--dark);
         }
 
-        /* Copy Link Button - Compact */
+        /* Copy Link Button - Inline Bottom Row */
         .copy-btn {
-            position: absolute;
-            bottom: 7px;
-            right: 7px;
             background: #10b981;
             color: white;
             border: none;
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            font-size: 0.7rem;
-            display: flex;
+            border-radius: 6px;
+            width: 22px;
+            height: 22px;
+            font-size: 0.68rem;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 2px 5px rgba(16, 185, 129, 0.35);
-            z-index: 5;
+            transition: all 0.15s;
+            box-shadow: 0 1px 4px rgba(16, 185, 129, 0.3);
+            flex-shrink: 0;
+            padding: 0;
         }
         .copy-btn:hover {
             background: #059669;
-            transform: scale(1.1);
+            transform: scale(1.08);
         }
 
-        /* Guide Info Button */
+        /* Guide Info Button - Inline Bottom Row */
         .guide-info-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             background: #2563eb;
             color: #ffffff !important;
-            border-radius: 50%;
-            width: 19px;
-            height: 19px;
+            border-radius: 6px;
+            width: 22px;
+            height: 22px;
             font-size: 0.72rem;
             text-decoration: none;
-            transition: all 0.2s ease;
-            vertical-align: middle;
+            transition: all 0.15s ease;
             cursor: pointer;
             border: none;
-            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
+            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.3);
             flex-shrink: 0;
-            position: relative;
-            z-index: 2;
         }
         .guide-info-btn:hover {
             background: #1d4ed8;
             color: #ffffff !important;
-            transform: scale(1.18);
+            transform: scale(1.1);
         }
         .guide-info-btn i {
             pointer-events: none;
@@ -315,68 +310,81 @@
 
         #adminLinksContainer {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
             gap: 7px;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         .admin-link-row {
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            padding: 6px 8px;
+            gap: 5px;
+            padding: 6px 7px;
             border-radius: 10px;
             border: 2px solid #cbd5e1;
             transition: box-shadow 0.15s ease, opacity 0.15s ease;
+            min-width: 0;
+            box-sizing: border-box;
         }
         .admin-link-row:hover {
             box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
         }
 
-        .admin-row-main {
-            display: flex;
-            align-items: center;
-            gap: 5px;
+        .admin-row-top {
             width: 100%;
             min-width: 0;
         }
 
-        .admin-row-icon {
-            width: 26px;
-            height: 26px;
-            border-radius: 7px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.8rem;
-            flex-shrink: 0;
-        }
-
         .admin-title-input {
-            flex: 1;
+            width: 100%;
             min-width: 0;
-            height: 28px;
-            padding: 3px 7px !important;
+            box-sizing: border-box;
+            height: 26px;
+            padding: 2px 7px !important;
             border: 1px solid rgba(15, 23, 42, 0.16) !important;
             border-radius: 6px !important;
             font-family: inherit;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 700;
-            background: rgba(255, 255, 255, 0.88);
+            background: rgba(255, 255, 255, 0.9);
             color: #0f172a;
+        }
+
+        .admin-row-icons {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 3px;
+            width: 100%;
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+
+        .admin-row-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            flex-shrink: 0;
         }
 
         .admin-row-controls {
             display: flex;
             align-items: center;
-            gap: 3px;
-            flex-shrink: 0;
+            gap: 2px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
         }
 
         .adm-mini-btn {
-            width: 24px;
-            height: 24px;
+            width: 22px;
+            height: 22px;
             padding: 0;
-            border-radius: 6px;
+            border-radius: 5px;
             border: 1px solid rgba(15, 23, 42, 0.14);
             background: rgba(255, 255, 255, 0.88);
             color: #334155;
@@ -475,72 +483,104 @@
         /* Responsive Adjustments for Mobile and Tablet */
         @media (max-width: 768px) {
             .portal-container {
-                margin: 4px auto;
-                padding: 6px 8px;
+                margin: 2px auto;
+                padding: 5px 6px;
             }
             .portal-header {
                 flex-direction: row;
                 text-align: left;
-                padding: 8px 10px;
-                margin-bottom: 8px;
+                padding: 7px 9px;
+                margin-bottom: 7px;
             }
             .portal-header h2 {
-                font-size: 0.92rem;
+                font-size: 0.88rem;
             }
             .portal-header p {
-                font-size: 0.72rem;
+                font-size: 0.7rem;
             }
             .btn-logout-portal {
-                padding: 5px 9px;
-                font-size: 0.74rem;
+                padding: 4px 8px;
+                font-size: 0.72rem;
             }
             .admin-panel {
-                padding: 8px;
-                margin-bottom: 10px;
-                border-radius: 11px;
+                padding: 6px;
+                margin-bottom: 8px;
+                border-radius: 10px;
+            }
+            .admin-panel-title-btn {
+                font-size: 0.86rem;
+                gap: 5px;
+            }
+            .btn-compact {
+                padding: 4px 8px !important;
+                font-size: 0.72rem !important;
+                height: 27px;
             }
             #adminLinksContainer {
-                grid-template-columns: 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 5px;
             }
             .admin-link-row {
-                padding: 5px 6px;
+                padding: 5px;
+                gap: 4px;
             }
             .admin-title-input {
-                font-size: 0.79rem;
-                height: 26px;
+                font-size: 0.74rem;
+                height: 24px;
+                padding: 2px 5px !important;
+            }
+            .admin-row-icon {
+                width: 18px;
+                height: 18px;
+                font-size: 0.62rem;
+                border-radius: 5px;
             }
             .adm-mini-btn {
-                width: 22px;
-                height: 22px;
-                font-size: 0.66rem;
+                width: 18px;
+                height: 19px;
+                font-size: 0.58rem;
+                border-radius: 4px;
+            }
+            .toggle-switch {
+                width: 26px;
+                height: 15px;
+            }
+            .toggle-slider:before {
+                height: 11px;
+                width: 11px;
+                left: 2px;
+                bottom: 2px;
+            }
+            input:checked + .toggle-slider:before {
+                transform: translateX(11px);
             }
             .links-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 7px;
+                gap: 6px;
             }
             .link-card {
-                padding: 8px;
-                border-radius: 10px;
-                min-height: 68px;
-            }
-            .link-icon {
-                width: 27px;
-                height: 27px;
-                font-size: 0.85rem;
-                border-radius: 7px;
+                padding: 7px;
+                border-radius: 9px;
+                gap: 5px;
             }
             .link-card h3 {
-                font-size: 0.79rem;
+                font-size: 0.77rem;
             }
-            .link-card p {
-                font-size: 0.69rem;
-                -webkit-line-clamp: 2;
+            .link-icon {
+                width: 22px;
+                height: 22px;
+                font-size: 0.72rem;
+                border-radius: 6px;
+            }
+            .order-btn, .copy-btn, .guide-info-btn {
+                width: 20px;
+                height: 20px;
+                font-size: 0.62rem;
             }
         }
 
-        @media (max-width: 350px) {
-            .links-grid {
+        @media (max-width: 345px) {
+            #adminLinksContainer, .links-grid {
                 grid-template-columns: 1fr;
             }
         }
@@ -991,10 +1031,8 @@
                 let orderButtons = ``;
                 if (activeTeacherLinks.length > 1) {
                     orderButtons = `
-                        <div class="order-btns">
-                            <button class="order-btn" onclick="moveTeacherLinkUp(${index})" ${index === 0 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-chevron-up"></i></button>
-                            <button class="order-btn" onclick="moveTeacherLinkDown(${index})" ${index === activeTeacherLinks.length - 1 ? 'disabled style="opacity:0.3;"' : ''}><i class="fa-solid fa-chevron-down"></i></button>
-                        </div>
+                        <button class="order-btn" onclick="moveTeacherLinkUp(${index})" ${index === 0 ? 'disabled style="opacity:0.3;"' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button class="order-btn" onclick="moveTeacherLinkDown(${index})" ${index === activeTeacherLinks.length - 1 ? 'disabled style="opacity:0.3;"' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
                     `;
                 }
 
@@ -1004,22 +1042,30 @@
                 const safeIcon = escapeHtml(link.icon || 'fa-link');
                 const hasGuide = link.guideUrl && String(link.guideUrl).trim().length > 0;
                 const safeGuideUrl = hasGuide ? escapeHtml(formatUrl(link.guideUrl)) : '';
+                if (!isAdmin && safeDesc) {
+                    card.title = safeDesc;
+                }
 
                 card.innerHTML = `
-                    ${orderButtons}
-                    <button class="copy-btn" onclick="copyTeacherLink('${safeUrl}', this)" title="Bağlantıyı Kopyala/Paylaş"><i class="fa-regular fa-copy"></i></button>
-                    <div class="link-card-header">
-                        <div class="link-icon" style="background:${theme.iconBg}; color:${theme.iconColor}; border:1px solid ${theme.border};"><i class="fa-solid ${safeIcon}"></i></div>
-                        <h3>
-                            <span class="card-title-text" ${isAdmin ? `oncontextmenu="openGuideUrlModal('${link.id}', event);"` : ''}>${safeTitle}</span>
+                    <div class="card-row-top">
+                        <h3 ${isAdmin ? `oncontextmenu="openGuideUrlModal('${link.id}', event);"` : ''}>
+                            <span class="card-title-text">${safeTitle}</span>
+                        </h3>
+                    </div>
+                    <div class="card-row-icons">
+                        <div class="link-icon" style="background:${theme.iconBg}; color:${theme.iconColor}; border:1px solid ${theme.border};" title="${safeDesc || safeTitle}">
+                            <i class="fa-solid ${safeIcon}"></i>
+                        </div>
+                        <div class="card-actions-right">
                             ${hasGuide ? `
                                 <a href="${safeGuideUrl}" target="_blank" rel="noopener noreferrer" class="guide-info-btn" onclick="event.stopPropagation();" ${isAdmin ? `oncontextmenu="openGuideUrlModal('${link.id}', event);"` : ''} title="Nasıl Kullanılır? Sayfa Kullanım Kılavuzunu Aç">
                                     <i class="fa-solid fa-circle-info"></i>
                                 </a>
                             ` : ''}
-                        </h3>
+                            ${orderButtons}
+                            <button class="copy-btn" onclick="copyTeacherLink('${safeUrl}', this)" title="Bağlantıyı Kopyala/Paylaş"><i class="fa-regular fa-copy"></i></button>
+                        </div>
                     </div>
-                    ${safeDesc ? `<p>${safeDesc}</p>` : ''}
                 `;
                 grid.appendChild(card);
             });
@@ -1133,11 +1179,13 @@
                 const safeIcon = escapeHtml(link.icon || 'fa-link');
 
                 row.innerHTML = `
-                    <div class="admin-row-main">
+                    <div class="admin-row-top">
+                        <input type="text" class="admin-title-input" placeholder="Başlık" value="${escapeHtml(link.title || '')}" onchange="updateLinkData('${link.id}', 'title', this.value)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="Sağ Tık: Kullanım Kılavuzu Linki Ekle/Düzenle">
+                    </div>
+                    <div class="admin-row-icons">
                         <div class="admin-row-icon" style="background:${theme.iconBg}; color:${theme.iconColor}; border:1px solid ${theme.border};" title="${safeIcon}">
                             <i id="adm-icon-preview-${link.id}" class="fa-solid ${safeIcon}"></i>
                         </div>
-                        <input type="text" class="admin-title-input" placeholder="Başlık" value="${escapeHtml(link.title || '')}" onchange="updateLinkData('${link.id}', 'title', this.value)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="Sağ Tık: Kullanım Kılavuzu Linki Ekle/Düzenle">
                         <div class="admin-row-controls">
                             <button type="button" class="adm-mini-btn" onclick="moveLinkUp(${index})" ${index === 0 ? 'disabled' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
                             <button type="button" class="adm-mini-btn" onclick="moveLinkDown(${index})" ${index === portalLinks.length - 1 ? 'disabled' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
