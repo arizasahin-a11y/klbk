@@ -21,159 +21,180 @@
 
     <style>
         .portal-container {
-            max-width: 1000px;
-            margin: 40px auto;
-            padding: 20px;
+            max-width: 1120px;
+            margin: 12px auto;
+            padding: 10px 12px;
         }
 
         .portal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: rgba(255, 255, 255, 0.8);
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(10px);
-            padding: 20px 30px;
-            border-radius: 16px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            margin-bottom: 30px;
-            border: 1px solid rgba(255,255,255,0.5);
+            padding: 10px 14px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 12px;
+            border: 2px solid #99f6e4;
         }
 
         .portal-header h2 {
             margin: 0;
             color: var(--dark);
             font-weight: 800;
+            font-size: 1.08rem;
+            line-height: 1.25;
+            flex-wrap: wrap;
         }
         
         .portal-header p {
-            margin: 5px 0 0 0;
+            margin: 2px 0 0 0;
             color: var(--gray-500);
-            font-size: 0.95rem;
+            font-size: 0.78rem;
+            font-weight: 600;
         }
 
         .btn-logout-portal {
             background: #fee2e2;
             color: #b91c1c;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 12px;
-            font-weight: 600;
+            border: 1.5px solid #fca5a5;
+            padding: 6px 12px;
+            border-radius: 9px;
+            font-weight: 700;
+            font-size: 0.8rem;
             cursor: pointer;
             transition: all 0.2s;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .btn-logout-portal:hover {
             background: #fca5a5;
         }
 
-        /* Grid Layouts */
+        /* Grid Layouts - Compact */
         .links-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+            gap: 10px;
         }
 
         .link-card {
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.5);
-            border-radius: 16px;
-            padding: 20px;
+            backdrop-filter: blur(8px);
+            border-radius: 12px;
+            padding: 10px 11px;
             text-decoration: none;
             color: var(--dark);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
             position: relative;
             cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 76px;
         }
         .link-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.15);
-            border-color: rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
         }
 
         .link-card-header {
             display: flex;
             align-items: center;
-            gap: 15px;
-            margin-bottom: 10px;
-            padding-right: 42px; /* Sağ üstteki sıralama butonlarının başlığı kapatmasını engeller */
+            gap: 8px;
+            margin-bottom: 5px;
+            padding-right: 22px;
         }
 
         .link-icon {
-            width: 45px;
-            height: 45px;
-            border-radius: 12px;
-            background: #eff6ff;
-            color: var(--primary);
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.3rem;
+            font-size: 0.98rem;
             flex-shrink: 0;
         }
 
         .link-card h3 {
             margin: 0;
-            font-size: 1.15rem;
+            font-size: 0.9rem;
             font-weight: 700;
+            line-height: 1.22;
             flex: 1;
+            min-width: 0;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 5px;
             flex-wrap: wrap;
         }
 
-        .link-card p {
-            margin: 0 0 0 60px; /* Align text past the icon */
-            color: var(--gray-500);
-            font-size: 0.9rem;
-            line-height: 1.4;
+        .card-title-text {
+            word-break: break-word;
         }
 
-        /* Order buttons */
+        .link-card p {
+            margin: 0;
+            padding-right: 26px;
+            color: #475569;
+            font-size: 0.75rem;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Order buttons - Compact */
         .order-btns {
             position: absolute;
-            top: 15px;
-            right: 15px;
+            top: 6px;
+            right: 6px;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 2px;
         }
         .order-btn {
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            color: var(--gray-500);
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            color: #475569;
             border-radius: 4px;
-            width: 28px;
-            height: 24px;
+            width: 20px;
+            height: 17px;
+            font-size: 0.62rem;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.15s;
+            padding: 0;
         }
         .order-btn:hover {
-            background: #e2e8f0;
+            background: #ffffff;
             color: var(--dark);
         }
 
-        /* Copy Link Button */
+        /* Copy Link Button - Compact */
         .copy-btn {
             position: absolute;
-            bottom: 15px;
-            right: 15px;
+            bottom: 7px;
+            right: 7px;
             background: #10b981;
             color: white;
             border: none;
             border-radius: 50%;
-            width: 32px;
-            height: 32px;
+            width: 24px;
+            height: 24px;
+            font-size: 0.7rem;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4);
+            box-shadow: 0 2px 5px rgba(16, 185, 129, 0.35);
             z-index: 5;
         }
         .copy-btn:hover {
@@ -189,15 +210,15 @@
             background: #2563eb;
             color: #ffffff !important;
             border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            font-size: 0.9rem;
+            width: 19px;
+            height: 19px;
+            font-size: 0.72rem;
             text-decoration: none;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.2s ease;
             vertical-align: middle;
             cursor: pointer;
             border: none;
-            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+            box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35);
             flex-shrink: 0;
             position: relative;
             z-index: 2;
@@ -205,8 +226,7 @@
         .guide-info-btn:hover {
             background: #1d4ed8;
             color: #ffffff !important;
-            transform: scale(1.22);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.55);
+            transform: scale(1.18);
         }
         .guide-info-btn i {
             pointer-events: none;
@@ -214,7 +234,7 @@
 
         .guide-modal-popup {
             border-radius: 18px !important;
-            padding: 1.5rem !important;
+            padding: 1.25rem !important;
             box-shadow: 0 20px 40px rgba(0,0,0,0.15) !important;
         }
 
@@ -230,43 +250,186 @@
             border-bottom-color: #1d4ed8;
         }
 
-        /* Admin UI */
+        /* Admin UI - Compact & Framed */
         .admin-panel {
-            background: rgba(255, 255, 255, 0.9);
-            border-radius: 16px;
-            padding: 25px;
-            margin-bottom: 30px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-            border: 1px solid rgba(255,255,255,0.5);
+            background: rgba(255, 255, 255, 0.93);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+            border: 2px solid #c7d2fe;
+        }
+
+        .admin-panel-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .admin-panel-title-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: none;
+            border: none;
+            padding: 2px 4px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 800;
+            color: var(--dark);
+            text-align: left;
+        }
+
+        .admin-panel-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-compact {
+            padding: 5px 10px !important;
+            font-size: 0.78rem !important;
+            border-radius: 8px !important;
+            font-weight: 700 !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 30px;
+            white-space: nowrap;
+        }
+
+        .admin-hint-bar {
+            font-size: 0.74rem;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 5px 9px;
+            margin: 8px 0;
+            line-height: 1.35;
+        }
+
+        #adminLinksContainer {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px;
         }
 
         .admin-link-row {
             display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 10px;
+            border: 2px solid #cbd5e1;
+            transition: box-shadow 0.15s ease, opacity 0.15s ease;
+        }
+        .admin-link-row:hover {
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+        }
+
+        .admin-row-main {
+            display: flex;
             align-items: center;
-            gap: 15px;
-            padding: 15px;
-            background: var(--gray-50);
-            border-radius: 12px;
-            margin-bottom: 10px;
-            border: 1px solid var(--gray-200);
+            gap: 5px;
+            width: 100%;
+            min-width: 0;
         }
 
-        .admin-link-row input {
-            padding: 10px;
-            border: 1px solid var(--gray-300);
-            border-radius: 8px;
-            font-family: inherit;
+        .admin-row-icon {
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
         }
 
-        .admin-link-row .input-flex {
+        .admin-title-input {
             flex: 1;
+            min-width: 0;
+            height: 28px;
+            padding: 3px 7px !important;
+            border: 1px solid rgba(15, 23, 42, 0.16) !important;
+            border-radius: 6px !important;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.88);
+            color: #0f172a;
+        }
+
+        .admin-row-controls {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .adm-mini-btn {
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border-radius: 6px;
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: rgba(255, 255, 255, 0.88);
+            color: #334155;
+            font-size: 0.7rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+        .adm-mini-btn:hover:not(:disabled) {
+            background: #ffffff;
+            transform: translateY(-1px);
+        }
+        .adm-mini-btn:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+
+        .admin-row-details {
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            padding-top: 5px;
+            border-top: 1px dashed rgba(15, 23, 42, 0.15);
+        }
+        .admin-row-details.open {
+            display: grid;
+        }
+        .admin-row-details input {
+            height: 27px;
+            padding: 3px 7px;
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            background: rgba(255, 255, 255, 0.92);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .admin-row-details .detail-desc {
+            grid-column: 1 / -1;
         }
 
         .toggle-switch {
             position: relative;
             display: inline-block;
-            width: 44px;
-            height: 24px;
+            width: 34px;
+            height: 19px;
+            flex-shrink: 0;
+            margin: 0 1px;
         }
         .toggle-switch input {
             opacity: 0;
@@ -278,49 +441,107 @@
             cursor: pointer;
             top: 0; left: 0; right: 0; bottom: 0;
             background-color: #cbd5e1;
-            transition: .3s;
-            border-radius: 24px;
+            transition: .25s;
+            border-radius: 20px;
         }
         .toggle-slider:before {
             position: absolute;
             content: "";
-            height: 18px;
-            width: 18px;
+            height: 13px;
+            width: 13px;
             left: 3px;
             bottom: 3px;
             background-color: white;
-            transition: .3s;
+            transition: .25s;
             border-radius: 50%;
         }
         input:checked + .toggle-slider {
             background-color: #10b981;
         }
         input:checked + .toggle-slider:before {
-            transform: translateX(20px);
+            transform: translateX(15px);
+        }
+
+        .section-heading-compact {
+            margin: 0 0 8px 0;
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         /* Responsive Adjustments for Mobile and Tablet */
         @media (max-width: 768px) {
-            .portal-header {
-                flex-direction: column;
-                gap: 15px;
-                text-align: center;
-                padding: 15px;
-            }
             .portal-container {
-                margin: 20px auto;
-                padding: 10px;
+                margin: 4px auto;
+                padding: 6px 8px;
             }
-            .links-grid {
-                grid-template-columns: 1fr; /* 1 column on mobile */
+            .portal-header {
+                flex-direction: row;
+                text-align: left;
+                padding: 8px 10px;
+                margin-bottom: 8px;
+            }
+            .portal-header h2 {
+                font-size: 0.92rem;
+            }
+            .portal-header p {
+                font-size: 0.72rem;
+            }
+            .btn-logout-portal {
+                padding: 5px 9px;
+                font-size: 0.74rem;
+            }
+            .admin-panel {
+                padding: 8px;
+                margin-bottom: 10px;
+                border-radius: 11px;
+            }
+            #adminLinksContainer {
+                grid-template-columns: 1fr;
+                gap: 5px;
             }
             .admin-link-row {
-                flex-direction: column;
-                align-items: stretch;
+                padding: 5px 6px;
             }
-            .admin-link-row .toggle-switch-container {
-                align-self: flex-start;
-                margin-top: 5px;
+            .admin-title-input {
+                font-size: 0.79rem;
+                height: 26px;
+            }
+            .adm-mini-btn {
+                width: 22px;
+                height: 22px;
+                font-size: 0.66rem;
+            }
+            .links-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 7px;
+            }
+            .link-card {
+                padding: 8px;
+                border-radius: 10px;
+                min-height: 68px;
+            }
+            .link-icon {
+                width: 27px;
+                height: 27px;
+                font-size: 0.85rem;
+                border-radius: 7px;
+            }
+            .link-card h3 {
+                font-size: 0.79rem;
+            }
+            .link-card p {
+                font-size: 0.69rem;
+                -webkit-line-clamp: 2;
+            }
+        }
+
+        @media (max-width: 350px) {
+            .links-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -408,35 +629,40 @@
 
         <!-- Admin Area -->
         <div id="adminPanel" class="admin-panel" style="display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin:0; font-weight:700;"><i class="fa-solid fa-gear" style="color:var(--primary); margin-right:8px;"></i> Portal Bağlantı Yönetimi</h3>
-                <button class="btn btn-primary" onclick="addNewLinkRow()">
-                    <i class="fa-solid fa-plus"></i> Yeni Bağlantı Ekle
+            <div class="admin-panel-toolbar">
+                <button type="button" class="admin-panel-title-btn" onclick="toggleAdminPanelBody()" title="Paneli Daralt / Genişlet">
+                    <i id="adminPanelChevron" class="fa-solid fa-chevron-down" style="color:var(--primary); font-size:0.82rem; transition:transform 0.2s;"></i>
+                    <i class="fa-solid fa-sliders" style="color:var(--primary);"></i>
+                    <span>Portal Bağlantı Yönetimi</span>
+                    <span id="adminLinksCountBadge" style="background:#e0e7ff; color:#4338ca; font-size:0.72rem; padding:1px 7px; border-radius:999px; font-weight:800;">0</span>
                 </button>
+                <div class="admin-panel-actions">
+                    <button class="btn btn-secondary btn-compact" onclick="addNewLinkRow()">
+                        <i class="fa-solid fa-plus"></i> Ekle
+                    </button>
+                    <button class="btn btn-primary btn-compact" onclick="saveAdminLinks()">
+                        <i class="fa-solid fa-save"></i> Kaydet
+                    </button>
+                </div>
             </div>
-            <p style="color:var(--gray-500); font-size:0.9rem; margin-top:-10px; margin-bottom:20px;">
-                Bu ekrandan eklediğiniz ve aktif ettiğiniz bağlantılar, sisteme giriş yapan tüm öğretmenlere portal anasayfasında görünecektir.<br>
-                <span style="display:inline-block; margin-top:6px; color:#2563eb; font-weight:500;">
-                    <i class="fa-solid fa-circle-info"></i> <strong>İpucu:</strong> Sayfa isimlerine <u>sağ tıklayarak</u> (veya satırdaki "Kılavuz Ekle" butonuna basarak) öğretmenlerin görebileceği kullanım kılavuzu linkini tanımlayabilirsiniz.
-                </span>
-            </p>
-            
-            <div id="adminLinksContainer">
-                <div style="text-align:center; padding:2rem; color:var(--gray-400);">Yükleniyor...</div>
-            </div>
-            
-            <div style="margin-top: 20px; text-align: right;">
-                <button class="btn btn-primary" onclick="saveAdminLinks()" style="padding: 10px 30px;">
-                    <i class="fa-solid fa-save"></i> Değişiklikleri Kaydet
-                </button>
+
+            <div id="adminPanelBody">
+                <div class="admin-hint-bar">
+                    <i class="fa-solid fa-circle-info" style="color:#2563eb;"></i>
+                    <b>İpucu:</b> Açıklama/URL/İkon düzenlemek için satırdaki <i class="fa-solid fa-pen-to-square"></i> butonuna, kılavuz eklemek için <i class="fa-solid fa-circle-info" style="color:#2563eb;"></i> butonuna (veya sağ tık) basın.
+                </div>
+
+                <div id="adminLinksContainer">
+                    <div style="grid-column:1/-1; text-align:center; padding:1rem; color:var(--gray-400);">Yükleniyor...</div>
+                </div>
             </div>
         </div>
 
         <!-- Teacher Links Area -->
         <div>
-            <h3 style="margin-bottom: 20px; color:var(--dark);"><i class="fa-solid fa-compass" style="color:var(--primary); margin-right:8px;"></i> Aktif Sayfalar</h3>
+            <h3 class="section-heading-compact"><i class="fa-solid fa-compass" style="color:var(--primary);"></i> Aktif Sayfalar</h3>
             <div id="teacherLinksGrid" class="links-grid">
-                <div style="grid-column: 1/-1; text-align:center; padding:3rem; background:rgba(255,255,255,0.5); border-radius:16px;">
+                <div style="grid-column: 1/-1; text-align:center; padding:1.5rem; background:rgba(255,255,255,0.6); border-radius:12px;">
                     Yükleniyor...
                 </div>
             </div>
@@ -705,21 +931,50 @@
                 return;
             }
 
-            const totalLinks = activeTeacherLinks.length;
+            const ITEM_COLOR_PALETTE = [
+                { border: '#6366f1', bg: '#eef2ff', iconBg: '#e0e7ff', iconColor: '#4338ca' },
+                { border: '#10b981', bg: '#ecfdf5', iconBg: '#d1fae5', iconColor: '#047857' },
+                { border: '#f43f5e', bg: '#fff1f2', iconBg: '#ffe4e6', iconColor: '#be123c' },
+                { border: '#f59e0b', bg: '#fffbeb', iconBg: '#fef3c7', iconColor: '#b45309' },
+                { border: '#0ea5e9', bg: '#f0f9ff', iconBg: '#e0f2fe', iconColor: '#0369a1' },
+                { border: '#a855f7', bg: '#faf5ff', iconBg: '#f3e8ff', iconColor: '#7e22ce' },
+                { border: '#14b8a6', bg: '#f0fdfa', iconBg: '#ccfbf1', iconColor: '#0f766e' },
+                { border: '#f97316', bg: '#fff7ed', iconBg: '#ffedd5', iconColor: '#c2410c' },
+                { border: '#3b82f6', bg: '#eff6ff', iconBg: '#dbeafe', iconColor: '#1d4ed8' },
+                { border: '#ec4899', bg: '#fdf2f8', iconBg: '#fce7f3', iconColor: '#be185d' },
+                { border: '#84cc16', bg: '#f7fee7', iconBg: '#ecfccb', iconColor: '#4d7c0f' },
+                { border: '#06b6d4', bg: '#ecfeff', iconBg: '#cffafe', iconColor: '#0e7490' },
+                { border: '#ef4444', bg: '#fef2f2', iconBg: '#fee2e2', iconColor: '#b91c1c' },
+                { border: '#8b5cf6', bg: '#f5f3ff', iconBg: '#ede9fe', iconColor: '#6d28d9' },
+                { border: '#22c55e', bg: '#f0fdf4', iconBg: '#dcfce7', iconColor: '#15803d' },
+                { border: '#eab308', bg: '#fefce8', iconBg: '#fef9c3', iconColor: '#a16207' },
+                { border: '#d946ef', bg: '#fdf4ff', iconBg: '#fae8ff', iconColor: '#a21caf' },
+                { border: '#0284c7', bg: '#e0f2fe', iconBg: '#bae6fd', iconColor: '#075985' },
+                { border: '#e11d48', bg: '#ffe4e6', iconBg: '#fecdd3', iconColor: '#9f1239' },
+                { border: '#059669', bg: '#d1fae5', iconBg: '#a7f3d0', iconColor: '#065f46' },
+                { border: '#d97706', bg: '#fef3c7', iconBg: '#fde68a', iconColor: '#92400e' },
+                { border: '#7c3aed', bg: '#ede9fe', iconBg: '#ddd6fe', iconColor: '#5b21b6' },
+                { border: '#0d9488', bg: '#ccfbf1', iconBg: '#99f6e4', iconColor: '#115e59' },
+                { border: '#db2777', bg: '#fce7f3', iconBg: '#fbcfe8', iconColor: '#9d174d' }
+            ];
+
+            window.getDistinctItemTheme = function(index) {
+                if (index < ITEM_COLOR_PALETTE.length) return ITEM_COLOR_PALETTE[index];
+                const hue = Math.round((index * 137.508) % 360);
+                return {
+                    border: `hsl(${hue}, 75%, 52%)`,
+                    bg: `hsl(${hue}, 85%, 96%)`,
+                    iconBg: `hsl(${hue}, 82%, 90%)`,
+                    iconColor: `hsl(${hue}, 78%, 34%)`
+                };
+            };
 
             activeTeacherLinks.forEach((link, index) => {
                 const card = document.createElement('div');
                 card.className = 'link-card';
-                
-                // Gökkuşağı mantığı: Kırmızıdan (0) başlayıp Mora (270) kadar tüm renkleri dolaş
-                let hue = 0;
-                if (totalLinks > 1) {
-                    const step = 270 / (totalLinks - 1);
-                    hue = 0 + (index * step);
-                }
-                // Glassmorphism etkisini korumak için transparan (0.85) kullanıyoruz
-                card.style.background = `hsla(${hue}, 85%, 95%, 0.85)`;
-                card.style.border = `3px solid hsla(${hue}, 80%, 55%, 1)`;
+                const theme = window.getDistinctItemTheme(index);
+                card.style.background = theme.bg;
+                card.style.border = `2px solid ${theme.border}`;
                 
                 if (isAdmin) {
                     card.oncontextmenu = (e) => {
@@ -729,13 +984,11 @@
                 }
 
                 card.onclick = (e) => {
-                    // Butonlara tıklandıysa sayfaya gitme
                     if (e.target.closest('.order-btn') || e.target.closest('.copy-btn') || e.target.closest('.guide-info-btn')) return;
                     window.location.href = link.url;
                 };
 
                 let orderButtons = ``;
-                // Sadece birden fazla öge varsa butonları göster
                 if (activeTeacherLinks.length > 1) {
                     orderButtons = `
                         <div class="order-btns">
@@ -756,8 +1009,8 @@
                     ${orderButtons}
                     <button class="copy-btn" onclick="copyTeacherLink('${safeUrl}', this)" title="Bağlantıyı Kopyala/Paylaş"><i class="fa-regular fa-copy"></i></button>
                     <div class="link-card-header">
-                        <div class="link-icon"><i class="fa-solid ${safeIcon}"></i></div>
-                        <h3 style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0;">
+                        <div class="link-icon" style="background:${theme.iconBg}; color:${theme.iconColor}; border:1px solid ${theme.border};"><i class="fa-solid ${safeIcon}"></i></div>
+                        <h3>
                             <span class="card-title-text" ${isAdmin ? `oncontextmenu="openGuideUrlModal('${link.id}', event);"` : ''}>${safeTitle}</span>
                             ${hasGuide ? `
                                 <a href="${safeGuideUrl}" target="_blank" rel="noopener noreferrer" class="guide-info-btn" onclick="event.stopPropagation();" ${isAdmin ? `oncontextmenu="openGuideUrlModal('${link.id}', event);"` : ''} title="Nasıl Kullanılır? Sayfa Kullanım Kılavuzunu Aç">
@@ -766,7 +1019,7 @@
                             ` : ''}
                         </h3>
                     </div>
-                    <p>${safeDesc}</p>
+                    ${safeDesc ? `<p>${safeDesc}</p>` : ''}
                 `;
                 grid.appendChild(card);
             });
@@ -829,54 +1082,83 @@
             renderTeacherLinks(isAdmin);
         }
 
+        const _expandedAdminLinkIds = new Set();
+
+        window.toggleAdminPanelBody = function(forceOpen) {
+            const body = document.getElementById('adminPanelBody');
+            const chev = document.getElementById('adminPanelChevron');
+            if (!body) return;
+            const willOpen = typeof forceOpen === 'boolean' ? forceOpen : (body.style.display === 'none');
+            body.style.display = willOpen ? 'block' : 'none';
+            if (chev) chev.style.transform = willOpen ? 'rotate(0deg)' : 'rotate(-90deg)';
+        };
+
+        window.toggleAdminRowDetails = function(id) {
+            const el = document.getElementById('adm-details-' + id);
+            if (!el) return;
+            const isOpen = el.classList.toggle('open');
+            if (isOpen) _expandedAdminLinkIds.add(id);
+            else _expandedAdminLinkIds.delete(id);
+        };
+
         function renderAdminLinks() {
             const container = document.getElementById('adminLinksContainer');
+            const badge = document.getElementById('adminLinksCountBadge');
+            if (badge) badge.textContent = portalLinks.length;
             container.innerHTML = '';
 
             if (portalLinks.length === 0) {
-                container.innerHTML = `<div style="text-align:center; padding:1rem; color:var(--gray-400);">Bağlantı bulunamadı.</div>`;
+                container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:0.75rem; color:var(--gray-400); font-size:0.85rem;">Bağlantı bulunamadı.</div>`;
                 return;
             }
 
             portalLinks.forEach((link, index) => {
                 const row = document.createElement('div');
                 row.className = 'admin-link-row';
+                const theme = (typeof window.getDistinctItemTheme === 'function')
+                    ? window.getDistinctItemTheme(index)
+                    : { border: '#6366f1', bg: '#eef2ff', iconBg: '#e0e7ff', iconColor: '#4338ca' };
+
+                row.style.background = theme.bg;
+                row.style.border = `2px solid ${theme.border}`;
                 if (!link.active) {
-                    row.style.opacity = '0.8';
-                    row.style.background = '#f8fafc';
+                    row.style.opacity = '0.72';
                 }
                 row.oncontextmenu = (e) => {
                     openGuideUrlModal(link.id, e);
                 };
+
                 const hasGuide = link.guideUrl && String(link.guideUrl).trim().length > 0;
+                const isExpanded = _expandedAdminLinkIds.has(link.id);
+                const safeIcon = escapeHtml(link.icon || 'fa-link');
+
                 row.innerHTML = `
-                    <div style="display:flex; flex-direction:column; gap:2px; margin-right:10px;">
-                        <button class="btn btn-sm" style="padding:2px 6px; background:#f1f5f9; color:var(--dark); border:1px solid #e2e8f0; cursor:pointer;" onclick="moveLinkUp(${index})" ${index === 0 ? 'disabled style="opacity:0.5;"' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
-                        <button class="btn btn-sm" style="padding:2px 6px; background:#f1f5f9; color:var(--dark); border:1px solid #e2e8f0; cursor:pointer;" onclick="moveLinkDown(${index})" ${index === portalLinks.length - 1 ? 'disabled style="opacity:0.5;"' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
-                        <div style="display:flex; align-items:center; gap:6px;">
-                            <input type="text" placeholder="Başlık" value="${escapeHtml(link.title || '')}" onchange="updateLinkData('${link.id}', 'title', this.value)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="Sağ Tık: Kullanım Kılavuzu Linki Ekle/Düzenle" style="font-weight:bold; flex:1;">
-                            <button type="button" class="btn btn-sm" onclick="openGuideUrlModal('${link.id}', event)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="${hasGuide ? 'Kılavuz Linki: ' + escapeHtml(link.guideUrl) : 'Kılavuz linki henüz yok. Eklemek için tıklayın veya sağ tıklayın.'}" style="padding:4px 8px; border-radius:8px; font-size:0.75rem; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; cursor:pointer; background:${hasGuide ? '#dbeafe' : '#f1f5f9'}; color:${hasGuide ? '#1d4ed8' : '#64748b'}; border:1px solid ${hasGuide ? '#93c5fd' : '#cbd5e1'}; font-weight:600;">
-                                <i class="fa-solid fa-circle-info" style="${hasGuide ? 'color:#2563eb;' : ''}"></i>
-                                ${hasGuide ? 'Kılavuz Var' : 'Kılavuz Ekle'}
+                    <div class="admin-row-main">
+                        <div class="admin-row-icon" style="background:${theme.iconBg}; color:${theme.iconColor}; border:1px solid ${theme.border};" title="${safeIcon}">
+                            <i id="adm-icon-preview-${link.id}" class="fa-solid ${safeIcon}"></i>
+                        </div>
+                        <input type="text" class="admin-title-input" placeholder="Başlık" value="${escapeHtml(link.title || '')}" onchange="updateLinkData('${link.id}', 'title', this.value)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="Sağ Tık: Kullanım Kılavuzu Linki Ekle/Düzenle">
+                        <div class="admin-row-controls">
+                            <button type="button" class="adm-mini-btn" onclick="moveLinkUp(${index})" ${index === 0 ? 'disabled' : ''} title="Yukarı Taşı"><i class="fa-solid fa-chevron-up"></i></button>
+                            <button type="button" class="adm-mini-btn" onclick="moveLinkDown(${index})" ${index === portalLinks.length - 1 ? 'disabled' : ''} title="Aşağı Taşı"><i class="fa-solid fa-chevron-down"></i></button>
+                            <button type="button" class="adm-mini-btn" onclick="openGuideUrlModal('${link.id}', event)" oncontextmenu="openGuideUrlModal('${link.id}', event)" title="${hasGuide ? 'Kılavuz Var: ' + escapeHtml(link.guideUrl) : 'Kılavuz Linki Ekle'}" style="${hasGuide ? 'background:#2563eb; color:#fff; border-color:#1d4ed8;' : 'color:#64748b;'}">
+                                <i class="fa-solid fa-circle-info"></i>
                             </button>
+                            <button type="button" class="adm-mini-btn" onclick="toggleAdminRowDetails('${link.id}')" title="Açıklama, URL ve İkon Düzenle" style="color:#4f46e5;">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <label class="toggle-switch" title="Aktif / Pasif">
+                                <input type="checkbox" ${link.active ? 'checked' : ''} onchange="updateLinkData('${link.id}', 'active', this.checked); this.closest('.admin-link-row').style.opacity = this.checked ? '1' : '0.72';">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <a id="test-btn-${link.id}" href="${escapeHtml(link.url || '#')}" class="adm-mini-btn" style="background:#e0f2fe; color:#0369a1; border-color:#7dd3fc;" title="Sayfaya Git"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                            <button type="button" class="adm-mini-btn" style="background:#fef2f2; color:#ef4444; border-color:#fca5a5;" onclick="removeLink('${link.id}')" title="Sil"><i class="fa-solid fa-trash"></i></button>
                         </div>
-                        <input type="text" placeholder="Açıklama" value="${escapeHtml(link.desc || '')}" onchange="updateLinkData('${link.id}', 'desc', this.value)" style="font-size:0.85rem;">
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:5px; flex:1;">
-                        <input type="text" placeholder="URL (Örn: /h6t3y9w1)" value="${escapeHtml(link.url || '')}" onchange="updateLinkData('${link.id}', 'url', this.value)">
-                        <input type="text" placeholder="İkon Sınıfı (Örn: fa-list)" value="${escapeHtml(link.icon || '')}" onchange="updateLinkData('${link.id}', 'icon', this.value)">
-                    </div>
-                    <div style="display:flex; flex-direction:column; align-items:center; gap:8px; padding:0 10px;">
-                        <label class="toggle-switch" title="Aktif/Pasif">
-                            <input type="checkbox" ${link.active ? 'checked' : ''} onchange="updateLinkData('${link.id}', 'active', this.checked)">
-                            <span class="toggle-slider"></span>
-                        </label>
-                        <div style="display:flex; gap:5px; margin-top:4px;">
-                            <a id="test-btn-${link.id}" href="${escapeHtml(link.url || '#')}" class="btn btn-sm" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; padding:4px 8px; text-decoration:none; display:flex; align-items:center; justify-content:center;" title="Sayfaya Git"><i class="fa-solid fa-arrow-right-to-bracket"></i></a>
-                            <button class="btn btn-sm" style="background:#fef2f2; color:#ef4444; border:1px solid #fecaca; padding:4px 8px; display:flex; align-items:center; justify-content:center;" onclick="removeLink('${link.id}')" title="Sil"><i class="fa-solid fa-trash"></i></button>
-                        </div>
+                    <div id="adm-details-${link.id}" class="admin-row-details ${isExpanded ? 'open' : ''}">
+                        <input type="text" placeholder="URL (Örn: /h6t3y9w1)" value="${escapeHtml(link.url || '')}" onchange="updateLinkData('${link.id}', 'url', this.value)" title="Sayfa Bağlantısı (URL)">
+                        <input type="text" placeholder="İkon (Örn: fa-list)" value="${safeIcon}" onchange="updateLinkData('${link.id}', 'icon', this.value)" title="FontAwesome İkon Sınıfı">
+                        <input type="text" class="detail-desc" placeholder="Kısa açıklama..." value="${escapeHtml(link.desc || '')}" onchange="updateLinkData('${link.id}', 'desc', this.value)" title="Açıklama">
                     </div>
                 `;
                 container.appendChild(row);
@@ -908,13 +1190,19 @@
                 if (field === 'url') {
                     const btn = document.getElementById('test-btn-' + id);
                     if (btn) btn.href = value || '#';
+                } else if (field === 'icon') {
+                    const ic = document.getElementById('adm-icon-preview-' + id);
+                    if (ic) ic.className = 'fa-solid ' + (value || 'fa-link');
                 }
             }
         };
 
         window.addNewLinkRow = function() {
+            const newId = Date.now().toString();
+            toggleAdminPanelBody(true);
+            _expandedAdminLinkIds.add(newId);
             portalLinks.unshift({
-                id: Date.now().toString(),
+                id: newId,
                 title: "Yeni Sayfa",
                 desc: "",
                 url: "/",
