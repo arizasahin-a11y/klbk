@@ -110,6 +110,7 @@ ul {
     z-index: 0;
     border-radius: 50%;
     animation: float 10s infinite ease-in-out alternate;
+    pointer-events: none;
 }
 
 .shape-1 {

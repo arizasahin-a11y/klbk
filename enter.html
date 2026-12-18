@@ -25,7 +25,14 @@
             overflow-x: hidden;
         }
 
+        .bg-shape {
+            pointer-events: none !important;
+            z-index: 0 !important;
+        }
+
         .portal-container {
+            position: relative;
+            z-index: 10;
             width: 100%;
             max-width: 1120px;
             margin: 10px auto;
