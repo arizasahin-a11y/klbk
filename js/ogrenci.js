@@ -4613,6 +4613,52 @@ async function deleteStudentDuSubmission(hw, st, verifiedPin) {
     }
 }
 
+async function callDuAppsScript(gasUrl, payload) {
+    const cleanGasUrl = String(gasUrl || '').trim().replace(/\s+/g, '');
+    const bodyStr = JSON.stringify(payload);
+
+    // Vercel Serverless Function gövde sınırı 4.5 MB olduğu için ~3.8 MB altı isteklerde proxy dene,
+    // daha büyük dosyalarda (veya 413/hata durumunda) doğrudan Google Apps Script'e (50 MB'a kadar destekler) gönder.
+    if (bodyStr.length <= 3800000) {
+        try {
+            const proxyRes = await fetch('/api/drive_proxy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gasUrl: cleanGasUrl, payload })
+            });
+            if (proxyRes.status !== 413 && proxyRes.status !== 404 && proxyRes.status !== 502 && proxyRes.status !== 504) {
+                const proxyText = await proxyRes.text();
+                try {
+                    return JSON.parse(proxyText);
+                } catch (_) {
+                    // Proxy JSON dönmediyse doğrudan Apps Script fallback'ine geç
+                }
+            }
+        } catch (proxyErr) {
+            console.warn('Drive proxy fallback to direct Apps Script:', proxyErr);
+        }
+    }
+
+    const directRes = await fetch(cleanGasUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr
+    });
+    const rawText = await directRes.text();
+    try {
+        return JSON.parse(rawText);
+    } catch (e) {
+        if (directRes.status === 413) {
+            throw new Error('Dosya boyutu bulut yükleme sınırını aşıyor. Lütfen dosyayı sıkıştırıp tekrar deneyin.');
+        }
+        if (rawText && (rawText.includes('accounts.google.com') || rawText.includes('<html'))) {
+            throw new Error('Drive bağlantı izni hatası (Apps Script erişimi "Herkes" olmalıdır).');
+        }
+        throw new Error('Sunucudan geçersiz yanıt alındı (HTTP ' + directRes.status + ').');
+    }
+}
+
 function startDuFileSelect(hwId, verifiedPin) {
     const hw = (window._duAssignments || []).find(a => a.id === hwId);
     const st = window._duStudent;
@@ -4636,10 +4682,13 @@ function startDuFileSelect(hwId, verifiedPin) {
 
     const input = document.createElement('input');
     input.type = 'file';
+    input.style.display = 'none';
     if (acceptList.length > 0) input.accept = acceptList.join(',');
+    document.body.appendChild(input);
 
     input.onchange = async () => {
         const file = input.files && input.files[0];
+        if (input.parentNode) input.parentNode.removeChild(input);
         if (!file) return;
 
         const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -4703,24 +4752,16 @@ function startDuFileSelect(hwId, verifiedPin) {
             });
 
             const base64Data = await readDuFileBase64(file);
-            const driveRes = await fetch('/api/drive_proxy', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    gasUrl,
-                    payload: {
-                        action: 'upload',
-                        rootFolderUrl: rootUrl,
-                        assignmentFolder: hw.title,
-                        classFolder: String(st.class || '').trim(),
-                        studentFolder: String(st.class || '').trim(),
-                        fileName: formattedFileName,
-                        mimeType: file.type || 'application/octet-stream',
-                        base64Data
-                    }
-                })
+            const driveJson = await callDuAppsScript(gasUrl, {
+                action: 'upload',
+                rootFolderUrl: rootUrl,
+                assignmentFolder: hw.title,
+                classFolder: String(st.class || '').trim(),
+                studentFolder: String(st.class || '').trim(),
+                fileName: formattedFileName,
+                mimeType: file.type || 'application/octet-stream',
+                base64Data
             });
-            const driveJson = await driveRes.json();
             if (!driveJson || !driveJson.ok) {
                 throw new Error((driveJson && driveJson.error) || 'Drive yükleme hatası.');
             }
@@ -4743,18 +4784,16 @@ function startDuFileSelect(hwId, verifiedPin) {
                     }
                 })
             });
-            const saveJson = await saveRes.json();
+            const saveText = await saveRes.text();
+            let saveJson = null;
+            try { saveJson = JSON.parse(saveText); } catch (_) {}
             if (!saveJson || !saveJson.ok) {
                 throw new Error((saveJson && saveJson.error) || 'Teslim kaydedilemedi.');
             }
 
             if (saveJson.oldDriveFileId && saveJson.oldDriveFileId !== driveJson.fileId) {
                 try {
-                    await fetch('/api/drive_proxy', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ gasUrl, payload: { action: 'delete', fileId: saveJson.oldDriveFileId } })
-                    });
+                    await callDuAppsScript(gasUrl, { action: 'delete', fileId: saveJson.oldDriveFileId });
                 } catch (e) {}
             }
 
