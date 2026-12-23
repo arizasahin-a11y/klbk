@@ -146,7 +146,7 @@ export default async function handler(req, res) {
       }
       const cleanUrl = gasUrl.trim();
       if (!cleanUrl.startsWith('https://script.google.com/macros/') &&
-          !cleanUrl.startsWith('https://script.googleusercontent.com/')) {
+        !cleanUrl.startsWith('https://script.googleusercontent.com/')) {
         return res.status(400).json({ ok: false, error: 'Geçersiz Google Apps Script URL adresi.' });
       }
       const gasRes = await fetch(cleanUrl, {
@@ -404,6 +404,183 @@ export default async function handler(req, res) {
     }
   }
 
+  // Katılım Formu Sistemi (kf.html & ogrenci.html k+numara) API
+  if (routeName === 'kfApi' || routeName === 'kf_api') {
+    const secret = process.env.FIREBASE_SECRET || '';
+    const qs = secret ? `?auth=${secret}` : '';
+    const kfFb = async (subPath, method = 'GET', bodyData = null) => {
+      const url = `${FIREBASE_DB_URL}/app_store/kf_store/${subPath}.json${qs}`;
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (bodyData !== null && method !== 'GET' && method !== 'DELETE') {
+        opts.body = JSON.stringify(bodyData);
+      }
+      const r = await fetch(url, opts);
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error(`Firebase HTTP ${r.status}: ${t}`);
+      }
+      return r.json();
+    };
+
+    try {
+      if (req.method === 'GET') {
+        const studentNo = req.query && req.query.studentNo ? String(req.query.studentNo).trim() : '';
+        const includeResponses = req.query && req.query.includeResponses === '1';
+
+        const [forms, allResponses, rawStudents] = await Promise.all([
+          kfFb('forms', 'GET'),
+          (studentNo || includeResponses) ? kfFb('responses', 'GET') : Promise.resolve(null),
+          includeResponses
+            ? fetch(`${FIREBASE_DB_URL}/app_store/klbk_data_admin/students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null)
+            : Promise.resolve(null)
+        ]);
+
+        let studentsArr = [];
+        if (includeResponses) {
+          let stSource = rawStudents;
+          if (!stSource) {
+            stSource = await fetch(`${FIREBASE_DB_URL}/school/students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          }
+          if (!stSource) {
+            stSource = await fetch(`${FIREBASE_DB_URL}/app_store/klbk_students.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null);
+          }
+          if (typeof stSource === 'string') {
+            try { stSource = JSON.parse(stSource); } catch (_) { stSource = null; }
+          }
+          if (Array.isArray(stSource)) {
+            studentsArr = stSource.filter(Boolean);
+          } else if (stSource && typeof stSource === 'object') {
+            studentsArr = Object.values(stSource).filter(Boolean);
+          }
+          studentsArr = studentsArr.map(s => ({
+            no: s.no != null ? String(s.no).trim() : '',
+            name: `${s.name || s.ad || ''} ${s.surname || s.soyad || ''}`.trim(),
+            class: s.class || s.sinif || ''
+          })).filter(s => s.no);
+        }
+
+        const studentResponses = {};
+        if (studentNo && allResponses && typeof allResponses === 'object') {
+          for (const [formId, byStudent] of Object.entries(allResponses)) {
+            if (byStudent && byStudent[studentNo]) {
+              studentResponses[formId] = byStudent[studentNo];
+            }
+          }
+        }
+
+        const flatResponses = [];
+        if (includeResponses && allResponses && typeof allResponses === 'object') {
+          for (const [formId, byStudent] of Object.entries(allResponses)) {
+            if (!byStudent || typeof byStudent !== 'object') continue;
+            for (const [sNo, resp] of Object.entries(byStudent)) {
+              if (!resp) continue;
+              flatResponses.push({
+                formId,
+                studentNo: resp.studentNo || sNo,
+                studentName: resp.studentName || '',
+                studentClass: resp.studentClass || '',
+                answers: resp.answers || {},
+                submittedAt: resp.submittedAt || 0,
+                updatedAt: resp.updatedAt || 0
+              });
+            }
+          }
+        }
+
+        return res.status(200).json({
+          ok: true,
+          forms: forms || {},
+          studentResponses,
+          ...(includeResponses ? { responses: flatResponses, students: studentsArr } : {})
+        });
+      }
+
+      if (req.method === 'POST') {
+        let body = req.body;
+        if (typeof body === 'string') body = JSON.parse(body);
+        const { op } = body || {};
+
+        if (op === 'saveForm') {
+          const form = body.form || {};
+          if (!form.id) return res.status(400).json({ ok: false, error: 'Form ID eksik.' });
+          if (!form.title || !String(form.title).trim()) {
+            return res.status(400).json({ ok: false, error: 'Katılım Formu adı zorunludur.' });
+          }
+          form.updatedAt = Date.now();
+          if (!form.createdAt) form.createdAt = form.updatedAt;
+          await kfFb(`forms/${encodeURIComponent(form.id)}`, 'PUT', form);
+          return res.status(200).json({ ok: true, form });
+        }
+
+        if (op === 'setFormStatus') {
+          const { id, status } = body || {};
+          if (!id || !['draft', 'published'].includes(status)) {
+            return res.status(400).json({ ok: false, error: 'Geçersiz form veya durum.' });
+          }
+          const existing = await kfFb(`forms/${encodeURIComponent(id)}`, 'GET');
+          if (!existing) {
+            return res.status(404).json({ ok: false, error: 'Form bulunamadı.' });
+          }
+          existing.status = status;
+          existing.updatedAt = Date.now();
+          await kfFb(`forms/${encodeURIComponent(id)}`, 'PUT', existing);
+          return res.status(200).json({ ok: true, form: existing });
+        }
+
+        if (op === 'deleteForm') {
+          const { id } = body || {};
+          if (!id) return res.status(400).json({ ok: false, error: 'Form ID eksik.' });
+          await Promise.all([
+            kfFb(`forms/${encodeURIComponent(id)}`, 'DELETE'),
+            kfFb(`responses/${encodeURIComponent(id)}`, 'DELETE').catch(() => null)
+          ]);
+          return res.status(200).json({ ok: true });
+        }
+
+        if (op === 'submitResponse') {
+          const { formId, studentNo, studentName, studentClass, answers } = body || {};
+          if (!formId || !studentNo) {
+            return res.status(400).json({ ok: false, error: 'Form veya öğrenci bilgisi eksik.' });
+          }
+          const form = await kfFb(`forms/${encodeURIComponent(formId)}`, 'GET');
+          if (!form) {
+            return res.status(404).json({ ok: false, error: 'Katılım formu bulunamadı.' });
+          }
+          if (form.status !== 'published') {
+            return res.status(403).json({ ok: false, error: 'Bu katılım formu şu anda yayında değil.' });
+          }
+          if (form.dueDate) {
+            const dueTs = new Date(form.dueDate).getTime();
+            if (!isNaN(dueTs) && dueTs > 0 && Date.now() > dueTs) {
+              return res.status(403).json({ ok: false, error: 'Bu katılım formunun son katılım süresi dolmuştur.' });
+            }
+          }
+          const cleanNo = String(studentNo).trim();
+          const respPath = `responses/${encodeURIComponent(formId)}/${encodeURIComponent(cleanNo)}`;
+          const existing = await kfFb(respPath, 'GET');
+          const now = Date.now();
+          const record = {
+            formId,
+            studentNo: cleanNo,
+            studentName: String(studentName || '').trim(),
+            studentClass: String(studentClass || '').trim(),
+            answers: answers && typeof answers === 'object' ? answers : {},
+            submittedAt: existing && existing.submittedAt ? existing.submittedAt : now,
+            updatedAt: now
+          };
+          await kfFb(respPath, 'PUT', record);
+          return res.status(200).json({ ok: true, response: record });
+        }
+
+        return res.status(400).json({ ok: false, error: 'Geçersiz işlem (op).' });
+      }
+
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: err && err.message ? err.message : String(err) });
+    }
+  }
+
   // Handle explicit seed command
   if (req.query.action === 'seed' || req.query.seed === 'true') {
     if (seedData) {
@@ -419,7 +596,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Seed data not loaded' });
   }
 
-// Database is already live seeded
+  // Database is already live seeded
 
   try {
     // ----------------------------------------------------

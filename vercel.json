@@ -159,6 +159,10 @@
       "dest": "/api/act_api.js?action=duApi"
     },
     {
+      "src": "/api/kf_api",
+      "dest": "/api/act_api.js?action=kfApi"
+    },
+    {
       "src": "/calismaKaydet",
       "dest": "/api/act_api.js?action=calismaKaydet"
     },

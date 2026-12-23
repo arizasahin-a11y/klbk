@@ -102,6 +102,17 @@ async function initMasterApp() {
             });
         }
 
+        if (!dbApps.some(l => l && l.url && l.url.toLowerCase().includes('kf.html'))) {
+            dbApps.push({
+                id: 'kf_default',
+                title: 'Katılım Formu Sistemi',
+                desc: 'Etkinlik, gezi ve çalışmalar için öğrenci katılım formu oluşturma ve yanıt takibi',
+                url: '/kf.html',
+                icon: 'fa-clipboard-question',
+                active: true
+            });
+        }
+
         renderAppList();
         Swal.close();
     } catch (e) {

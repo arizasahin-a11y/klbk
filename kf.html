@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Katılım Formu Yönetim Sistemi | KLBK</title>
+    <link rel="icon" type="image/jpeg" href="img/amblem.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="js/app_permissions.js"></script>
+    <script src="js/vendor/sweetalert2.all.min.js"></script>
+    <style>
+        :root {
+            --bg-1: #041b1d;
+            --bg-2: #072b2e;
+            --card: rgba(7, 36, 40, 0.88);
+            --card-soft: rgba(255, 255, 255, 0.045);
+            --border: rgba(20, 184, 166, 0.26);
+            --primary: #14b8a6;
+            --primary-dark: #0f766e;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #ecfeff;
+            --muted: #99f6e4;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top right, #0f3d3e 0%, var(--bg-1) 58%, #020d0f 100%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button, input, select, textarea, label { touch-action: manipulation; font-family: inherit; }
+
+        .kf-shell {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: clamp(12px, 2.5vw, 28px);
+        }
+
+        /* Header */
+        .kf-header {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: clamp(14px, 2.5vw, 22px) clamp(16px, 3vw, 26px);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+            margin-bottom: 20px;
+        }
+        .kf-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .kf-logo {
+            width: 50px; height: 50px; flex-shrink: 0;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #14b8a6, #0284c7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; color: #fff;
+            box-shadow: 0 8px 22px rgba(20, 184, 166, 0.4);
+        }
+        .kf-title-wrap h1 {
+            font-size: clamp(1.15rem, 2.6vw, 1.55rem);
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #fff;
+        }
+        .kf-title-wrap p {
+            font-size: 0.85rem;
+            color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .role-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+            background: rgba(20, 184, 166, 0.2); color: #99f6e4; border: 1px solid rgba(20, 184, 166, 0.45);
+        }
+        .role-pill.admin {
+            background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);
+        }
+
+        .kf-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .btn-nav {
+            min-height: 44px; padding: 10px 16px; border-radius: 12px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+            display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-nav:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+        .btn-new-form {
+            min-height: 46px; padding: 11px 20px; border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #10b981, #0284c7);
+            color: #fff; font-weight: 800; font-size: 0.95rem;
+            display: inline-flex; align-items: center; gap: 9px; cursor: pointer;
+            box-shadow: 0 10px 24px rgba(16, 185, 129, 0.32);
+            transition: all 0.2s ease;
+        }
+        .btn-new-form:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+        /* Tabs */
+        .kf-top-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+        }
+        .kf-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+        .kf-tab-btn {
+            min-height: 46px; padding: 10px 20px; border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--card); color: var(--muted);
+            font-weight: 700; font-size: 0.95rem;
+            display: inline-flex; align-items: center; gap: 9px;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .kf-tab-btn.active {
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.32), rgba(2, 132, 199, 0.32));
+            border-color: rgba(20, 184, 166, 0.78);
+            color: #fff;
+            box-shadow: 0 8px 22px rgba(20, 184, 166, 0.24);
+        }
+
+        /* Cards */
+        .kf-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: clamp(16px, 2.5vw, 24px);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+            margin-bottom: 20px;
+        }
+        .kf-card-title {
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Inputs */
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 7px;
+            letter-spacing: 0.02em;
+        }
+        .kf-input, .kf-select, .kf-textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(3, 20, 23, 0.88);
+            color: #ecfeff;
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .kf-textarea { min-height: 74px; resize: vertical; }
+        .kf-input:focus, .kf-select:focus, .kf-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        @media (max-width: 640px) {
+            .two-col { grid-template-columns: 1fr; }
+        }
+
+        /* Class Selection Chips */
+        .quick-chip-bar {
+            display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
+        }
+        .quick-btn {
+            padding: 6px 11px; border-radius: 9px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1; font-size: 0.8rem; font-weight: 700;
+            cursor: pointer; transition: all 0.18s;
+        }
+        .quick-btn:hover { background: rgba(20, 184, 166, 0.2); color: #fff; border-color: var(--primary); }
+
+        .classes-chip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+            gap: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+            padding: 10px;
+            border-radius: 12px;
+            background: rgba(2, 16, 19, 0.55);
+            border: 1px solid rgba(20, 184, 166, 0.18);
+        }
+        .cls-chip {
+            min-height: 40px; padding: 7px 10px; border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: #cbd5e1; font-weight: 700; font-size: 0.88rem;
+            display: flex; align-items: center; justify-content: center; gap: 7px;
+            cursor: pointer; transition: all 0.16s ease;
+        }
+        .cls-chip.selected {
+            background: rgba(20, 184, 166, 0.26);
+            border-color: #2dd4bf;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(20, 184, 166, 0.24);
+        }
+
+        /* Question Builder Cards */
+        .questions-list {
+            display: flex; flex-direction: column; gap: 14px;
+            margin-bottom: 14px;
+        }
+        .question-card {
+            background: rgba(3, 22, 26, 0.78);
+            border: 1px solid rgba(45, 212, 191, 0.28);
+            border-left: 4px solid var(--primary);
+            border-radius: 16px;
+            padding: 16px;
+            transition: border-color 0.2s;
+        }
+        .q-top-row {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+        }
+        .q-num-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 11px; border-radius: 999px;
+            background: rgba(20, 184, 166, 0.22); color: #5eead4;
+            font-weight: 800; font-size: 0.82rem;
+            border: 1px solid rgba(45, 212, 191, 0.35);
+        }
+        .q-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .q-icon-btn {
+            width: 34px; height: 34px; border-radius: 9px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1; cursor: pointer; display: inline-flex;
+            align-items: center; justify-content: center; font-size: 0.85rem;
+        }
+        .q-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+        .q-icon-btn.del { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+        .q-icon-btn.del:hover { background: rgba(239, 68, 68, 0.22); color: #fff; }
+
+        .options-box {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px dashed rgba(45, 212, 191, 0.3);
+        }
+        .opt-row {
+            display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+        }
+        .opt-row:last-child { margin-bottom: 0; }
+
+        .btn-add-q {
+            width: 100%; min-height: 46px; padding: 11px 16px;
+            border-radius: 13px;
+            border: 2px dashed rgba(45, 212, 191, 0.48);
+            background: rgba(20, 184, 166, 0.1);
+            color: #5eead4; font-weight: 800; font-size: 0.95rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-add-q:hover {
+            background: rgba(20, 184, 166, 0.22);
+            border-color: #2dd4bf;
+            color: #fff;
+        }
+
+        /* Action Buttons */
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+        .btn-kf {
+            min-height: 46px; padding: 11px 18px; border-radius: 12px;
+            border: none; font-weight: 700; font-size: 0.93rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            cursor: pointer; transition: all 0.2s ease; flex: 1; min-width: 145px;
+        }
+        .btn-kf:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-draft {
+            background: rgba(14, 165, 233, 0.2); color: #bae6fd;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+        .btn-draft:hover { background: rgba(14, 165, 233, 0.32); color: #fff; }
+        .btn-publish {
+            background: linear-gradient(135deg, #10b981, #059669); color: #fff;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+        }
+        .btn-publish:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-cancel {
+            background: rgba(148, 163, 184, 0.14); color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            flex: 0 1 auto;
+        }
+
+        /* Saved Forms List */
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .filter-pill {
+            min-height: 36px; padding: 6px 14px; border-radius: 999px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+            color: #cbd5e1; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+        }
+        .filter-pill.active {
+            background: rgba(20, 184, 166, 0.28);
+            border-color: #2dd4bf; color: #fff;
+        }
+
+        .saved-form-item {
+            background: rgba(3, 20, 24, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 10px; border-radius: 999px;
+            font-size: 0.76rem; font-weight: 800;
+        }
+        .badge-pub { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .badge-draft { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+        .badge-exp { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-cls { background: rgba(6, 182, 212, 0.16); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+
+        .mini-btn {
+            min-height: 36px; padding: 6px 12px; border-radius: 10px;
+            border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0; font-size: 0.82rem; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+            transition: all 0.16s;
+        }
+        .mini-btn:hover { background: rgba(255, 255, 255, 0.14); }
+        .mini-btn.pub { background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+        .mini-btn.unpub { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+        .mini-btn.resp { background: rgba(6, 182, 212, 0.2); border-color: rgba(6, 182, 212, 0.5); color: #67e8f9; }
+        .mini-btn.del { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+
+        /* Responses Table */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .stat-box {
+            background: rgba(3, 20, 24, 0.72);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+        }
+        .stat-box .num { font-size: 1.5rem; font-weight: 800; color: #fff; }
+        .stat-box .lbl { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+        .resp-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); }
+        .resp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 640px; }
+        .resp-table th {
+            background: rgba(2, 16, 19, 0.9);
+            color: #99f6e4;
+            text-align: left;
+            padding: 11px 12px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border);
+        }
+        .resp-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(20, 184, 166, 0.14);
+            color: #e2e8f0;
+            vertical-align: top;
+        }
+        .resp-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+        /* Auth Box */
+        .auth-box {
+            max-width: 430px;
+            margin: 50px auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="kf-shell">
+        <!-- Header -->
+        <header class="kf-header">
+            <div class="kf-brand">
+                <div class="kf-logo"><i class="fas fa-clipboard-question"></i></div>
+                <div class="kf-title-wrap">
+                    <h1>Katılım Formu Sistemi</h1>
+                    <p>
+                        <span id="kf-school-name">KLBK Okul Yönetim Platformu</span>
+                        <span id="kf-user-badge" class="role-pill" style="display:none;"></span>
+                    </p>
+                </div>
+            </div>
+            <div class="kf-header-actions">
+                <button type="button" id="kf-top-add-btn" class="btn-new-form" style="display:none;" onclick="openNewKfFormBuilder()">
+                    <i class="fas fa-plus-circle"></i> Yeni Katılım Formu Ekle
+                </button>
+                <a href="enter.html" class="btn-nav"><i class="fas fa-house"></i> Ana Portal</a>
+                <button type="button" id="kf-logout-btn" class="btn-nav" style="display:none;" onclick="kfLogout()">
+                    <i class="fas fa-right-from-bracket"></i> Çıkış
+                </button>
+            </div>
+        </header>
+
+        <!-- Login Panel (when not logged in) -->
+        <section id="kf-auth-section" class="kf-card auth-box" style="display:none;">
+            <div class="kf-card-title">
+                <span><i class="fas fa-user-lock" style="color:var(--primary); margin-right:6px;"></i> Öğretmen / İdareci Girişi</span>
+            </div>
+            <p style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;">
+                Katılım formu oluşturmak, yayınlamak veya öğrenci yanıtlarını görüntülemek için giriş yapınız.
+            </p>
+            <div class="form-group">
+                <label>Kullanıcı Adı</label>
+                <input type="text" id="kf-login-user" class="kf-input" placeholder="Kullanıcı adınız..." autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Şifre</label>
+                <input type="password" id="kf-login-pass" class="kf-input" placeholder="Şifreniz..." autocomplete="current-password" onkeydown="if(event.key==='Enter') kfLogin()">
+            </div>
+            <button type="button" id="kf-login-btn" class="btn-kf btn-publish" style="width:100%;" onclick="kfLogin()">
+                <i class="fas fa-right-to-bracket"></i> Giriş Yap
+            </button>
+        </section>
+
+        <!-- Main Authenticated Workspace -->
+        <main id="kf-main-section" style="display:none;">
+            <div class="kf-top-bar">
+                <div class="kf-tabs">
+                    <button type="button" id="tab-btn-forms" class="kf-tab-btn active" onclick="switchKfTab('forms')">
+                        <i class="fas fa-clipboard-list"></i> Katılım Formları
+                    </button>
+                    <button type="button" id="tab-btn-responses" class="kf-tab-btn" onclick="switchKfTab('responses')">
+                        <i class="fas fa-users-viewfinder"></i> Öğrenci Yanıtları &amp; Katılım Listesi
+                    </button>
+                </div>
+                <div style="font-size:0.83rem; color:var(--muted); background:rgba(20,184,166,0.12); border:1px solid var(--border); padding:8px 13px; border-radius:11px;">
+                    <i class="fas fa-circle-info"></i> Öğrenciler <b>Öğrenci Paneli</b>ne numaralarının başına <b>k</b> koyarak (örn: <b>k2500</b>) girip yayınlanan formları yanıtlar.
+                </div>
+            </div>
+
+            <!-- TAB 1: FORMS BUILDER & SAVED FORMS -->
+            <section id="tab-panel-forms">
+                <!-- Collapsible Form Builder Panel -->
+                <div id="kf-builder-card" class="kf-card" style="display:none; border-color:rgba(45, 212, 191, 0.55);">
+                    <div class="kf-card-title">
+                        <span id="kf-builder-heading"><i class="fas fa-file-circle-plus" style="color:var(--primary);"></i> Yeni Katılım Formu Oluştur</span>
+                        <button type="button" class="mini-btn" onclick="closeKfFormBuilder()">
+                            <i class="fas fa-xmark"></i> Kapat
+                        </button>
+                    </div>
+
+                    <input type="hidden" id="kf-edit-id" value="">
+
+                    <div class="form-group">
+                        <label>Katılım Formu Adı *</label>
+                        <input type="text" id="kf-title" class="kf-input" placeholder="Örn: Çanakkale Gezisi Katılım Formu, TÜBİTAK Proje Başvuru Formu...">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Açıklama / Bilgilendirme (İsteğe Bağlı)</label>
+                        <textarea id="kf-desc" class="kf-textarea" placeholder="Öğrencilere formun üst kısmında gösterilecek kısa açıklama..."></textarea>
+                    </div>
+
+                    <!-- Target Classes Selection -->
+                    <div class="form-group">
+                        <label>Katılım İçin İstenen Sınıflar * <span id="kf-selected-cls-count" style="color:#5eead4; font-weight:800;">(0 sınıf seçili)</span></label>
+                        <div class="quick-chip-bar" id="kf-quick-class-btns">
+                            <button type="button" class="quick-btn" id="btn-sel-my-classes" onclick="selectKfClassGroup('mine')" style="display:none;">
+                                <i class="fas fa-chalkboard-user"></i> Girdiğim Sınıflar
+                            </button>
+                            <button type="button" class="quick-btn" onclick="selectKfClassGroup('all')">
+                                <i class="fas fa-check-double"></i> Tüm Sınıflar
+                            </button>
+                            <button type="button" class="quick-btn" onclick="selectKfClassGroup('9')">9. Sınıflar</button>
+                            <button type="button" class="quick-btn" onclick="selectKfClassGroup('10')">10. Sınıflar</button>
+                            <button type="button" class="quick-btn" onclick="selectKfClassGroup('11')">11. Sınıflar</button>
+                            <button type="button" class="quick-btn" onclick="selectKfClassGroup('12')">12. Sınıflar</button>
+                            <button type="button" class="quick-btn" onclick="selectKfClassGroup('clear')" style="color:#fca5a5;">
+                                <i class="fas fa-eraser"></i> Temizle
+                            </button>
+                        </div>
+                        <div id="kf-classes-grid" class="classes-chip-grid"></div>
+                    </div>
+
+                    <!-- Deadline Date & Time -->
+                    <div class="two-col">
+                        <div class="form-group">
+                            <label><i class="fas fa-calendar-day"></i> Son Katılım Tarihi *</label>
+                            <input type="date" id="kf-due-date" class="kf-input">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-clock"></i> Son Katılım Saati *</label>
+                            <input type="time" id="kf-due-time" class="kf-input" value="23:59">
+                        </div>
+                    </div>
+
+                    <!-- Questions Section -->
+                    <div class="form-group" style="margin-top:6px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                            <label style="margin:0; font-size:0.95rem; color:#fff;">
+                                <i class="fas fa-list-check" style="color:var(--primary);"></i> Katılım Soruları (<span id="kf-q-count">0</span> Soru)
+                            </label>
+                            <button type="button" class="mini-btn pub" onclick="addKfQuestion(true)">
+                                <i class="fas fa-plus"></i> Soru Ekle
+                            </button>
+                        </div>
+
+                        <div id="kf-questions-container" class="questions-list"></div>
+
+                        <button type="button" class="btn-add-q" onclick="addKfQuestion(true)">
+                            <i class="fas fa-circle-plus"></i> + Soru Ekle
+                        </button>
+                    </div>
+
+                    <div class="btn-row">
+                        <button type="button" id="kf-save-draft-btn" class="btn-kf btn-draft" onclick="saveKfForm('keep_or_draft')">
+                            <i class="fas fa-floppy-disk"></i> Kaydet
+                        </button>
+                        <button type="button" id="kf-publish-btn" class="btn-kf btn-publish" onclick="saveKfForm('published')">
+                            <i class="fas fa-paper-plane"></i> Yayınla
+                        </button>
+                        <button type="button" class="btn-kf btn-cancel" onclick="closeKfFormBuilder()">
+                            Vazgeç
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Saved Forms List Card -->
+                <div class="kf-card">
+                    <div class="kf-card-title">
+                        <span><i class="fas fa-folder-open" style="color:var(--primary);"></i> Oluşturulan Katılım Formları</span>
+                        <button type="button" class="btn-new-form" style="min-height:38px; padding:8px 15px; font-size:0.86rem;" onclick="openNewKfFormBuilder()">
+                            <i class="fas fa-plus"></i> Yeni Katılım Formu Ekle
+                        </button>
+                    </div>
+
+                    <div class="filter-bar">
+                        <button type="button" class="filter-pill active" data-filter="all" onclick="setKfListFilter('all', this)">Tümü</button>
+                        <button type="button" class="filter-pill" data-filter="published" onclick="setKfListFilter('published', this)">Yayında</button>
+                        <button type="button" class="filter-pill" data-filter="draft" onclick="setKfListFilter('draft', this)">Taslak</button>
+                        <button type="button" class="filter-pill" data-filter="expired" onclick="setKfListFilter('expired', this)">Süresi Dolan</button>
+                    </div>
+
+                    <div id="kf-forms-list">
+                        <div style="padding:24px; text-align:center; color:var(--muted);">
+                            <i class="fas fa-spinner fa-spin"></i> Yükleniyor...
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: STUDENT RESPONSES -->
+            <section id="tab-panel-responses" style="display:none;">
+                <div class="kf-card">
+                    <div class="kf-card-title">
+                        <span><i class="fas fa-chart-pie" style="color:var(--primary);"></i> Katılım Formu Yanıtları ve Öğrenci Takibi</span>
+                        <button type="button" class="mini-btn" onclick="loadKfData()">
+                            <i class="fas fa-rotate"></i> Yenile
+                        </button>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:16px;">
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Katılım Formu Seçin</label>
+                            <select id="resp-filter-form" class="kf-select" onchange="onRespFormFilterChange()"></select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Sınıf Filtresi</label>
+                            <select id="resp-filter-class" class="kf-select" onchange="renderResponsesTab()">
+                                <option value="">Tüm Hedef Sınıflar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Yanıt Durumu</label>
+                            <select id="resp-filter-status" class="kf-select" onchange="renderResponsesTab()">
+                                <option value="all">Tüm Öğrenciler (Yanıtlayan + Yanıtlamayan)</option>
+                                <option value="answered">Sadece Yanıtlayanlar</option>
+                                <option value="unanswered">Sadece Yanıtlamayanlar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Öğrenci Ara</label>
+                            <input type="text" id="resp-filter-search" class="kf-input" placeholder="Ad, soyad veya numara..." oninput="renderResponsesTab()">
+                        </div>
+                    </div>
+
+                    <div id="resp-stats-area"></div>
+                    <div id="resp-choice-summary-area" style="margin-bottom:16px;"></div>
+                    <div id="resp-table-area"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const FIREBASE_DB_URL = "https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app";
+
+        let currentUserObj = null;
+        let isAdminUser = false;
+        let schoolStudentsList = [];
+        let allSchoolClasses = [];
+        let teacherMyClasses = [];
+
+        let kfForms = [];
+        let kfResponses = [];
+        let kfListFilter = 'all';
+
+        // Builder State
+        let selectedKfClasses = [];
+        let builderQuestions = [];
+
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function cleanClassToken(str) {
+            return String(str || '').toLocaleUpperCase('tr-TR').replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '');
+        }
+
+        function isAdminRole(role, userObj) {
+            const r = String(role || '').toLowerCase().trim();
+            const adminRoles = ['admin', 'master', 'idareci', 'mudur', 'mudur_basyardimcisi', 'mudur_yardimcisi'];
+            if (adminRoles.includes(r)) return true;
+            if (userObj && (userObj.isAdmin === true || adminRoles.includes(String(userObj.role || '').toLowerCase().trim()))) {
+                return true;
+            }
+            return false;
+        }
+
+        async function sha256Hex(text) {
+            const enc = new TextEncoder().encode(text);
+            const buf = await crypto.subtle.digest('SHA-256', enc);
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function extractTeacherClasses(userObj, schoolClasses) {
+            const set = new Set();
+            if (userObj && userObj.schedule && typeof userObj.schedule === 'object') {
+                const days = Array.isArray(userObj.schedule) ? userObj.schedule : Object.values(userObj.schedule);
+                for (const dayVal of days) {
+                    if (!dayVal) continue;
+                    const cells = Array.isArray(dayVal) ? dayVal : (typeof dayVal === 'object' ? Object.values(dayVal) : []);
+                    for (const cell of cells) {
+                        if (!cell || cell === '-') continue;
+                        const raw = typeof cell === 'object' ? String(cell.class || '') : String(cell);
+                        const part0 = raw.split(/\s*[-–:]\s*/)[0].trim();
+                        const clean = cleanClassToken(part0);
+                        if (!clean) continue;
+                        const matched = schoolClasses.find(c => cleanClassToken(c) === clean);
+                        if (matched) set.add(matched);
+                        else if (/\d/.test(clean)) set.add(part0);
+                    }
+                }
+            }
+            if (userObj && Array.isArray(userObj.classes)) {
+                userObj.classes.forEach(c => c && String(c).trim() && set.add(String(c).trim()));
+            }
+            return Array.from(set).sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+        }
+
+        async function initAuthAndLoad() {
+            const storedUser = sessionStorage.getItem('klbk_currentUser') || localStorage.getItem('klbk_currentUser');
+            const storedRole = sessionStorage.getItem('klbk_role') || localStorage.getItem('klbk_role') || '';
+
+            if (!storedUser) {
+                document.getElementById('kf-auth-section').style.display = 'block';
+                document.getElementById('kf-main-section').style.display = 'none';
+                document.getElementById('kf-top-add-btn').style.display = 'none';
+                document.getElementById('kf-logout-btn').style.display = 'none';
+                return;
+            }
+
+            try {
+                const [uRes, sRes] = await Promise.all([
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_users.json?_=${Date.now()}`).catch(() => null),
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_data_admin/students.json?_=${Date.now()}`).catch(() => null)
+                ]);
+                if (uRes && uRes.ok) {
+                    const users = await uRes.json();
+                    if (users && typeof users === 'object') {
+                        const found = users[storedUser] || Object.entries(users)
+                            .map(([k, v]) => v ? { username: k, ...v } : null)
+                            .find(u => u && (u.username === storedUser || (u.name && u.name.trim() === storedUser)));
+                        if (found) currentUserObj = { username: storedUser, ...found };
+                    }
+                }
+                if (sRes && sRes.ok) {
+                    const stData = await sRes.json();
+                    if (Array.isArray(stData)) schoolStudentsList = stData.filter(Boolean);
+                    else if (stData && typeof stData === 'object') schoolStudentsList = Object.values(stData).filter(Boolean);
+                }
+            } catch (e) {}
+
+            if (!currentUserObj) {
+                currentUserObj = {
+                    username: storedUser,
+                    name: sessionStorage.getItem('klbk_name') || storedUser,
+                    role: storedRole
+                };
+            }
+
+            isAdminUser = isAdminRole(storedRole, currentUserObj);
+            refreshAvailableClasses();
+            applyAuthenticatedUI();
+            await loadKfData();
+        }
+
+        function refreshAvailableClasses() {
+            const set = new Set();
+            (schoolStudentsList || []).forEach(s => {
+                const cls = String(s && (s.class || s.sinif) || '').trim();
+                if (cls && cleanClassToken(cls) !== '12Z') set.add(cls);
+            });
+            allSchoolClasses = Array.from(set).sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+            teacherMyClasses = extractTeacherClasses(currentUserObj, allSchoolClasses);
+
+            if (allSchoolClasses.length === 0 && teacherMyClasses.length > 0) {
+                allSchoolClasses = [...teacherMyClasses];
+            }
+
+            const myBtn = document.getElementById('btn-sel-my-classes');
+            if (myBtn) {
+                myBtn.style.display = teacherMyClasses.length > 0 ? 'inline-flex' : 'none';
+            }
+            renderKfClassesGrid();
+        }
+
+        function applyAuthenticatedUI() {
+            document.getElementById('kf-auth-section').style.display = 'none';
+            document.getElementById('kf-main-section').style.display = 'block';
+            document.getElementById('kf-top-add-btn').style.display = 'inline-flex';
+            document.getElementById('kf-logout-btn').style.display = 'inline-flex';
+
+            const schoolName = currentUserObj.schoolName || localStorage.getItem('klbk_lastSchoolName') || 'KLBK Okul Yönetim Platformu';
+            document.getElementById('kf-school-name').textContent = schoolName;
+
+            const badge = document.getElementById('kf-user-badge');
+            badge.style.display = 'inline-flex';
+            badge.className = isAdminUser ? 'role-pill admin' : 'role-pill';
+            const roleLabel = isAdminUser ? 'Admin / İdareci' : 'Öğretmen';
+            badge.innerHTML = `<i class="fas ${isAdminUser ? 'fa-shield-halved' : 'fa-chalkboard-user'}"></i> ${esc(currentUserObj.fullName || currentUserObj.name || currentUserObj.username)} (${roleLabel})`;
+        }
+
+        async function kfLogin() {
+            const username = document.getElementById('kf-login-user').value.trim();
+            const password = document.getElementById('kf-login-pass').value;
+            if (!username || !password) {
+                Swal.fire('Uyarı', 'Lütfen kullanıcı adı ve şifre girin.', 'warning');
+                return;
+            }
+            const btn = document.getElementById('kf-login-btn');
+            btn.disabled = true;
+            try {
+                let loggedUser = null;
+                let loggedRole = 'ogretmen';
+                let loggedName = username;
+                try {
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data && data.success) {
+                        loggedUser = data.username || username;
+                        loggedRole = data.role || 'ogretmen';
+                        loggedName = data.name || loggedUser;
+                    }
+                } catch (_) {}
+
+                if (!loggedUser) {
+                    const fbRes = await fetch(`${FIREBASE_DB_URL}/app_store/klbk_users.json?_=${Date.now()}`);
+                    const users = await fbRes.json();
+                    const uObj = users && users[username];
+                    const pHash = await sha256Hex(password);
+                    if (uObj && (uObj.password === password || uObj.password === pHash)) {
+                        loggedUser = username;
+                        loggedRole = uObj.role || 'ogretmen';
+                        loggedName = uObj.fullName || uObj.name || username;
+                    } else {
+                        throw new Error('Kullanıcı adı veya şifre hatalı.');
+                    }
+                }
+
+                sessionStorage.setItem('klbk_isLoggedIn', 'true');
+                sessionStorage.setItem('klbk_currentUser', loggedUser);
+                localStorage.setItem('klbk_currentUser', loggedUser);
+                sessionStorage.setItem('klbk_role', loggedRole);
+                localStorage.setItem('klbk_role', loggedRole);
+                sessionStorage.setItem('klbk_name', loggedName);
+                await initAuthAndLoad();
+            } catch (err) {
+                Swal.fire('Giriş Hatası', err.message || 'Giriş yapılamadı.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function kfLogout() {
+            sessionStorage.removeItem('klbk_currentUser');
+            localStorage.removeItem('klbk_currentUser');
+            sessionStorage.removeItem('klbk_role');
+            localStorage.removeItem('klbk_role');
+            window.location.href = 'enter.html';
+        }
+
+        function switchKfTab(tab) {
+            document.getElementById('tab-panel-forms').style.display = tab === 'forms' ? 'block' : 'none';
+            document.getElementById('tab-panel-responses').style.display = tab === 'responses' ? 'block' : 'none';
+            document.getElementById('tab-btn-forms').classList.toggle('active', tab === 'forms');
+            document.getElementById('tab-btn-responses').classList.toggle('active', tab === 'responses');
+            if (tab === 'responses') {
+                populateResponseFilters();
+                renderResponsesTab();
+            }
+        }
+
+        // === API Helper (Serverless /api/kf_api with Firebase RTDB fallback) ===
+        async function kfApiGet() {
+            try {
+                const res = await fetch(`/api/kf_api?includeResponses=1&_=${Date.now()}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.ok) return data;
+                }
+            } catch (_) {}
+
+            const [fRes, rRes] = await Promise.all([
+                fetch(`${FIREBASE_DB_URL}/app_store/kf_store/forms.json?_=${Date.now()}`),
+                fetch(`${FIREBASE_DB_URL}/app_store/kf_store/responses.json?_=${Date.now()}`)
+            ]);
+            const forms = (fRes && fRes.ok ? await fRes.json() : null) || {};
+            const rawResp = (rRes && rRes.ok ? await rRes.json() : null) || {};
+            const flat = [];
+            for (const [fId, byStu] of Object.entries(rawResp)) {
+                if (!byStu || typeof byStu !== 'object') continue;
+                for (const [sNo, r] of Object.entries(byStu)) {
+                    if (r) flat.push({ formId: fId, studentNo: r.studentNo || sNo, ...r });
+                }
+            }
+            return { ok: true, forms, responses: flat, students: [] };
+        }
+
+        async function kfApiPost(payload) {
+            try {
+                const res = await fetch('/api/kf_api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.ok) return data;
+                    throw new Error((data && data.error) || 'İşlem başarısız.');
+                }
+            } catch (err) {
+                // Direct Firebase fallback if running static locally without serverless
+                if (payload.op === 'saveForm' && payload.form && payload.form.id) {
+                    const r = await fetch(`${FIREBASE_DB_URL}/app_store/kf_store/forms/${encodeURIComponent(payload.form.id)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload.form)
+                    });
+                    if (r.ok) return { ok: true, form: payload.form };
+                } else if (payload.op === 'setFormStatus' && payload.id) {
+                    const r = await fetch(`${FIREBASE_DB_URL}/app_store/kf_store/forms/${encodeURIComponent(payload.id)}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: payload.status, updatedAt: Date.now() })
+                    });
+                    if (r.ok) return { ok: true };
+                } else if (payload.op === 'deleteForm' && payload.id) {
+                    const r = await fetch(`${FIREBASE_DB_URL}/app_store/kf_store/forms/${encodeURIComponent(payload.id)}.json`, { method: 'DELETE' });
+                    await fetch(`${FIREBASE_DB_URL}/app_store/kf_store/responses/${encodeURIComponent(payload.id)}.json`, { method: 'DELETE' }).catch(() => null);
+                    if (r.ok) return { ok: true };
+                }
+                throw err;
+            }
+            throw new Error('Sunucu yanıt vermedi.');
+        }
+
+        async function loadKfData() {
+            try {
+                const data = await kfApiGet();
+                const formsMap = data.forms || {};
+                kfForms = Object.values(formsMap)
+                    .filter(Boolean)
+                    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+                kfResponses = Array.isArray(data.responses) ? data.responses : [];
+                if (Array.isArray(data.students) && data.students.length > 0) {
+                    schoolStudentsList = data.students;
+                    refreshAvailableClasses();
+                }
+            } catch (err) {
+                console.error('Katılım formları yüklenemedi:', err);
+            }
+            renderKfFormsList();
+            populateResponseFilters();
+            if (document.getElementById('tab-panel-responses').style.display !== 'none') {
+                renderResponsesTab();
+            }
+        }
+
+        function getVisibleForms() {
+            return kfForms.filter(f => {
+                if (!f || !f.id) return false;
+                if (isAdminUser) return true;
+                return !f.creatorUsername || (currentUserObj && f.creatorUsername === currentUserObj.username);
+            });
+        }
+
+        // === Form Builder Logic ===
+        function getDefaultDueDateStr() {
+            const d = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function openNewKfFormBuilder() {
+            switchKfTab('forms');
+            document.getElementById('kf-edit-id').value = '';
+            document.getElementById('kf-title').value = '';
+            document.getElementById('kf-desc').value = '';
+            document.getElementById('kf-due-date').value = getDefaultDueDateStr();
+            document.getElementById('kf-due-time').value = '23:59';
+            document.getElementById('kf-builder-heading').innerHTML = '<i class="fas fa-file-circle-plus" style="color:var(--primary);"></i> Yeni Katılım Formu Oluştur';
+
+            selectedKfClasses = teacherMyClasses.length > 0 && !isAdminUser ? [...teacherMyClasses] : [];
+            builderQuestions = [
+                {
+                    id: 'q_' + Date.now() + '_1',
+                    text: '',
+                    type: 'secmeli',
+                    options: ['Evet, katılıyorum', 'Hayır, katılmıyorum'],
+                    required: true
+                }
+            ];
+
+            renderKfClassesGrid();
+            renderBuilderQuestions();
+
+            const card = document.getElementById('kf-builder-card');
+            card.style.display = 'block';
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setTimeout(() => document.getElementById('kf-title').focus(), 150);
+        }
+
+        function closeKfFormBuilder() {
+            document.getElementById('kf-builder-card').style.display = 'none';
+        }
+
+        function editKfForm(formId) {
+            const form = kfForms.find(f => f.id === formId);
+            if (!form) return;
+
+            switchKfTab('forms');
+            document.getElementById('kf-edit-id').value = form.id;
+            document.getElementById('kf-title').value = form.title || '';
+            document.getElementById('kf-desc').value = form.description || '';
+
+            let dDate = getDefaultDueDateStr();
+            let dTime = '23:59';
+            if (form.dueDate && String(form.dueDate).includes('T')) {
+                const [dt, tm] = String(form.dueDate).split('T');
+                if (dt) dDate = dt;
+                if (tm) dTime = tm.slice(0, 5);
+            }
+            document.getElementById('kf-due-date').value = dDate;
+            document.getElementById('kf-due-time').value = dTime;
+            document.getElementById('kf-builder-heading').innerHTML = `<i class="fas fa-pen-to-square" style="color:var(--warning);"></i> Katılım Formunu Düzenle: ${esc(form.title)}`;
+
+            selectedKfClasses = Array.isArray(form.targetClasses) ? [...form.targetClasses] : [];
+            builderQuestions = Array.isArray(form.questions) && form.questions.length > 0
+                ? JSON.parse(JSON.stringify(form.questions))
+                : [{ id: 'q_' + Date.now(), text: '', type: 'cevapli', options: ['Seçenek 1', 'Seçenek 2'], required: true }];
+
+            renderKfClassesGrid();
+            renderBuilderQuestions();
+
+            const card = document.getElementById('kf-builder-card');
+            card.style.display = 'block';
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function toggleKfClass(cls) {
+            if (!cls) return;
+            if (selectedKfClasses.includes(cls)) {
+                selectedKfClasses = selectedKfClasses.filter(c => c !== cls);
+            } else {
+                selectedKfClasses.push(cls);
+                selectedKfClasses.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+            }
+            renderKfClassesGrid();
+        }
+
+        function selectKfClassGroup(mode) {
+            const pool = allSchoolClasses.length > 0 ? allSchoolClasses : teacherMyClasses;
+            if (mode === 'clear') {
+                selectedKfClasses = [];
+            } else if (mode === 'all') {
+                selectedKfClasses = [...pool];
+            } else if (mode === 'mine') {
+                teacherMyClasses.forEach(c => { if (!selectedKfClasses.includes(c)) selectedKfClasses.push(c); });
+            } else {
+                // Grade filter: '9', '10', '11', '12'
+                pool.forEach(c => {
+                    const m = String(c).match(/^\s*(\d+)/);
+                    if (m && m[1] === mode && !selectedKfClasses.includes(c)) {
+                        selectedKfClasses.push(c);
+                    }
+                });
+            }
+            selectedKfClasses.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+            renderKfClassesGrid();
+        }
+
+        function renderKfClassesGrid() {
+            const grid = document.getElementById('kf-classes-grid');
+            const countSpan = document.getElementById('kf-selected-cls-count');
+            if (countSpan) countSpan.textContent = `(${selectedKfClasses.length} sınıf seçili)`;
+            if (!grid) return;
+
+            const pool = Array.from(new Set([...allSchoolClasses, ...teacherMyClasses, ...selectedKfClasses]))
+                .sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+
+            if (pool.length === 0) {
+                grid.innerHTML = '<div style="grid-column:1/-1; color:var(--muted); font-size:0.85rem; padding:6px;">Okul sınıf listesi yüklenemedi.</div>';
+                return;
+            }
+
+            grid.innerHTML = pool.map(cls => {
+                const isSel = selectedKfClasses.includes(cls);
+                return `
+                    <button type="button" class="cls-chip ${isSel ? 'selected' : ''}" onclick="toggleKfClass('${esc(cls)}')">
+                        <i class="fas ${isSel ? 'fa-square-check' : 'fa-square'}" style="color:${isSel ? '#2dd4bf' : '#64748b'};"></i>
+                        <span>${esc(cls)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // === Questions Management ===
+        function addKfQuestion(focusNew = false) {
+            const newId = 'q_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            builderQuestions.push({
+                id: newId,
+                text: '',
+                type: 'cevapli',
+                options: ['Evet', 'Hayır'],
+                required: true
+            });
+            renderBuilderQuestions();
+            if (focusNew) {
+                setTimeout(() => {
+                    const el = document.getElementById(`q-text-${builderQuestions.length - 1}`);
+                    if (el) el.focus();
+                }, 60);
+            }
+        }
+
+        function removeKfQuestion(idx) {
+            if (builderQuestions.length <= 1) {
+                Swal.fire('Uyarı', 'Katılım formunda en az 1 soru bulunmalıdır.', 'warning');
+                return;
+            }
+            builderQuestions.splice(idx, 1);
+            renderBuilderQuestions();
+        }
+
+        function moveKfQuestion(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= builderQuestions.length) return;
+            const tmp = builderQuestions[idx];
+            builderQuestions[idx] = builderQuestions[target];
+            builderQuestions[target] = tmp;
+            renderBuilderQuestions();
+        }
+
+        function updateKfQuestionText(idx, val) {
+            if (builderQuestions[idx]) builderQuestions[idx].text = val;
+        }
+
+        function updateKfQuestionRequired(idx, checked) {
+            if (builderQuestions[idx]) builderQuestions[idx].required = !!checked;
+        }
+
+        function updateKfQuestionType(idx, newType) {
+            const q = builderQuestions[idx];
+            if (!q) return;
+            q.type = newType;
+            if ((newType === 'secmeli' || newType === 'coklu_secmeli') && (!Array.isArray(q.options) || q.options.length < 2)) {
+                q.options = ['Seçenek 1', 'Seçenek 2'];
+            }
+            renderBuilderQuestions();
+        }
+
+        function updateKfOptionText(qIdx, optIdx, val) {
+            const q = builderQuestions[qIdx];
+            if (q && Array.isArray(q.options)) {
+                q.options[optIdx] = val;
+            }
+        }
+
+        function addKfOption(qIdx) {
+            const q = builderQuestions[qIdx];
+            if (!q) return;
+            if (!Array.isArray(q.options)) q.options = [];
+            q.options.push('');
+            renderBuilderQuestions();
+            setTimeout(() => {
+                const el = document.getElementById(`q-${qIdx}-opt-${q.options.length - 1}`);
+                if (el) el.focus();
+            }, 50);
+        }
+
+        function removeKfOption(qIdx, optIdx) {
+            const q = builderQuestions[qIdx];
+            if (!q || !Array.isArray(q.options)) return;
+            if (q.options.length <= 2) {
+                Swal.fire('Uyarı', 'Seçmeli sorularda en az 2 seçenek bulunmalıdır.', 'warning');
+                return;
+            }
+            q.options.splice(optIdx, 1);
+            renderBuilderQuestions();
+        }
+
+        function renderBuilderQuestions() {
+            const container = document.getElementById('kf-questions-container');
+            const countEl = document.getElementById('kf-q-count');
+            if (countEl) countEl.textContent = String(builderQuestions.length);
+            if (!container) return;
+
+            container.innerHTML = builderQuestions.map((q, idx) => {
+                const isChoice = q.type === 'secmeli' || q.type === 'coklu_secmeli';
+                const opts = Array.isArray(q.options) ? q.options : ['Seçenek 1', 'Seçenek 2'];
+
+                const optionsHtml = isChoice ? `
+                    <div class="options-box">
+                        <div style="font-size:0.79rem; font-weight:700; color:var(--muted); margin-bottom:8px;">
+                            <i class="fas ${q.type === 'coklu_secmeli' ? 'fa-square-check' : 'fa-circle-dot'}"></i>
+                            Şıklar / Seçenekler (${q.type === 'coklu_secmeli' ? 'Öğrenci birden fazla şık seçebilir' : 'Öğrenci tek bir şık seçer'}):
+                        </div>
+                        ${opts.map((optVal, optIdx) => `
+                            <div class="opt-row">
+                                <span style="font-size:0.82rem; font-weight:800; color:#5eead4; width:24px;">${optIdx + 1}.</span>
+                                <input type="text" id="q-${idx}-opt-${optIdx}" class="kf-input" style="min-height:38px; padding:7px 11px; font-size:0.88rem;"
+                                    value="${esc(optVal)}" placeholder="${optIdx + 1}. seçenek metni..."
+                                    oninput="updateKfOptionText(${idx}, ${optIdx}, this.value)">
+                                <button type="button" class="q-icon-btn del" onclick="removeKfOption(${idx}, ${optIdx})" title="Seçeneği Sil">
+                                    <i class="fas fa-xmark"></i>
+                                </button>
+                            </div>
+                        `).join('')}
+                        <button type="button" class="mini-btn" style="margin-top:8px;" onclick="addKfOption(${idx})">
+                            <i class="fas fa-plus"></i> Seçenek Ekle
+                        </button>
+                    </div>
+                ` : `
+                    <div style="margin-top:8px; font-size:0.8rem; color:var(--muted); background:rgba(255,255,255,0.03); padding:8px 12px; border-radius:9px;">
+                        <i class="fas fa-keyboard"></i> Öğrenci bu soruya yazılı metin kutusu ile kendi cevabını yazacaktır.
+                    </div>
+                `;
+
+                return `
+                    <div class="question-card">
+                        <div class="q-top-row">
+                            <span class="q-num-badge"><i class="fas fa-circle-question"></i> ${idx + 1}. Soru</span>
+                            <div class="q-tools">
+                                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; color:#cbd5e1; cursor:pointer; margin:0 6px 0 0;">
+                                    <input type="checkbox" ${q.required !== false ? 'checked' : ''} onchange="updateKfQuestionRequired(${idx}, this.checked)" style="accent-color:#14b8a6; width:16px; height:16px;">
+                                    Zorunlu
+                                </label>
+                                <button type="button" class="q-icon-btn" onclick="moveKfQuestion(${idx}, -1)" title="Yukarı Taşı" ${idx === 0 ? 'disabled style="opacity:0.35;"' : ''}>
+                                    <i class="fas fa-arrow-up"></i>
+                                </button>
+                                <button type="button" class="q-icon-btn" onclick="moveKfQuestion(${idx}, 1)" title="Aşağı Taşı" ${idx === builderQuestions.length - 1 ? 'disabled style="opacity:0.35;"' : ''}>
+                                    <i class="fas fa-arrow-down"></i>
+                                </button>
+                                <button type="button" class="q-icon-btn del" onclick="removeKfQuestion(${idx})" title="Soruyu Sil">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap:10px;">
+                            <div>
+                                <label style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Soru Metni *</label>
+                                <input type="text" id="q-text-${idx}" class="kf-input" value="${esc(q.text)}"
+                                    placeholder="Örn: Geziye katılacak mısınız? / Veli iletişim numarası..."
+                                    oninput="updateKfQuestionText(${idx}, this.value)">
+                            </div>
+                            <div>
+                                <label style="font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Soru Tipi</label>
+                                <select class="kf-select" onchange="updateKfQuestionType(${idx}, this.value)">
+                                    <option value="cevapli" ${q.type === 'cevapli' ? 'selected' : ''}>Cevaplı (Açık Uçlu Yazılı)</option>
+                                    <option value="secmeli" ${q.type === 'secmeli' ? 'selected' : ''}>Seçmeli (Tek Seçim - Şıklı)</option>
+                                    <option value="coklu_secmeli" ${q.type === 'coklu_secmeli' ? 'selected' : ''}>Seçmeli (Çoklu Seçim)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        ${optionsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function saveKfForm(statusMode) {
+            const editId = document.getElementById('kf-edit-id').value.trim();
+            const title = document.getElementById('kf-title').value.trim();
+            const description = document.getElementById('kf-desc').value.trim();
+            const dueDatePart = document.getElementById('kf-due-date').value;
+            const dueTimePart = document.getElementById('kf-due-time').value || '23:59';
+
+            if (!title) {
+                Swal.fire('Eksik Bilgi', 'Lütfen Katılım Formu adını giriniz.', 'warning');
+                return;
+            }
+            if (selectedKfClasses.length === 0) {
+                Swal.fire('Eksik Bilgi', 'Lütfen katılım için istenen en az bir sınıf seçiniz.', 'warning');
+                return;
+            }
+            if (!dueDatePart) {
+                Swal.fire('Eksik Bilgi', 'Lütfen son katılım tarihini belirleyiniz.', 'warning');
+                return;
+            }
+            if (builderQuestions.length === 0) {
+                Swal.fire('Eksik Bilgi', 'Lütfen en az bir soru ekleyiniz.', 'warning');
+                return;
+            }
+
+            const cleanedQuestions = [];
+            for (let i = 0; i < builderQuestions.length; i++) {
+                const q = builderQuestions[i];
+                const qText = String(q.text || '').trim();
+                if (!qText) {
+                    Swal.fire('Eksik Soru', `Lütfen ${i + 1}. sorunun metnini yazınız.`, 'warning');
+                    return;
+                }
+                let cleanedOpts = [];
+                if (q.type === 'secmeli' || q.type === 'coklu_secmeli') {
+                    cleanedOpts = (q.options || []).map(o => String(o || '').trim()).filter(Boolean);
+                    if (cleanedOpts.length < 2) {
+                        Swal.fire('Eksik Seçenek', `${i + 1}. seçmeli soru için en az 2 dolu seçenek girmelisiniz.`, 'warning');
+                        return;
+                    }
+                }
+                cleanedQuestions.push({
+                    id: q.id || ('q_' + Date.now() + '_' + i),
+                    text: qText,
+                    type: q.type || 'cevapli',
+                    options: cleanedOpts,
+                    required: q.required !== false
+                });
+            }
+
+            const existing = editId ? kfForms.find(f => f.id === editId) : null;
+            let finalStatus = 'draft';
+            if (statusMode === 'published') {
+                finalStatus = 'published';
+            } else if (existing && existing.status) {
+                finalStatus = existing.status;
+            }
+
+            const formPayload = {
+                id: editId || ('kf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                title,
+                description,
+                targetClasses: [...selectedKfClasses],
+                dueDate: `${dueDatePart}T${dueTimePart}`,
+                questions: cleanedQuestions,
+                status: finalStatus,
+                creatorUsername: existing?.creatorUsername || currentUserObj?.username || 'admin',
+                creatorName: existing?.creatorName || currentUserObj?.fullName || currentUserObj?.name || currentUserObj?.username || '',
+                creatorRole: existing?.creatorRole || currentUserObj?.role || 'ogretmen',
+                createdAt: existing?.createdAt || Date.now(),
+                updatedAt: Date.now()
+            };
+
+            const draftBtn = document.getElementById('kf-save-draft-btn');
+            const pubBtn = document.getElementById('kf-publish-btn');
+            draftBtn.disabled = true;
+            pubBtn.disabled = true;
+
+            try {
+                await kfApiPost({ op: 'saveForm', form: formPayload });
+                closeKfFormBuilder();
+                await loadKfData();
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: finalStatus === 'published' ? 'Katılım Formu Yayınlandı!' : 'Katılım Formu Kaydedildi!',
+                    showConfirmButton: false,
+                    timer: 2400
+                });
+            } catch (err) {
+                Swal.fire('Hata', err.message || 'Katılım formu kaydedilemedi.', 'error');
+            } finally {
+                draftBtn.disabled = false;
+                pubBtn.disabled = false;
+            }
+        }
+
+        async function togglePublishKfForm(formId, nextStatus) {
+            try {
+                await kfApiPost({ op: 'setFormStatus', id: formId, status: nextStatus });
+                await loadKfData();
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: nextStatus === 'published' ? 'Form Yayınlandı!' : 'Form Yayından Kaldırıldı',
+                    showConfirmButton: false,
+                    timer: 2000
+                });
+            } catch (err) {
+                Swal.fire('Hata', err.message || 'Durum güncellenemedi.', 'error');
+            }
+        }
+
+        async function deleteKfForm(formId) {
+            const form = kfForms.find(f => f.id === formId);
+            if (!form) return;
+
+            const confirmRes = await Swal.fire({
+                title: 'Katılım Formu Silinsin mi?',
+                html: `<b>${esc(form.title)}</b> formunu ve bu forma gelen tüm öğrenci yanıtlarını silmek üzeresiniz.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Evet, Sil',
+                cancelButtonText: 'İptal'
+            });
+            if (!confirmRes.isConfirmed) return;
+
+            try {
+                await kfApiPost({ op: 'deleteForm', id: formId });
+                await loadKfData();
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Form Silindi', showConfirmButton: false, timer: 1800 });
+            } catch (err) {
+                Swal.fire('Hata', err.message || 'Silme işlemi başarısız.', 'error');
+            }
+        }
+
+        function setKfListFilter(filter, btnEl) {
+            kfListFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderKfFormsList();
+        }
+
+        function openFormResponses(formId) {
+            switchKfTab('responses');
+            const sel = document.getElementById('resp-filter-form');
+            if (sel) {
+                sel.value = formId;
+                onRespFormFilterChange();
+            }
+        }
+
+        function renderKfFormsList() {
+            const container = document.getElementById('kf-forms-list');
+            if (!container) return;
+
+            const respCountMap = {};
+            kfResponses.forEach(r => {
+                if (r && r.formId) respCountMap[r.formId] = (respCountMap[r.formId] || 0) + 1;
+            });
+
+            const now = Date.now();
+            const list = getVisibleForms().filter(f => {
+                const dueTs = f.dueDate ? new Date(f.dueDate).getTime() : 0;
+                const isExp = dueTs > 0 && dueTs < now;
+                if (kfListFilter === 'published') return f.status === 'published' && !isExp;
+                if (kfListFilter === 'draft') return f.status !== 'published';
+                if (kfListFilter === 'expired') return isExp;
+                return true;
+            });
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div style="padding:30px; text-align:center; color:var(--muted); border:1px dashed var(--border); border-radius:14px;">
+                        <i class="fas fa-clipboard-question" style="font-size:2rem; margin-bottom:8px; opacity:0.7;"></i>
+                        <div style="font-weight:700; color:#fff;">Henüz katılım formu bulunmuyor.</div>
+                        <div style="font-size:0.85rem; margin-top:4px;">Yukarıdaki <b>"Yeni Katılım Formu Ekle"</b> butonuna tıklayarak ilk formunuzu oluşturabilirsiniz.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(f => {
+                const dueTs = f.dueDate ? new Date(f.dueDate).getTime() : 0;
+                const isExp = dueTs > 0 && dueTs < now;
+                const dueText = f.dueDate
+                    ? new Date(f.dueDate).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
+                    : 'Belirtilmedi';
+                const qCount = Array.isArray(f.questions) ? f.questions.length : 0;
+                const rCount = respCountMap[f.id] || 0;
+                const classes = Array.isArray(f.targetClasses) ? f.targetClasses : [];
+
+                let statusBadge = '<span class="badge badge-draft"><i class="fas fa-pen-ruler"></i> Taslak</span>';
+                if (f.status === 'published' && isExp) {
+                    statusBadge = '<span class="badge badge-exp"><i class="fas fa-hourglass-end"></i> Süresi Doldu</span>';
+                } else if (f.status === 'published') {
+                    statusBadge = '<span class="badge badge-pub"><i class="fas fa-tower-broadcast"></i> Yayında</span>';
+                }
+
+                const pubToggleBtn = f.status === 'published'
+                    ? `<button type="button" class="mini-btn unpub" onclick="togglePublishKfForm('${esc(f.id)}', 'draft')"><i class="fas fa-eye-slash"></i> Yayından Kaldır</button>`
+                    : `<button type="button" class="mini-btn pub" onclick="togglePublishKfForm('${esc(f.id)}', 'published')"><i class="fas fa-paper-plane"></i> Yayınla</button>`;
+
+                return `
+                    <div class="saved-form-item">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <h3 style="font-size:1.08rem; font-weight:800; color:#fff;">${esc(f.title)}</h3>
+                                    ${statusBadge}
+                                </div>
+                                ${f.description ? `<p style="font-size:0.86rem; color:#cbd5e1; margin-top:4px;">${esc(f.description)}</p>` : ''}
+                                <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:0.82rem; color:var(--muted); margin-top:7px;">
+                                    <span><i class="fas fa-user-tie"></i> ${esc(f.creatorName || f.creatorUsername || '')}</span>
+                                    <span><i class="fas fa-calendar-check"></i> Son Katılım: <b>${esc(dueText)}</b></span>
+                                    <span><i class="fas fa-list-ol"></i> <b>${qCount}</b> Soru</span>
+                                    <span><i class="fas fa-check-circle" style="color:#34d399;"></i> <b>${rCount}</b> Yanıt</span>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                                ${pubToggleBtn}
+                                <button type="button" class="mini-btn resp" onclick="openFormResponses('${esc(f.id)}')">
+                                    <i class="fas fa-users"></i> Yanıtlar (${rCount})
+                                </button>
+                                <button type="button" class="mini-btn" onclick="editKfForm('${esc(f.id)}')">
+                                    <i class="fas fa-pen"></i> Düzenle
+                                </button>
+                                <button type="button" class="mini-btn del" onclick="deleteKfForm('${esc(f.id)}')">
+                                    <i class="fas fa-trash"></i> Sil
+                                </button>
+                            </div>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                            <span style="font-size:0.77rem; color:var(--muted); font-weight:700;">Hedef Sınıflar:</span>
+                            ${classes.map(c => `<span class="badge badge-cls">${esc(c)}</span>`).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // === Tab 2: Responses & Participation Tracking ===
+        function populateResponseFilters() {
+            const formSel = document.getElementById('resp-filter-form');
+            if (!formSel) return;
+            const visible = getVisibleForms();
+            const prev = formSel.value;
+
+            if (visible.length === 0) {
+                formSel.innerHTML = '<option value="">Henüz form yok</option>';
+                return;
+            }
+            formSel.innerHTML = visible.map(f => `<option value="${esc(f.id)}">${esc(f.title)} (${f.status === 'published' ? 'Yayında' : 'Taslak'})</option>`).join('');
+            if (prev && visible.some(f => f.id === prev)) {
+                formSel.value = prev;
+            }
+            populateRespClassDropdown();
+        }
+
+        function onRespFormFilterChange() {
+            populateRespClassDropdown();
+            renderResponsesTab();
+        }
+
+        function populateRespClassDropdown() {
+            const formId = document.getElementById('resp-filter-form')?.value || '';
+            const clsSel = document.getElementById('resp-filter-class');
+            if (!clsSel) return;
+            const prev = clsSel.value;
+            const form = kfForms.find(f => f.id === formId);
+            const classes = (form && Array.isArray(form.targetClasses)) ? [...form.targetClasses] : [];
+            classes.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true, sensitivity: 'base' }));
+
+            clsSel.innerHTML = '<option value="">Tüm Hedef Sınıflar</option>' +
+                classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+            if (prev && classes.includes(prev)) clsSel.value = prev;
+        }
+
+        function formatAnswerDisplay(ans) {
+            if (ans == null || ans === '') return '<span style="color:#64748b;">-</span>';
+            if (Array.isArray(ans)) return ans.length ? ans.map(esc).join(', ') : '<span style="color:#64748b;">-</span>';
+            return esc(String(ans));
+        }
+
+        function renderResponsesTab() {
+            const statsArea = document.getElementById('resp-stats-area');
+            const summaryArea = document.getElementById('resp-choice-summary-area');
+            const tableArea = document.getElementById('resp-table-area');
+            if (!tableArea) return;
+
+            const formId = document.getElementById('resp-filter-form')?.value || '';
+            const form = getVisibleForms().find(f => f.id === formId);
+            if (!form) {
+                statsArea.innerHTML = '';
+                summaryArea.innerHTML = '';
+                tableArea.innerHTML = '<div style="padding:24px; text-align:center; color:var(--muted);">Görüntülenecek katılım formu bulunamadı.</div>';
+                return;
+            }
+
+            const filterClass = document.getElementById('resp-filter-class')?.value || '';
+            const filterStatus = document.getElementById('resp-filter-status')?.value || 'all';
+            const searchQ = (document.getElementById('resp-filter-search')?.value || '').toLocaleLowerCase('tr-TR').trim();
+
+            const targetSet = new Set((form.targetClasses || []).map(cleanClassToken));
+            const respByNo = new Map();
+            kfResponses.filter(r => r && r.formId === form.id).forEach(r => {
+                respByNo.set(String(r.studentNo).trim(), r);
+            });
+
+            const rows = [];
+            const seenNos = new Set();
+
+            (schoolStudentsList || []).forEach(st => {
+                const sNo = String(st.no || '').trim();
+                const sCls = String(st.class || st.sinif || '').trim();
+                const sClsClean = cleanClassToken(sCls);
+                if (!sNo || !targetSet.has(sClsClean)) return;
+                if (filterClass && cleanClassToken(filterClass) !== sClsClean) return;
+
+                seenNos.add(sNo);
+                const fullName = `${st.name || ''} ${st.surname || ''}`.trim();
+                const resp = respByNo.get(sNo) || null;
+                rows.push({
+                    studentNo: sNo,
+                    studentName: fullName || (resp && resp.studentName) || '',
+                    studentClass: sCls,
+                    answered: !!resp,
+                    response: resp
+                });
+            });
+
+            // Include any responses from students not in schoolStudentsList cache
+            respByNo.forEach((resp, sNo) => {
+                if (seenNos.has(sNo)) return;
+                if (filterClass && cleanClassToken(filterClass) !== cleanClassToken(resp.studentClass)) return;
+                rows.push({
+                    studentNo: sNo,
+                    studentName: resp.studentName || '',
+                    studentClass: resp.studentClass || '',
+                    answered: true,
+                    response: resp
+                });
+            });
+
+            const totalTarget = rows.length;
+            const totalAnswered = rows.filter(r => r.answered).length;
+            const totalUnanswered = totalTarget - totalAnswered;
+
+            statsArea.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="num">${totalTarget}</div>
+                        <div class="lbl">Hedef Öğrenci</div>
+                    </div>
+                    <div class="stat-box" style="border-color:rgba(16,185,129,0.45);">
+                        <div class="num" style="color:#34d399;">${totalAnswered}</div>
+                        <div class="lbl">Yanıtlayan Öğrenci</div>
+                    </div>
+                    <div class="stat-box" style="border-color:rgba(239,68,68,0.4);">
+                        <div class="num" style="color:#f87171;">${totalUnanswered}</div>
+                        <div class="lbl">Yanıtlamayan Öğrenci</div>
+                    </div>
+                </div>
+            `;
+
+            // Choice questions distribution summary
+            const questions = Array.isArray(form.questions) ? form.questions : [];
+            const choiceQs = questions.filter(q => q.type === 'secmeli' || q.type === 'coklu_secmeli');
+            if (choiceQs.length > 0 && totalAnswered > 0) {
+                summaryArea.innerHTML = choiceQs.map((q, qi) => {
+                    const counts = {};
+                    (q.options || []).forEach(o => { counts[o] = 0; });
+                    rows.forEach(r => {
+                        if (!r.answered || !r.response || !r.response.answers) return;
+                        const val = r.response.answers[q.id];
+                        if (Array.isArray(val)) {
+                            val.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+                        } else if (val != null && val !== '') {
+                            counts[val] = (counts[val] || 0) + 1;
+                        }
+                    });
+                    const chips = Object.entries(counts).map(([opt, cnt]) => {
+                        const pct = totalAnswered > 0 ? Math.round((cnt / totalAnswered) * 100) : 0;
+                        return `<span class="badge badge-cls" style="padding:5px 11px; font-size:0.8rem;">${esc(opt)}: <b style="color:#fff; margin-left:4px;">${cnt}</b> (%${pct})</span>`;
+                    }).join(' ');
+                    return `
+                        <div style="background:rgba(3,20,24,0.6); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:8px;">
+                            <div style="font-size:0.83rem; font-weight:700; color:#fff; margin-bottom:6px;">${esc(q.text)}</div>
+                            <div style="display:flex; flex-wrap:wrap; gap:6px;">${chips}</div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                summaryArea.innerHTML = '';
+            }
+
+            const filtered = rows.filter(r => {
+                if (filterStatus === 'answered' && !r.answered) return false;
+                if (filterStatus === 'unanswered' && r.answered) return false;
+                if (searchQ) {
+                    const hay = `${r.studentNo} ${r.studentName} ${r.studentClass}`.toLocaleLowerCase('tr-TR');
+                    if (!hay.includes(searchQ)) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                const cCmp = String(a.studentClass).localeCompare(String(b.studentClass), 'tr', { numeric: true });
+                if (cCmp !== 0) return cCmp;
+                return (parseInt(a.studentNo, 10) || 0) - (parseInt(b.studentNo, 10) || 0);
+            });
+
+            if (filtered.length === 0) {
+                tableArea.innerHTML = '<div style="padding:20px; text-align:center; color:var(--muted);">Filtreye uygun öğrenci kaydı bulunamadı.</div>';
+                return;
+            }
+
+            tableArea.innerHTML = `
+                <div class="resp-table-wrap">
+                    <table class="resp-table">
+                        <thead>
+                            <tr>
+                                <th>Sınıf</th>
+                                <th>No</th>
+                                <th>Ad Soyad</th>
+                                <th>Durum</th>
+                                ${questions.map((q, idx) => `<th>S${idx + 1}: ${esc(q.text)}</th>`).join('')}
+                                <th>Tarih</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filtered.map(r => {
+                                const ansObj = (r.response && r.response.answers) || {};
+                                const timeStr = r.response && (r.response.updatedAt || r.response.submittedAt)
+                                    ? new Date(r.response.updatedAt || r.response.submittedAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })
+                                    : '-';
+                                const stBadge = r.answered
+                                    ? '<span class="badge badge-pub"><i class="fas fa-check"></i> Yanıtladı</span>'
+                                    : '<span class="badge" style="background:rgba(239,68,68,0.18); color:#fca5a5; border:1px solid rgba(239,68,68,0.35);">Yanıtlamadı</span>';
+                                return `
+                                    <tr>
+                                        <td style="font-weight:800; color:#5eead4;">${esc(r.studentClass)}</td>
+                                        <td>${esc(r.studentNo)}</td>
+                                        <td style="font-weight:600;">${esc(r.studentName)}</td>
+                                        <td>${stBadge}</td>
+                                        ${questions.map(q => `<td>${r.answered ? formatAnswerDisplay(ansObj[q.id]) : '<span style="color:#64748b;">-</span>'}</td>`).join('')}
+                                        <td style="font-size:0.78rem; color:var(--muted); white-space:nowrap;">${esc(timeStr)}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', initAuthAndLoad);
+    </script>
+</body>
+</html>
