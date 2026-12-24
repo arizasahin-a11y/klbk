@@ -4921,34 +4921,6 @@ async function openStudentKfForms(kfNo, isAutoLogin = false) {
         }
         Swal.close();
 
-function sortStudentKfFormsByNearestDate(forms) {
-    const now = Date.now();
-    const parseDue = (f) => {
-        if (!f || !f.dueDate) return Number.MAX_SAFE_INTEGER;
-        const ts = new Date(f.dueDate).getTime();
-        return Number.isFinite(ts) && ts > 0 ? ts : Number.MAX_SAFE_INTEGER;
-    };
-    return [...(forms || [])].sort((a, b) => {
-        const dueA = parseDue(a);
-        const dueB = parseDue(b);
-        const expA = dueA !== Number.MAX_SAFE_INTEGER && dueA < now;
-        const expB = dueB !== Number.MAX_SAFE_INTEGER && dueB < now;
-
-        // Devam eden (aktif) formlar üstte, süresi dolanlar altta
-        if (expA !== expB) return expA ? 1 : -1;
-
-        // Aktif formlar: en yakın son katılım tarihinden en uzağa doğru
-        if (!expA) {
-            if (dueA !== dueB) return dueA - dueB;
-            return (a.createdAt || 0) - (b.createdAt || 0);
-        }
-
-        // Süresi dolmuş formlar: bugüne en yakın tarihten en eski tarihe doğru
-        if (dueA !== dueB) return dueB - dueA;
-        return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
-    });
-}
-
         const stuClsClean = cleanKfClassToken(studentObj.class || studentObj.sinif || '');
         const allForms = Object.values(data.forms || {}).filter(Boolean);
         const myForms = sortStudentKfFormsByNearestDate(allForms.filter(f => {
@@ -4995,6 +4967,34 @@ function sortStudentKfFormsByNearestDate(forms) {
         Swal.close();
         Swal.fire('Hata', err.message || 'Katılım formları yüklenemedi.', 'error');
     }
+}
+
+function sortStudentKfFormsByNearestDate(forms) {
+    const now = Date.now();
+    const parseDue = (f) => {
+        if (!f || !f.dueDate) return Number.MAX_SAFE_INTEGER;
+        const ts = new Date(f.dueDate).getTime();
+        return Number.isFinite(ts) && ts > 0 ? ts : Number.MAX_SAFE_INTEGER;
+    };
+    return [...(forms || [])].sort((a, b) => {
+        const dueA = parseDue(a);
+        const dueB = parseDue(b);
+        const expA = dueA !== Number.MAX_SAFE_INTEGER && dueA < now;
+        const expB = dueB !== Number.MAX_SAFE_INTEGER && dueB < now;
+
+        // Devam eden (aktif) formlar üstte, süresi dolanlar altta
+        if (expA !== expB) return expA ? 1 : -1;
+
+        // Aktif formlar: en yakın son katılım tarihinden en uzağa doğru
+        if (!expA) {
+            if (dueA !== dueB) return dueA - dueB;
+            return (a.createdAt || 0) - (b.createdAt || 0);
+        }
+
+        // Süresi dolmuş formlar: bugüne en yakın tarihten en eski tarihe doğru
+        if (dueA !== dueB) return dueB - dueA;
+        return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+    });
 }
 
 function renderStudentKfForms() {
