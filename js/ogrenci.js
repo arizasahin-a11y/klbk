@@ -4525,6 +4525,9 @@ async function openDuProtectedAction(hwId) {
         const dueTs = hw.dueDate ? new Date(hw.dueDate).getTime() : 0;
         const isExpired = dueTs > 0 && dueTs < Date.now();
         const subInfo = data.submission || {};
+        const openUrl = (subInfo.fileUrl && String(subInfo.fileUrl).trim())
+            ? String(subInfo.fileUrl).trim()
+            : (subInfo.driveFileId ? `https://drive.google.com/file/d/${encodeURIComponent(String(subInfo.driveFileId).trim())}/view` : '');
 
         let chosenAction = null;
         await Swal.fire({
@@ -4533,9 +4536,15 @@ async function openDuProtectedAction(hwId) {
                 <p style="margin-bottom:10px;"><b>Dosya:</b> ${escapeDuHtml(subInfo.fileName || '')}</p>
                 ${isExpired ? '<p style="color:#b91c1c; font-weight:700; margin-bottom:10px;">Teslim süresi dolduğu için değiştirme/silme kapalıdır, yalnızca mevcut dosyanızı açabilirsiniz.</p>' : ''}
                 <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
-                    <button type="button" id="du-act-open" class="swal2-confirm swal2-styled" style="background:#0f766e; margin:0; width:100%;">
+                    ${openUrl ? `
+                    <a id="du-act-open" href="${escapeDuHtml(openUrl)}" target="_blank" rel="noopener noreferrer"
+                       class="swal2-confirm swal2-styled"
+                       style="background:#0f766e; color:#ffffff; text-decoration:none; margin:0; width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box;">
                         <i class="fa-solid fa-external-link-alt"></i> Dosyayı Aç
-                    </button>
+                    </a>` : `
+                    <div style="padding:10px; border-radius:8px; background:#fee2e2; color:#991b1b; text-align:center; font-weight:600;">
+                        Bu teslim için kayıtlı dosya bağlantısı bulunamadı.
+                    </div>`}
                     ${!isExpired ? `
                     <button type="button" id="du-act-replace" class="swal2-confirm swal2-styled" style="background:#be123c; margin:0; width:100%;">
                         <i class="fa-solid fa-arrows-rotate"></i> Dosyayı Değiştir
@@ -4553,17 +4562,24 @@ async function openDuProtectedAction(hwId) {
                 const bOpen = document.getElementById('du-act-open');
                 const bRep = document.getElementById('du-act-replace');
                 const bDel = document.getElementById('du-act-delete');
-                if (bOpen) bOpen.onclick = () => { chosenAction = 'open'; Swal.close(); };
-                if (bRep) bRep.onclick = () => { chosenAction = 'replace'; Swal.close(); };
+                if (bOpen) {
+                    bOpen.onclick = () => {
+                        setTimeout(() => Swal.close(), 100);
+                    };
+                }
+                if (bRep) {
+                    bRep.onclick = () => {
+                        chosenAction = 'replace';
+                        const cleanPin = String(pin).trim();
+                        Swal.close();
+                        startDuFileSelect(hw.id, cleanPin);
+                    };
+                }
                 if (bDel) bDel.onclick = () => { chosenAction = 'delete'; Swal.close(); };
             }
         });
 
-        if (chosenAction === 'open' && subInfo.fileUrl) {
-            window.open(subInfo.fileUrl, '_blank', 'noopener,noreferrer');
-        } else if (chosenAction === 'replace' && !isExpired) {
-            startDuFileSelect(hw.id, String(pin).trim());
-        } else if (chosenAction === 'delete' && !isExpired) {
+        if (chosenAction === 'delete' && !isExpired) {
             await deleteStudentDuSubmission(hw, st, String(pin).trim());
         }
     } catch (err) {
