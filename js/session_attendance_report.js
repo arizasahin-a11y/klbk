@@ -5,6 +5,21 @@
  */
 
 window.openSessionAttendanceReport = async function (sesId, encodedSub = null, defaultClass = null) {
+    // Tarayıcı pop-up engelleyicisini aşmak için (await initCloud öncesinde) sekmeyi kullanıcı tıklaması anında senkron aç
+    let preWin = null;
+    try {
+        preWin = window.open('', '_blank', 'width=1150,height=900,scrollbars=yes,resizable=yes');
+        if (preWin && preWin.document) {
+            preWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Rapor Hazırlanıyor...</title></head><body style="font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#4f46e5;font-weight:700;">Yoklama ve katılım raporu hazırlanıyor, lütfen bekleyin...</body></html>');
+            preWin.document.close();
+        }
+    } catch (e) {
+        preWin = null;
+    }
+    const closePreWin = () => {
+        if (preWin && !preWin.closed) { try { preWin.close(); } catch (_) {} }
+    };
+
     if (window.DataManager && typeof window.DataManager.initCloud === 'function') {
         try {
             await window.DataManager.initCloud();
@@ -23,11 +38,13 @@ window.openSessionAttendanceReport = async function (sesId, encodedSub = null, d
     }
     const ses = sessions.find(s => String(s.id) === String(sesId));
     if (!ses) {
+        closePreWin();
         Swal.fire('Hata', 'Sınav oturumu bulunamadı.', 'error');
         return;
     }
 
     if (!ses.results || !Array.isArray(ses.results) || ses.results.length === 0) {
+        closePreWin();
         Swal.fire('Bilgi', 'Bu sınav oturumu için henüz öğrenci salon dağıtımı yapılmamış.', 'info');
         return;
     }
@@ -81,6 +98,7 @@ window.openSessionAttendanceReport = async function (sesId, encodedSub = null, d
     });
 
     if (allStudents.length === 0) {
+        closePreWin();
         Swal.fire('Bilgi', 'Bu oturumda yerleştirilmiş öğrenci verisi bulunamadı.', 'info');
         return;
     }
@@ -282,7 +300,7 @@ window.openSessionAttendanceReport = async function (sesId, encodedSub = null, d
 
     const nowStr = new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-    const win = window.open('', '_blank', 'width=1150,height=900,scrollbars=yes,resizable=yes');
+    const win = (preWin && !preWin.closed) ? preWin : window.open('', '_blank', 'width=1150,height=900,scrollbars=yes,resizable=yes');
     if (!win) {
         Swal.fire('Hata', 'Yazdırma penceresi tarayıcı tarafından engellendi. Lütfen pop-up engelleyicisini kapatıp tekrar deneyin.', 'error');
         return;
