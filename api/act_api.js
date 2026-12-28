@@ -132,8 +132,46 @@ export default async function handler(req, res) {
     routeName = req.query.action || (req.body && req.body.action) || '';
   }
 
-  // Google Apps Script Drive Proxy (CORS & 302 Redirect Bypass)
+  // Google Apps Script Drive Proxy (CORS & 302 Redirect Bypass + Direct Drive Binary Download)
   if (routeName === 'driveProxy' || routeName === 'drive_proxy') {
+    if (req.method === 'GET') {
+      const driveId = String((req.query && req.query.id) || '').trim();
+      if (!driveId || !/^[a-zA-Z0-9_-]{10,}$/.test(driveId)) {
+        return res.status(400).json({ ok: false, error: 'Geçersiz Google Drive dosya kimliği.' });
+      }
+      try {
+        let dlUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(driveId)}&export=download`;
+        let dlRes = await fetch(dlUrl, { redirect: 'follow' });
+        let ct = dlRes.headers.get('content-type') || '';
+        if (ct.includes('text/html')) {
+          const html = await dlRes.text();
+          const confirmMatch = html.match(/confirm=([a-zA-Z0-9_-]+)/);
+          if (confirmMatch) {
+            dlRes = await fetch(`${dlUrl}&confirm=${encodeURIComponent(confirmMatch[1])}`, { redirect: 'follow' });
+            ct = dlRes.headers.get('content-type') || '';
+          } else {
+            dlRes = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveId)}`, { redirect: 'follow' });
+            ct = dlRes.headers.get('content-type') || '';
+          }
+        }
+        if (!dlRes.ok) {
+          return res.status(dlRes.status).json({ ok: false, error: 'Drive dosyası indirilemedi (HTTP ' + dlRes.status + ').' });
+        }
+        if (ct.includes('text/html')) {
+          return res.status(403).json({ ok: false, error: 'Drive dosyası paylaşıma açık değil veya bulunamadı.' });
+        }
+        const buf = Buffer.from(await dlRes.arrayBuffer());
+        res.setHeader('Content-Type', ct || 'application/octet-stream');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.status(200).send(buf);
+      } catch (err) {
+        return res.status(500).json({
+          ok: false,
+          error: 'Drive indirme hatası: ' + (err && err.message ? err.message : String(err))
+        });
+      }
+    }
+
     if (req.method !== 'POST') {
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
@@ -175,6 +213,91 @@ export default async function handler(req, res) {
         ok: false,
         error: 'Sunucu proxy hatası: ' + (err && err.message ? err.message : String(err))
       });
+    }
+  }
+
+  // Öğretmen Soru Kağıdı / Medya Bulut Dosya Kataloğu (Firebase du_store/teacher_files)
+  if (routeName === 'cloudFiles' || routeName === 'cloud_files') {
+    const secret = process.env.FIREBASE_SECRET || '';
+    const qs = secret ? `?auth=${encodeURIComponent(secret)}` : '';
+    const cfFb = async (subPath, method = 'GET', bodyData = null) => {
+      const suffix = subPath ? `/${subPath}` : '';
+      const url = `${FIREBASE_DB_URL}/app_store/du_store/teacher_files${suffix}.json${qs}`;
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (bodyData !== null && method !== 'GET' && method !== 'DELETE') {
+        opts.body = JSON.stringify(bodyData);
+      }
+      const r = await fetch(url, opts);
+      if (!r.ok) {
+        const t = await r.text();
+        throw new Error(`Firebase HTTP ${r.status}: ${t}`);
+      }
+      return r.json();
+    };
+
+    const toSafeKey = (s) => String(s || '').replace(/[.$#\[\]\/\u0000-\u001F\u007F]/g, '_');
+
+    try {
+      if (req.method === 'GET') {
+        const [settingsRes, filesMap] = await Promise.all([
+          fetch(`${FIREBASE_DB_URL}/app_store/du_store/settings.json${qs}`).then(r => r.ok ? r.json() : null).catch(() => null),
+          cfFb('', 'GET')
+        ]);
+        const files = filesMap && typeof filesMap === 'object'
+          ? Object.values(filesMap).filter(Boolean).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+          : [];
+        return res.status(200).json({
+          ok: true,
+          settings: settingsRes || null,
+          files
+        });
+      }
+
+      if (req.method === 'POST') {
+        let body = req.body;
+        if (typeof body === 'string') body = JSON.parse(body);
+        const { op } = body || {};
+
+        if (op === 'register') {
+          const { name, url, fileId, mimeType, owner } = body || {};
+          if (!name || !url) {
+            return res.status(400).json({ ok: false, error: 'Dosya adı ve bağlantısı gereklidir.' });
+          }
+          const key = toSafeKey(name);
+          const now = Date.now();
+          const record = {
+            name,
+            url,
+            fileId: fileId || '',
+            mimeType: mimeType || '',
+            owner: owner || '',
+            created_at: new Date(now).toLocaleString('tr-TR'),
+            timestamp: now
+          };
+          await cfFb(encodeURIComponent(key), 'PUT', record);
+          return res.status(200).json({ ok: true, file: record });
+        }
+
+        if (op === 'delete') {
+          const { name } = body || {};
+          if (!name) {
+            return res.status(400).json({ ok: false, error: 'Silinecek dosya adı eksik.' });
+          }
+          const key = toSafeKey(name);
+          const existing = await cfFb(encodeURIComponent(key), 'GET');
+          await cfFb(encodeURIComponent(key), 'DELETE');
+          return res.status(200).json({
+            ok: true,
+            fileId: (existing && existing.fileId) || ''
+          });
+        }
+
+        return res.status(400).json({ ok: false, error: 'Geçersiz işlem (op).' });
+      }
+
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: err && err.message ? err.message : String(err) });
     }
   }
 

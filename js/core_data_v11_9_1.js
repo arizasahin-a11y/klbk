@@ -146,7 +146,9 @@ const DataManager = {
 
     // Cloud Configuration (Firebase DB & Google Drive Storage)
     firebaseDatabaseUrl: "https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app", 
-    gasStorageUrl: "https://script.google.com/macros/s/AKfycbz6K2I5ylOxaDR_QbT2XnPA6wh2HrquAgM3mrbVZ4x-3nPqVf4KXJMTnGCWlPj2lvBZyQ/exec",
+    gasStorageUrl: "https://script.google.com/macros/s/AKfycbxWfXx_5MUhIZ5fB8B1_1lHiyGBUCKReC1OT_kWcsGM1D2AicF8r9rhhx13I6fGDfQJBw/exec",
+    gasRootFolderUrl: "https://drive.google.com/drive/folders/1FxaFgR0bLxPJte6nPxixYIub6BSuIcrR?usp=sharing",
+    _gasConfigCache: null,
     _memoryData: null,
     _isCloudLoaded: false,
 
@@ -445,7 +447,80 @@ const DataManager = {
         return s.replace(/[^a-zA-Z0-9.\-_]/g, '');
     },
 
-    // --- Cloud Storage (Google Drive via Apps Script) ---
+    // --- Cloud Storage (Google Drive via Apps Script + Server Proxy) ---
+    _resolveGasStorageConfig: async function () {
+        if (this._gasConfigCache && (Date.now() - this._gasConfigCache.ts < 5 * 60 * 1000)) {
+            return this._gasConfigCache;
+        }
+        let gasUrl = this.gasStorageUrl;
+        let rootFolderUrl = this.gasRootFolderUrl;
+        try {
+            const res = await fetch(`${this.firebaseDatabaseUrl}/app_store/du_store/settings.json`);
+            if (res.ok) {
+                const settings = await res.json();
+                if (settings && typeof settings === 'object') {
+                    const candidateGas = String(settings.gasUrl || '').trim();
+                    const candidateRoot = String(settings.rootFolderUrl || '').trim();
+                    if (candidateGas && candidateGas.includes('script.google.com/macros/')) {
+                        gasUrl = candidateGas;
+                    }
+                    if (candidateRoot) {
+                        rootFolderUrl = candidateRoot;
+                    }
+                }
+            }
+        } catch (e) {
+            console.warn("Varsayılan GAS depolama yapılandırması kullanılıyor:", e);
+        }
+        this._gasConfigCache = { gasUrl, rootFolderUrl, ts: Date.now() };
+        return this._gasConfigCache;
+    },
+
+    _callGasStorage: async function (gasUrl, payload) {
+        const cleanGasUrl = String(gasUrl || '').trim().replace(/\s+/g, '');
+        const bodyStr = JSON.stringify(payload);
+        const isHttpOrigin = typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+
+        // Vercel Serverless gövde sınırı ~4.5 MB olduğu için 3.8 MB altı dosyalarda önce kendi /api/drive_proxy rotamızı kullan (CORS ve 302 engellerini tamamen aşar)
+        if (isHttpOrigin && bodyStr.length <= 3800000) {
+            try {
+                const proxyRes = await fetch('/api/drive_proxy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gasUrl: cleanGasUrl, payload })
+                });
+                if (proxyRes.status !== 413 && proxyRes.status !== 404 && proxyRes.status !== 502 && proxyRes.status !== 504) {
+                    const proxyText = await proxyRes.text();
+                    try {
+                        return JSON.parse(proxyText);
+                    } catch (_) {}
+                }
+            } catch (proxyErr) {
+                console.warn('Drive proxy fallback to direct Apps Script:', proxyErr);
+            }
+        }
+
+        // Büyük dosyalarda (> ~2.8 MB ham boyut) veya yerel ortamda text/plain (CORS simple request, preflight tetiklemez) ile doğrudan Apps Script'e gönder
+        const directRes = await fetch(cleanGasUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+        });
+        const rawText = await directRes.text();
+        try {
+            return JSON.parse(rawText);
+        } catch (e) {
+            if (directRes.status === 413) {
+                throw new Error('Dosya boyutu bulut yükleme sınırını aşıyor. Lütfen dosyayı küçültüp tekrar deneyin.');
+            }
+            if (rawText && (rawText.includes('accounts.google.com') || rawText.includes('<html'))) {
+                throw new Error('Google Drive bağlantı hatası (HTTP ' + directRes.status + '). Lütfen bulut ayarlarındaki Apps Script adresini kontrol edin.');
+            }
+            throw new Error('Bulut sunucusundan geçersiz yanıt alındı (HTTP ' + directRes.status + ').');
+        }
+    },
+
     uploadFileToSupabase: async function (file) {
         if (!file) return null;
 
@@ -454,63 +529,136 @@ const DataManager = {
         let cleanName = this.sanitizeSupabaseString(file.name);
         const uniqueFileName = `${cleanUser}_${cleanName}`;
 
-        return new Promise((resolve, reject) => {
+        const base64Data = await new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onload = async () => {
-                const base64Data = reader.result.split(',')[1];
-                
-                try {
-                    const formData = new URLSearchParams();
-                    formData.append('action', 'upload');
-                    formData.append('fileName', uniqueFileName);
-                    const ext = (file.name || '').split('.').pop().toLowerCase();
-                    const extMimeMap = {
-                        mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac',
-                        mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', avi: 'video/x-msvideo', mkv: 'video/x-matroska',
-                        pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp'
-                    };
-                    const resolvedMime = file.type || extMimeMap[ext] || 'application/octet-stream';
-                    formData.append('mimeType', resolvedMime);
-                    formData.append('fileData', base64Data);
-
-                    const res = await fetch(this.gasStorageUrl, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    
-                    const data = await res.json();
-                    if (data && data.success) {
-                        resolve(data.url);
-                    } else {
-                        reject(new Error(data.error || "Unknown GAS upload error"));
-                    }
-                } catch (e) {
-                    console.error("GAS Upload Error:", e);
-                    reject(e);
-                }
+            reader.onload = () => {
+                const raw = String(reader.result || '');
+                const commaIdx = raw.indexOf(',');
+                resolve(commaIdx >= 0 ? raw.slice(commaIdx + 1) : raw);
             };
             reader.onerror = error => reject(error);
+            reader.readAsDataURL(file);
         });
+
+        try {
+            const { gasUrl, rootFolderUrl } = await this._resolveGasStorageConfig();
+            const ext = (file.name || '').split('.').pop().toLowerCase();
+            const extMimeMap = {
+                mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', aac: 'audio/aac', flac: 'audio/flac',
+                mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', avi: 'video/x-msvideo', mkv: 'video/x-matroska',
+                pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp'
+            };
+            const resolvedMime = file.type || extMimeMap[ext] || 'application/octet-stream';
+
+            const payload = {
+                action: 'upload',
+                rootFolderUrl: rootFolderUrl || '',
+                assignmentFolder: 'KLBK_Soru_ve_Medya_Dosyalari',
+                classFolder: cleanUser || 'Ogretmenler',
+                fileName: uniqueFileName,
+                mimeType: resolvedMime,
+                base64Data: base64Data,
+                fileData: base64Data
+            };
+
+            const data = await this._callGasStorage(gasUrl, payload);
+            if (data && (data.ok || data.success)) {
+                let fileId = data.fileId || '';
+                if (!fileId && (data.fileUrl || data.url)) {
+                    const idMatch = String(data.fileUrl || data.url).match(/\/d\/([a-zA-Z0-9_-]+)/) ||
+                                    String(data.fileUrl || data.url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+                    if (idMatch) fileId = idMatch[1];
+                }
+                const finalUrl = fileId
+                    ? `https://drive.google.com/uc?id=${fileId}&export=download`
+                    : (data.url || data.fileUrl);
+
+                // Buluttan Dosya Seç listesinde görünebilmesi için dosya kataloğuna kaydet
+                const safeKey = this.sanitizeFirebaseKey(uniqueFileName);
+                const metaRecord = {
+                    name: uniqueFileName,
+                    url: finalUrl,
+                    fileId: fileId,
+                    mimeType: resolvedMime,
+                    owner: cleanUser,
+                    created_at: new Date().toLocaleString('tr-TR'),
+                    timestamp: Date.now()
+                };
+                try {
+                    const isHttpOrigin = typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+                    let savedViaApi = false;
+                    if (isHttpOrigin) {
+                        const regRes = await fetch('/api/cloud_files', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ op: 'register', ...metaRecord })
+                        });
+                        savedViaApi = regRes.ok;
+                    }
+                    if (!savedViaApi) {
+                        await fetch(`${this.firebaseDatabaseUrl}/app_store/du_store/teacher_files/${encodeURIComponent(safeKey)}.json`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(metaRecord)
+                        });
+                    }
+                } catch (metaErr) {
+                    console.warn('Bulut dosya kataloğu kaydı atlandı:', metaErr);
+                }
+
+                return finalUrl;
+            } else {
+                throw new Error((data && data.error) || 'Dosya Google Drive bulutuna yüklenemedi.');
+            }
+        } catch (e) {
+            console.error("GAS Upload Error:", e);
+            throw e;
+        }
     },
 
     deleteSupabaseFile: async function (fileName) {
         try {
-            const formData = new URLSearchParams();
-            formData.append('action', 'delete');
-            formData.append('fileName', fileName);
+            const safeKey = this.sanitizeFirebaseKey(fileName);
+            let fileId = '';
+            const isHttpOrigin = typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
 
-            const res = await fetch(this.gasStorageUrl, {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await res.json();
-            if (data && data.success) {
-                return true;
-            } else {
-                throw new Error(data.error || "Unknown GAS delete error");
+            if (isHttpOrigin) {
+                try {
+                    const apiRes = await fetch('/api/cloud_files', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ op: 'delete', name: fileName })
+                    });
+                    if (apiRes.ok) {
+                        const apiJson = await apiRes.json();
+                        if (apiJson && apiJson.fileId) fileId = apiJson.fileId;
+                    }
+                } catch (_) {}
             }
+
+            if (!fileId) {
+                try {
+                    const recRes = await fetch(`${this.firebaseDatabaseUrl}/app_store/du_store/teacher_files/${encodeURIComponent(safeKey)}.json`);
+                    if (recRes.ok) {
+                        const rec = await recRes.json();
+                        if (rec && rec.fileId) fileId = rec.fileId;
+                    }
+                    await fetch(`${this.firebaseDatabaseUrl}/app_store/du_store/teacher_files/${encodeURIComponent(safeKey)}.json`, {
+                        method: 'DELETE'
+                    });
+                } catch (_) {}
+            }
+
+            if (fileId) {
+                try {
+                    const { gasUrl } = await this._resolveGasStorageConfig();
+                    await this._callGasStorage(gasUrl, { action: 'delete', fileId, fileName });
+                } catch (gasDelErr) {
+                    console.warn('Drive çöp kutusuna taşıma uyarısı:', gasDelErr);
+                }
+            }
+
+            return true;
         } catch (e) {
             console.error("GAS Delete Error:", e);
             throw e;
@@ -521,33 +669,46 @@ const DataManager = {
         const currentUser = sessionStorage.getItem('klbk_currentUser') || '';
 
         try {
-            const formData = new URLSearchParams();
-            formData.append('action', 'list');
+            let rawList = [];
+            const isHttpOrigin = typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+            let loadedFromApi = false;
 
-            const res = await fetch(this.gasStorageUrl, {
-                method: 'POST',
-                body: formData
-            });
-
-            const data = await res.json();
-            if (data && data.success) {
-                let mappedFiles = data.files.map(f => {
-                    return {
-                        name: f.name,
-                        url: f.url,
-                        created_at: f.created_at
-                    };
-                });
-
-                if (teacherOnly && currentUser) {
-                    const searchPrefix = this.sanitizeSupabaseString(currentUser) + '_';
-                    mappedFiles = mappedFiles.filter(f => f.name.startsWith(searchPrefix));
-                }
-
-                return mappedFiles;
-            } else {
-                throw new Error(data.error || "Failed to list files via GAS");
+            if (isHttpOrigin) {
+                try {
+                    const apiRes = await fetch('/api/cloud_files');
+                    if (apiRes.ok) {
+                        const apiJson = await apiRes.json();
+                        if (apiJson && apiJson.ok && Array.isArray(apiJson.files)) {
+                            rawList = apiJson.files;
+                            loadedFromApi = true;
+                        }
+                    }
+                } catch (_) {}
             }
+
+            if (!loadedFromApi) {
+                const fbRes = await fetch(`${this.firebaseDatabaseUrl}/app_store/du_store/teacher_files.json`);
+                if (fbRes.ok) {
+                    const fbMap = await fbRes.json();
+                    if (fbMap && typeof fbMap === 'object') {
+                        rawList = Object.values(fbMap).filter(Boolean).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    }
+                }
+            }
+
+            let mappedFiles = rawList.map(f => ({
+                name: f.name,
+                url: f.url,
+                fileId: f.fileId || '',
+                created_at: f.created_at || ''
+            })).filter(f => f.name && f.url);
+
+            if (teacherOnly && currentUser) {
+                const searchPrefix = this.sanitizeSupabaseString(currentUser) + '_';
+                mappedFiles = mappedFiles.filter(f => f.name.startsWith(searchPrefix));
+            }
+
+            return mappedFiles;
         } catch (e) {
             console.error("GAS List Error:", e);
             throw e;
@@ -2338,11 +2499,9 @@ const DataManager = {
                     if (parts) driveId = parts[1];
                 }
 
-                const gasUrl = "https://script.google.com/macros/s/AKfycbzzq1WBvSNmM5yGVH49vt2EOkTA83sFFSiysuqg4x54L3Cn9DEOmixlHW8fd_bLJ_du/exec";
-
                 const fetchWithRetry = async (targetUrl, useTimeout = true) => {
                     const controller = new AbortController();
-                    const timeoutId = useTimeout ? setTimeout(() => controller.abort(), 10000) : null;
+                    const timeoutId = useTimeout ? setTimeout(() => controller.abort(), 12000) : null;
                     
                     try {
                         const response = await fetch(targetUrl, { signal: controller.signal });
@@ -2372,45 +2531,30 @@ const DataManager = {
 
                 const promises = [];
 
-                // 1. GAS Proxy
-                if (driveId) {
-                    const proxyUrl = `${gasUrl}?id=${driveId}`;
+                // 1. Kendi Sunucu Drive Proxy'miz (En hızlı ve güvenilir yöntem)
+                const isHttpOrigin = typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+                if (driveId && isHttpOrigin) {
                     promises.push(
-                        new Promise(async (resolve, reject) => {
-                            try {
-                                const controller = new AbortController();
-                                const timeoutId = setTimeout(() => controller.abort(), 15000);
-                                const res = await fetch(proxyUrl, { signal: controller.signal });
-                                clearTimeout(timeoutId);
-                                
-                                if (res.ok) {
-                                    const base64 = await res.text();
-                                    if (base64 && base64.length > 100 && !base64.startsWith('<!DOCTYPE') && !base64.startsWith('Hata')) {
-                                        const binaryString = atob(base64);
-                                        const bytes = new Uint8Array(binaryString.length);
-                                        for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
-                                        
-                                        if (this.validateBuffer(bytes.buffer)) resolve(bytes.buffer);
-                                        else reject("Invalid GAS buffer");
-                                    } else reject("Invalid GAS content");
-                                } else reject("GAS HTTP Error");
-                            } catch (e) { reject(e); }
+                        fetchWithRetry(`/api/drive_proxy?id=${encodeURIComponent(driveId)}`, true).then(buf => {
+                            if (buf && this.validateBuffer(buf)) return buf;
+                            throw new Error("Invalid buffer from /api/drive_proxy");
                         })
                     );
                 }
 
-                // 2. Direct URLs
+                // 2. Direct URLs (`drive.usercontent.google.com` CORS `Access-Control-Allow-Origin: *` destekler)
                 const directUrls = [];
                 if (driveId) {
                     directUrls.push(`https://drive.usercontent.google.com/download?id=${driveId}&export=download`);
                     directUrls.push(`https://drive.google.com/uc?export=download&id=${driveId}`);
+                    promises.push(
+                        fetchWithRetry(`https://drive.usercontent.google.com/download?id=${driveId}&export=download`, true).then(buf => {
+                            if (buf && this.validateBuffer(buf)) return buf;
+                            throw new Error("Invalid buffer from drive.usercontent");
+                        })
+                    );
                 } else {
                     directUrls.push(url);
-                }
-
-                // Google Drive bağlantıları tarayıcıdan doğrudan fetch edildiğinde her zaman CORS hatası verir;
-                // bu nedenle Drive dosyalarında önce GAS Proxy kullanılır, yalnızca Drive dışı linklerde doğrudan fetch denenir.
-                if (!driveId) {
                     for (const dUrl of directUrls) {
                         promises.push(
                             fetchWithRetry(dUrl, true).then(buf => {

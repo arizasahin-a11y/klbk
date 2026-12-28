@@ -13,26 +13,50 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Google Fonts: async yükleme (render-blocking değil) -->
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap"></noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap"
+        media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+    </noscript>
     <!-- Font Awesome: async yükleme -->
     <link rel="preload" as="style" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
     <link rel="stylesheet" href="css/style.css">
     <!-- Kritik JS dosyalarını önceden indir -->
     <link rel="preload" as="script" href="js/vendor/sweetalert2.all.min.js">
-    <link rel="preload" as="script" href="js/core_data_v11_9_1.js?v=12.3">
+    <link rel="preload" as="script" href="js/core_data_v11_9_1.js?v=12.4">
     <style>
         @keyframes blink {
-            0% { opacity: 1; }
-            50% { opacity: 0.3; }
-            100% { opacity: 1; }
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+
+            100% {
+                opacity: 1;
+            }
         }
 
         @keyframes invertAlert {
-            0%, 49% { color: #FF3131; background: rgba(0,0,0,0.75); }
-            50%, 100% { color: black; background: #FF3131; }
+
+            0%,
+            49% {
+                color: #FF3131;
+                background: rgba(0, 0, 0, 0.75);
+            }
+
+            50%,
+            100% {
+                color: black;
+                background: #FF3131;
+            }
         }
 
         :root {
@@ -54,18 +78,29 @@
         .login-body {
             background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%) !important;
         }
-        
-        .shape-1 { background: rgba(56, 189, 248, 0.4) !important; }
-        .shape-2 { background: rgba(74, 222, 128, 0.4) !important; }
-        .shape-3 { background: rgba(14, 165, 233, 0.3) !important; }
-            --gray-700: #334155;
-            --radius-md: 10px;
-            --radius-lg: 16px;
-            --radius-xl: 24px;
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-            --transition: all 0.3s ease;
+
+        .shape-1 {
+            background: rgba(56, 189, 248, 0.4) !important;
+        }
+
+        .shape-2 {
+            background: rgba(74, 222, 128, 0.4) !important;
+        }
+
+        .shape-3 {
+            background: rgba(14, 165, 233, 0.3) !important;
+        }
+
+        --gray-700: #334155;
+        --radius-md: 10px;
+        --radius-lg: 16px;
+        --radius-xl: 24px;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+        0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+        0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        --transition: all 0.3s ease;
         }
 
         .query-container {
@@ -456,7 +491,7 @@
             .data-table tbody {
                 display: table-row-group !important;
             }
-            
+
             .data-table tr {
                 display: table-row !important;
             }
@@ -492,7 +527,8 @@
     <script src="js/app_permissions.js"></script>
 </head>
 
-<body class="login-body" style="padding-top: 0 !important; ; background: linear-gradient(135deg, #fafafa 0%, #f4f4f5 50%, #e4e4e7 100%) !important !important;">
+<body class="login-body"
+    style="padding-top: 0 !important; ; background: linear-gradient(135deg, #fafafa 0%, #f4f4f5 50%, #e4e4e7 100%) !important !important;">
 
     <div class="bg-shape shape-1"></div>
     <div class="bg-shape shape-2"></div>
@@ -564,9 +600,13 @@
             <div class="login-header">
                 <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
                 <h2>Öğrenci İşlem Paneli</h2>
-                <div id="schoolNameDisplay" style="font-weight: 600; color: var(--primary); margin-bottom: 5px; min-height: 1.2em;"></div>
-                <p>Bu sayfadan Sınav yeriniz, nöbet göreviniz ve gelecekte olabilecek işlemlerle ilgili bilgi alabilir, işlem yapabilirsiniz.</p>
-                <p style="font-size: 0.85em; margin-top: 8px; color: var(--gray-500);">Sınav bilgisi için numaranızı, nöbet bilgisi için başına <b>"n"</b>, dijital ödev teslimi için başına <b>"d"</b>, katılım formu için başına <b>"k"</b> harfi koyarak giriniz.</p>
+                <div id="schoolNameDisplay"
+                    style="font-weight: 600; color: var(--primary); margin-bottom: 5px; min-height: 1.2em;"></div>
+                <p>Bu sayfadan Sınav yeriniz, nöbet göreviniz ve gelecekte olabilecek işlemlerle ilgili bilgi alabilir,
+                    işlem yapabilirsiniz.</p>
+                <p style="font-size: 0.85em; margin-top: 8px; color: var(--gray-500);">Sınav bilgisi için numaranızı,
+                    nöbet bilgisi için başına <b>"n"</b>, dijital ödev teslimi için başına <b>"d"</b>, katılım formu
+                    için başına <b>"k"</b> harfi koyarak giriniz.</p>
             </div>
             <div class="login-form">
                 <div class="form-group">
@@ -578,7 +618,8 @@
                     </div>
                 </div>
                 <button class="btn btn-primary btn-block" onclick="queryExams()">Sorgula</button>
-                <button type="button" class="btn btn-block hidden" id="loginScreenViewBtn" onclick="openManualFullScreenPlan()"
+                <button type="button" class="btn btn-block hidden" id="loginScreenViewBtn"
+                    onclick="openManualFullScreenPlan()"
                     style="margin-top: 10px; background: #10b981; color: white; font-weight: 700; border-radius: 12px; padding: 0.85rem;">
                     <i class="fa-solid fa-tv" style="margin-right: 6px;"></i> Ekran Görünümünü Aç
                 </button>
@@ -669,7 +710,8 @@
     <div id="dutyView" class="hidden">
         <div class="student-top-banner">
             <div>
-                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Nöbet Sistemi</div>
+                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Nöbet Sistemi
+                </div>
                 <h2 style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;">Nöbet Görevleriniz</h2>
             </div>
             <button class="btn" onclick="logout()"
@@ -677,7 +719,7 @@
                 <i class="fa-solid fa-right-from-bracket"></i> Çıkış
             </button>
         </div>
-        
+
         <div class="query-container" style="margin-top: 0;" id="dutyContentContainer">
             <!-- Nöbet detayları buraya JavaScript ile eklenecek -->
         </div>
@@ -687,9 +729,12 @@
     <div id="srhListView" class="hidden">
         <div class="student-top-banner">
             <div>
-                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Öğrenci Sistemi</div>
-                <h2 id="srhStudentNameListDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;"></h2>
-                <p id="srhStudentClassListDisplay" style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;"></p>
+                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Öğrenci
+                    Sistemi</div>
+                <h2 id="srhStudentNameListDisplay"
+                    style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;"></h2>
+                <p id="srhStudentClassListDisplay"
+                    style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;"></p>
                 <h3 style="margin-top: 15px; font-size: 1.2rem; color: #fff;">REHBERLİK / OKUL UYGULAMALARI</h3>
             </div>
             <button class="btn" onclick="logout()"
@@ -706,9 +751,12 @@
     <div id="srhView" class="hidden">
         <div class="student-top-banner">
             <div>
-                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Öğrenci Sistemi</div>
-                <h2 id="srhStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;"></h2>
-                <p id="srhStudentClassDisplay" style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;"></p>
+                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Öğrenci
+                    Sistemi</div>
+                <h2 id="srhStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;">
+                </h2>
+                <p id="srhStudentClassDisplay" style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;">
+                </p>
                 <h3 id="srhAppTitleDisplay" style="margin-top: 15px; font-size: 1.2rem; color: #fff;"></h3>
             </div>
             <div style="display: flex; gap: 10px;">
@@ -739,8 +787,10 @@
     <div id="duView" class="hidden">
         <div class="student-top-banner" style="background: linear-gradient(135deg, #be123c, #881337);">
             <div>
-                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Dijital Ödev Teslim Sistemi</div>
-                <h2 id="duStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;"></h2>
+                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Dijital Ödev
+                    Teslim Sistemi</div>
+                <h2 id="duStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;">
+                </h2>
                 <p id="duStudentClassDisplay" style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;"></p>
             </div>
             <button class="btn" onclick="logout()"
@@ -757,8 +807,10 @@
     <div id="kfView" class="hidden">
         <div class="student-top-banner" style="background: linear-gradient(135deg, #0d9488, #0369a1);">
             <div>
-                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Öğrenci Katılım Formu Sistemi</div>
-                <h2 id="kfStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;"></h2>
+                <div style="font-size: 0.8rem; opacity: 0.9; font-weight: 700; text-transform: uppercase;">Öğrenci
+                    Katılım Formu Sistemi</div>
+                <h2 id="kfStudentNameDisplay" style="margin:0; font-weight: 900; font-size: 1.5rem; line-height: 1.2;">
+                </h2>
                 <p id="kfStudentClassDisplay" style="margin:0; opacity: 0.9; font-size: 0.95rem; font-weight: 600;"></p>
             </div>
             <button class="btn" onclick="logout()"
@@ -777,33 +829,81 @@
     <!-- Ortak PDF Başlık render fonksiyonu ve openSafePdf -->
     <script defer src="js/pdf_engine_v11_9_1.js"></script>
     <script src="js/vendor/sweetalert2.all.min.js"></script>
-    <script src="js/core_data_v11_9_1.js?v=12.3"></script>
+    <script src="js/core_data_v11_9_1.js?v=12.4"></script>
     <script src="js/ogrenci.js?v=49"></script>
 
 
-<style>
-.loader-wrapper { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(255,255,255,0.85); backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 9999; }
-.loader-wrapper.fade-out { opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0.5s ease; }
-.loader-content { text-align: center; }
-.loader-spinner-alt { width: 60px; height: 60px; margin: 0 auto 1.5rem; border: 6px solid #e2e8f0; border-top: 6px solid #8b5cf6; border-radius: 50%; animation: spin-alt 1s linear infinite; }
-@keyframes spin-alt { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-.loader-content p { font-size: 1.1rem; font-weight: 600; color: #8b5cf6; letter-spacing: 1px; text-transform: uppercase; font-family: sans-serif; margin: 0; }
-</style>
-<div id="appLoader" class="loader-wrapper"><div class="loader-content"><div class="loader-spinner-alt"></div>
-<script>
-function dismissAppLoader() {
-    const loader = document.getElementById('appLoader');
-    if (loader) {
-        loader.classList.add('fade-out');
-        setTimeout(() => { if (loader && loader.parentNode) loader.remove(); }, 400);
-    }
-}
-window.addEventListener('DOMContentLoaded', dismissAppLoader);
-window.addEventListener('load', dismissAppLoader);
-setTimeout(dismissAppLoader, 1200);
-</script>
+    <style>
+        .loader-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loader-wrapper.fade-out {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loader-content {
+            text-align: center;
+        }
+
+        .loader-spinner-alt {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 1.5rem;
+            border: 6px solid #e2e8f0;
+            border-top: 6px solid #8b5cf6;
+            border-radius: 50%;
+            animation: spin-alt 1s linear infinite;
+        }
+
+        @keyframes spin-alt {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader-content p {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #8b5cf6;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-family: sans-serif;
+            margin: 0;
+        }
+    </style>
+    <div id="appLoader" class="loader-wrapper">
+        <div class="loader-content">
+            <div class="loader-spinner-alt"></div>
+            <script>
+                function dismissAppLoader() {
+                    const loader = document.getElementById('appLoader');
+                    if (loader) {
+                        loader.classList.add('fade-out');
+                        setTimeout(() => { if (loader && loader.parentNode) loader.remove(); }, 400);
+                    }
+                }
+                window.addEventListener('DOMContentLoaded', dismissAppLoader);
+                window.addEventListener('load', dismissAppLoader);
+                setTimeout(dismissAppLoader, 1200);
+            </script>
 
 </body>
 
 </html>
-

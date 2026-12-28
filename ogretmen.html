@@ -408,7 +408,7 @@
 
     <!-- Scripts -->
     <script src="js/auth.js"></script>
-<script src="js/core_data_v11_9_1.js?v=12.3"></script>
+<script src="js/core_data_v11_9_1.js?v=12.4"></script>
     <script src="js/session_attendance_report.js?v=1.5"></script>
     <script src="js/vendor/sweetalert2.all.min.js"></script>
     <script>
@@ -3690,24 +3690,15 @@
         };
 
         try {
-            // Stage 0: Custom Google Apps Script Proxy (PRIORITY)
-            if (driveId) {
+            // Stage 0: Kendi Sunucu Drive Proxy'miz (/api/drive_proxy?id=...)
+            if (driveId && !isFileProtocol) {
                 try {
-                    console.log("Using Custom GAS Proxy for ID:", driveId);
-                    const gasUrl = "https://script.google.com/macros/s/AKfycbzzq1WBvSNmM5yGVH49vt2EOkTA83sFFSiysuqg4x54L3Cn9DEOmixlHW8fd_bLJ_du/exec" + "?id=" + driveId;
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 15000);
-                    const res = await fetch(gasUrl, { signal: controller.signal });
-                    clearTimeout(timeoutId);
-                    const b64 = await res.text();
-                    if (b64 && !b64.startsWith("Hata") && b64.length > 100) {
-                        const buf = decodeB64(b64);
-                        if (validateBuffer(buf)) {
-                            window._fileBytesCache[url] = buf;
-                            return buf;
-                        }
+                    const proxyRes = await fetchWithRetry(`/api/drive_proxy?id=${encodeURIComponent(driveId)}`);
+                    if (validateBuffer(proxyRes)) {
+                        window._fileBytesCache[url] = proxyRes;
+                        return proxyRes;
                     }
-                } catch (e) { console.warn("Custom Proxy failed, trying alternatives...", e); }
+                } catch (e) { console.warn("Server drive_proxy failed, trying direct fetch...", e); }
             }
 
             // Optimization: Skip proxies for local files or fonts
