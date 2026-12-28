@@ -42,8 +42,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         window._wizSuppressRoomAutoAdd = false;
 
         const wizHeaderTitle = examWizardModal ? examWizardModal.querySelector('.modal-header h2') : null;
-        if (wizHeaderTitle) wizHeaderTitle.textContent = 'Yeni Sınav Oturumu Ekle';
-        if (btnWizardFinish) btnWizardFinish.textContent = 'Oturumu Oluştur';
+        if (wizHeaderTitle) wizHeaderTitle.textContent = 'Yeni Sınav Oturumu Oluştur';
+        if (btnWizardFinish) btnWizardFinish.innerHTML = '<i class="fa-solid fa-check" style="margin-right:4px;"></i> Oturumu Oluştur';
         const typeSel = document.getElementById('wizSessionType');
         if (typeSel) typeSel.value = 'yazili';
 
@@ -112,9 +112,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (groupCountInput) groupCountInput.value = '2';
         if (groupCountContainer) groupCountContainer.classList.add('hidden');
 
-        document.getElementById('wizSubjectSelect').innerHTML = '<option value="">Lütfen Yüklü Öğrencilerden Bir Ders Seçin</option>';
+        document.getElementById('wizSubjectSelect').innerHTML = '<option value="">Ders seçiniz...</option>';
         document.getElementById('wizSelectedSubjectsContainer').innerHTML = '';
-        document.getElementById('wizClassesContainer').innerHTML = '<p style="text-align: center; color: var(--gray-500); margin-top: 2rem;">Dersler eklendiğinde, bu dersleri listesinde barındıran tüm sınıflar burada sıralanacaktır.</p>';
+        document.getElementById('wizClassesContainer').innerHTML = '<p style="text-align: center; color: var(--gray-500); margin: 1.5rem 0; font-size: 0.85rem;">Ders seçildiğinde veya katılım formundan aktarıldığında sınıflar burada listelenir.</p>';
         document.getElementById('wizClassroomsContainer').innerHTML = '';
         if (typeof window._updateWizKfBanner === 'function') window._updateWizKfBanner();
         updateWizardUI();
@@ -255,9 +255,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const info = wizardSessionData && wizardSessionData._kfFilterInfo;
         if (badgeEl) {
             if (info) {
-                badgeEl.innerHTML = `<span style="color:#047857; font-weight:800;"><i class="fa-solid fa-circle-check"></i> ${info.title}</span> — <b>${info.count}</b> öğrenci seçildi`;
+                badgeEl.classList.remove('hidden');
+                badgeEl.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#059669; margin-right:4px;"></i> <b>${info.title}</b> formundan <b>${info.count}</b> öğrenci seçildi`;
             } else {
-                badgeEl.textContent = 'kf.html üzerinden doldurulan kayıtlarla katılımcıları otomatik belirleyin';
+                badgeEl.classList.add('hidden');
+                badgeEl.textContent = '';
             }
         }
         if (clearBtn) {
@@ -1068,9 +1070,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (visiblePools.length === 0) return; // Skip subject header if no pools are visible
 
-            html += `<h4 style="margin: 1.5rem 0 0.75rem 0; color: var(--primary); font-size: 1rem; border-bottom: 2px solid var(--gray-200); padding-bottom: 0.3rem;">
-                <i class="fa-solid fa-book"></i> ${grp.subject.name} Sınavına Girecek Sınıflar</h4>`;
-            html += `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">`;
+            html += `<div style="margin:${idx === 0 ? '0' : '0.75rem'} 0 0.4rem 0; color:var(--primary); font-size:0.82rem; font-weight:800; border-bottom:1.5px solid var(--gray-200); padding-bottom:0.22rem; display:flex; align-items:center; gap:5px;">
+                <i class="fa-solid fa-book"></i> <span>${grp.subject.name} Sınıfları</span></div>`;
+            html += `<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:0.4rem;">`;
 
             visiblePools.forEach(inf => {
                 if (!window._wizSeenPools) window._wizSeenPools = new Set();
@@ -1104,17 +1106,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 html += `
                     <div class="wizard-class-card">
-                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                            <input type="checkbox" class="wiz-class-cb" value="${inf.pid}" data-class="${inf.class}" ${isChecked ? 'checked' : ''}>
-                            <div style="flex:1;">
-                                <span style="font-weight:bold;">${inf.displayName}</span>
-                                <span style="font-size:0.8rem; color:var(--gray-500);"> ${inf.match}</span>
-                            </div>
+                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; margin:0; min-width:0; flex:1;">
+                            <input type="checkbox" class="wiz-class-cb" value="${inf.pid}" data-class="${inf.class}" ${isChecked ? 'checked' : ''} style="width:16px; height:16px; accent-color:var(--primary); cursor:pointer; flex-shrink:0;">
+                            <span style="font-weight:800; font-size:0.84rem; color:var(--gray-800); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${inf.displayName} - ${inf.match}">${inf.displayName}</span>
                         </label>
-                        <button type="button" class="btn btn-secondary btn-sm" style="width:100%; margin-top:0.5rem; font-size:0.75rem; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="window.wizToggleStudents('${inf.pid.replace(/'/g, "\\'")}')">
-                            <i class="fa-solid fa-users"></i>
-                            <span>Seçim Yap</span>
-                            <span style="background:${badgeBg}; color:white; padding:1px 6px; border-radius:10px; font-weight:700; font-size:0.7rem;">${poolSelectedCount}/${inf.count}</span>
+                        <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px; font-size:0.72rem; height:25px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; flex-shrink:0;" onclick="window.wizToggleStudents('${inf.pid.replace(/'/g, "\\'")}')" title="Öğrenci seçimi yap">
+                            <i class="fa-solid fa-user-check" style="font-size:0.68rem;"></i>
+                            <span style="background:${badgeBg}; color:white; padding:0 5px; border-radius:8px; font-weight:800; font-size:0.68rem; line-height:1.4;">${poolSelectedCount}/${inf.count}</span>
                         </button>
                     </div>
                 `;
@@ -1280,32 +1278,43 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const groupInfo = wizardSessionData.hasGroups
-            ? `<div class="modal-form-group" style="color:var(--primary); font-weight:700;"><i class="fa-solid fa-layer-group"></i> ${wizardSessionData.groupCount} Gruplu Sınav (${getGroupNames(wizardSessionData.groupCount)})</div>`
-            : `<div class="modal-form-group" style="color:var(--gray-500);"><i class="fa-solid fa-ban"></i> Grupsuz Sınav</div>`;
+            ? `<span style="font-size:0.76rem; color:var(--primary); font-weight:700; background:#eef2ff; padding:2px 8px; border-radius:6px;"><i class="fa-solid fa-layer-group"></i> ${wizardSessionData.groupCount} Grup (${getGroupNames(wizardSessionData.groupCount)})</span>`
+            : `<span style="font-size:0.76rem; color:var(--gray-500); background:var(--gray-100); padding:2px 8px; border-radius:6px;">Tek Grup</span>`;
 
         let subjectsHtml = wizardSessionData.subjects.map(s => {
-            const gText = s.hasGroups ? `<span class="badge badge-success" style="font-size:0.7rem; margin-left:0.5rem;">Grup</span>` : '';
-            return `<li style="margin-bottom:0.5rem; list-style:none; padding:0.5rem; background:white; border-radius:6px; border:1px solid var(--gray-100);">${s.name}${gText}</li>`;
+            const gText = s.hasGroups ? ` <b style="color:var(--success);">(Gruplu)</b>` : '';
+            return `<span style="display:inline-flex; align-items:center; padding:3px 9px; background:#fff; border-radius:6px; border:1px solid var(--gray-200); font-size:0.78rem; font-weight:700; color:var(--gray-800);">${s.name}${gText}</span>`;
         }).join('');
 
+        const occEl = document.getElementById('wizOccupancyCount');
+        const occCount = occEl ? occEl.textContent : '';
+
         box.innerHTML = `
-            <div style="margin-bottom: 1.5rem; border-bottom: 2px solid var(--gray-200); padding-bottom: 1rem;">
-                <h4 style="margin:0 0 0.5rem 0; color:var(--primary); font-size:1.2rem;">${wizardSessionData.name}</h4>
-                <div style="font-weight:600; color:var(--gray-700);">${wizardSessionData.date} / ${wizardSessionData.time}</div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap; border-bottom:1px solid var(--gray-200); padding-bottom:0.65rem; margin-bottom:0.65rem;">
+                <div>
+                    <div style="font-weight:800; color:var(--primary); font-size:0.98rem;">${wizardSessionData.name}</div>
+                    <div style="font-size:0.8rem; font-weight:600; color:var(--gray-600); margin-top:2px;">
+                        <i class="fa-regular fa-calendar"></i> ${wizardSessionData.date} &nbsp;•&nbsp; <i class="fa-regular fa-clock"></i> ${wizardSessionData.time}
+                    </div>
+                </div>
                 ${groupInfo}
             </div>
-            <div class="modal-row">
-                <div class="modal-form-group">
-                    <strong style="display:block; margin-bottom:0.75rem;"><i class="fa-solid fa-book"></i> Sınav Dersleri:</strong>
-                    <ul style="margin:0; padding:0;">
-                        ${subjectsHtml}
-                    </ul>
+            <div style="margin-bottom:0.65rem;">
+                <div style="font-size:0.73rem; font-weight:800; color:var(--gray-500); text-transform:uppercase; margin-bottom:0.35rem;">Sınav Dersleri</div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">${subjectsHtml}</div>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:0.5rem;">
+                <div style="background:#fff; border:1px solid var(--gray-200); border-radius:8px; padding:0.45rem 0.6rem; text-align:center;">
+                    <div style="font-size:0.7rem; color:var(--gray-500); font-weight:700;">HAVUZ</div>
+                    <div style="font-size:0.95rem; font-weight:800; color:var(--primary);">${displayClasses.length} Sınıf</div>
                 </div>
-                <div class="modal-form-group">
-                    <strong style="display:block; margin-bottom:0.75rem;"><i class="fa-solid fa-users"></i> Hedef Kitle:</strong>
-                    <div class="badge badge-primary" style="margin-bottom:0.5rem;">${displayClasses.length} Havuz Seçildi</div>
-                    <strong style="display:block; margin-top:1rem; margin-bottom:0.75rem;"><i class="fa-solid fa-school"></i> Salonlar:</strong>
-                    <div class="badge badge-secondary">${wizardSessionData.selectedClassrooms.length} Salon Ayrıldı</div>
+                <div style="background:#fff; border:1px solid var(--gray-200); border-radius:8px; padding:0.45rem 0.6rem; text-align:center;">
+                    <div style="font-size:0.7rem; color:var(--gray-500); font-weight:700;">ÖĞRENCİ</div>
+                    <div style="font-size:0.95rem; font-weight:800; color:#059669;">${occCount || '-'} Kişi</div>
+                </div>
+                <div style="background:#fff; border:1px solid var(--gray-200); border-radius:8px; padding:0.45rem 0.6rem; text-align:center;">
+                    <div style="font-size:0.7rem; color:var(--gray-500); font-weight:700;">SALON</div>
+                    <div style="font-size:0.95rem; font-weight:800; color:#4f46e5;">${wizardSessionData.selectedClassrooms.length} Derslik</div>
                 </div>
             </div>
         `;
