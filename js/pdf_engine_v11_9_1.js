@@ -1251,7 +1251,7 @@ window.renderStudentPDFHeader = async function (pdfDoc, page, info, options = {}
     }
 };
 
-window.openSafePdf = function (url, title = 'PDF Görüntüleyici') {
+window.openSafePdf = function (url, title = 'PDF Görüntüleyici', existingWin = null) {
     // Google Drive linklerini iframe uyumlu /preview formatına çevir
     if (url.includes('drive.google.com') && !url.includes('/preview')) {
         // Regex ile /view veya /edit kısımlarını yakalayıp /preview ile değiştir
@@ -1268,15 +1268,38 @@ window.openSafePdf = function (url, title = 'PDF Görüntüleyici') {
 
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     if (isMobile) {
+        if (existingWin && !existingWin.closed) {
+            existingWin.location.href = url;
+            return existingWin;
+        }
         return window.open(url, '_blank');
     }
 
-    const newWin = window.open('', '_blank');
+    let newWin = (existingWin && !existingWin.closed) ? existingWin : null;
     if (!newWin) {
-        window.open(url, '_blank');
-        return;
+        try { newWin = window.open('', '_blank'); } catch (e) { newWin = null; }
     }
 
+    if (!newWin) {
+        // Firefox / Safari katı pop-up engelleyicisi devreye girdiyse kullanıcı tıklamasıyla (gerçek <a target="_blank"> etiketi üzerinden) kesin açılmasını sağla:
+        if (window.Swal) {
+            window.Swal.fire({
+                title: title || 'Belge Hazır',
+                html: `Döküman hazırlandı. Yeni sekmede görüntülemek ve yazdırmak için aşağıdaki butona tıklayın:<br><br>
+                       <a href="${url}" target="_blank" rel="noopener" onclick="setTimeout(() => { if (window.Swal) window.Swal.close(); }, 150);"
+                          style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#4f46e5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700;font-size:1rem;box-shadow:0 4px 12px rgba(79,70,229,0.3);">
+                          <i class="fa-solid fa-up-right-from-square"></i> Sekmede Aç ve Yazdır
+                       </a>`,
+                icon: 'success',
+                showConfirmButton: false,
+                showCancelButton: true,
+                cancelButtonText: 'Kapat'
+            });
+        }
+        return null;
+    }
+
+    newWin.document.open();
     newWin.document.write(`
         <!DOCTYPE html>
         <html>

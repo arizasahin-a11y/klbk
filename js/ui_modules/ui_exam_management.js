@@ -1953,18 +1953,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const pdfBytes = await mergedPdf.save();
                 const blob = new Blob([pdfBytes], { type: 'application/pdf' });
                 const url = URL.createObjectURL(blob);
-                const win = window.open(url, '_blank');
-                if (win) {
-                    // Opened in new tab
+                Swal.close();
+                if (window.openSafePdf) {
+                    window.openSafePdf(url, 'Yedek Soru Kağıtları');
                 } else {
-                    Swal.fire({
-                        title: 'Yedek Kağıtlar Hazır',
-                        text: 'Döküman yeni sekmede açıldı.',
-                        icon: 'success'
-                    });
+                    const win = window.open(url, '_blank');
+                    if (!win) {
+                        Swal.fire({
+                            title: 'Yedek Kağıtlar Hazır',
+                            html: `<a href="${url}" target="_blank" rel="noopener" onclick="setTimeout(() => Swal.close(), 150);" style="display:inline-flex;align-items:center;gap:8px;background:#4f46e5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700;"><i class="fa-solid fa-print"></i> Sekmede Aç ve Yazdır</a>`,
+                            icon: 'success',
+                            showConfirmButton: false,
+                            showCancelButton: true,
+                            cancelButtonText: 'Kapat'
+                        });
+                    }
                 }
+            } else {
+                Swal.close();
             }
-            Swal.close();
         } catch (err) {
             console.error('Yedek kağıt hatası:', err);
             Swal.fire('Hata', 'Yedek kağıtlar hazırlanırken bir sorun oluştu: ' + err.message, 'error');
@@ -2712,6 +2719,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const modeEl = document.getElementById(`mode-select-${id}`);
         const mode = modeEl ? modeEl.value : (session.type === 'uygulama' ? 'class' : 'seating');
 
+        let preDistWin = null;
         // SESSION-WIDE BATCH PRINT DETECTION
         // Ask for Print options if general print (no filterValue)
         if (!filterValue) {
@@ -2733,6 +2741,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                 confirmButtonText: '<i class="fa-solid fa-print"></i> Evet, Yazdır',
                 cancelButtonText: 'İptal',
                 confirmButtonColor: '#6366f1',
+                didOpen: () => {
+                    // Firefox'ta SweetAlert2 kapanma/preConfirm microtask'inden sonra window.open engellenmemesi için doğrudan DOM click'te sekmeyi aç
+                    const confirmBtn = Swal.getConfirmButton();
+                    if (confirmBtn) {
+                        confirmBtn.addEventListener('click', () => {
+                            const cb = document.getElementById('meta-batch-paper-print');
+                            const wantsPapers = !!(cb && cb.checked);
+                            if (!wantsPapers && (!preDistWin || preDistWin.closed)) {
+                                try {
+                                    preDistWin = window.open('', '_blank');
+                                    if (preDistWin && preDistWin.document) {
+                                        preDistWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Hazırlanıyor...</title></head><body style="font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#4f46e5;font-weight:700;font-size:1.1rem;">Liste hazırlanıyor, lütfen bekleyin...</body></html>');
+                                        preDistWin.document.close();
+                                    }
+                                } catch (e) { preDistWin = null; }
+                            }
+                        }, true);
+                    }
+                },
                 preConfirm: () => {
                     const cb = document.getElementById('meta-batch-paper-print');
                     return {
@@ -2741,7 +2768,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             });
 
-            if (!result.isConfirmed) return;
+            if (!result.isConfirmed) {
+                if (preDistWin && !preDistWin.closed) { try { preDistWin.close(); } catch (e) {} }
+                return;
+            }
 
             // Update session and local flag
             session.batchPaperPrintEnabled = result.value.batchPaperPrintEnabled;
@@ -3690,15 +3720,38 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </script>`;
             }
 
-            const win = window.open('', '_blank');
-            win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${session.name} - ${modeLabel}</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><style>${pageCss}</style></head><body>
+            const fullHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${session.name} - ${modeLabel}</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><style>${pageCss}</style></head><body>
                 <button class="print-fab no-print" onclick="window.print()" title="Yazdır">
                     <i class="fa-solid fa-print"></i>
                 </button>
                 ${body}
                 <script>window.onload=()=>setTimeout(()=>{if(!${isPreview}){window.focus();}},500);</script>
-            </body></html>`);
-            win.document.close();
+            </body></html>`;
+
+            let win = (preDistWin && !preDistWin.closed) ? preDistWin : null;
+            if (!win) {
+                try { win = window.open('', '_blank'); } catch (e) { win = null; }
+            }
+            if (win) {
+                win.document.open();
+                win.document.write(fullHtml);
+                win.document.close();
+            } else {
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                const blobUrl = URL.createObjectURL(blob);
+                Swal.fire({
+                    title: 'Yazdırma Listesi Hazır',
+                    html: `Listeniz oluşturuldu. Yeni sekmede açıp yazdırmak için aşağıdaki butona tıklayın:<br><br>
+                           <a href="${blobUrl}" target="_blank" rel="noopener" onclick="setTimeout(() => Swal.close(), 150);"
+                              style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#4f46e5;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700;font-size:1rem;box-shadow:0 4px 12px rgba(79,70,229,0.3);">
+                              <i class="fa-solid fa-print"></i> Yeni Sekmede Aç ve Yazdır
+                           </a>`,
+                    icon: 'success',
+                    showConfirmButton: false,
+                    showCancelButton: true,
+                    cancelButtonText: 'Kapat'
+                });
+            }
 
         };
 
