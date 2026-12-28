@@ -882,6 +882,28 @@
                                             </div>
                                         </div>
 
+                                        <div class="modal-form-card" style="margin-bottom: 0.75rem; background: linear-gradient(135deg, #f0fdfa, #ecfeff); border: 1.5px solid #99f6e4; padding: 0.85rem 1rem;">
+                                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+                                                <div style="display: flex; align-items: center; gap: 0.65rem; min-width: 0; flex: 1;">
+                                                    <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #14b8a6, #0284c7); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem;">
+                                                        <i class="fa-solid fa-clipboard-question"></i>
+                                                    </div>
+                                                    <div style="min-width: 0;">
+                                                        <div style="font-weight: 800; font-size: 0.9rem; color: #0f766e;">Katılım Formundan Öğrenci Seç</div>
+                                                        <div id="wizKfStatusBadge" style="font-size: 0.76rem; color: #0e7490;">kf.html üzerinden doldurulan kayıtlarla katılımcıları otomatik belirleyin</div>
+                                                    </div>
+                                                </div>
+                                                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                                    <button type="button" id="btnWizSelectFromKf" onclick="window.openWizardKfSelector()" class="btn btn-sm" style="background: linear-gradient(135deg, #14b8a6, #0284c7); color: white; border: none; font-weight: 700; font-size: 0.8rem; padding: 0.45rem 0.85rem; border-radius: 8px; white-space: nowrap;">
+                                                        <i class="fa-solid fa-users-viewfinder"></i> Formdan Seç
+                                                    </button>
+                                                    <button type="button" id="btnWizClearKf" onclick="window.clearWizardKfSelection()" class="btn btn-secondary btn-sm hidden" style="font-size: 0.78rem; padding: 0.45rem 0.65rem; border-radius: 8px;" title="Form filtresini kaldır">
+                                                        <i class="fa-solid fa-xmark"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         <div id="wizClassesContainer"
                                             style="border: 1px solid var(--gray-200); border-radius: 12px; padding: 1rem; background: var(--gray-50); min-height: 150px; overflow-y: auto; max-height: 300px;">
                                             <p style="text-align: center; color: var(--gray-500); margin-top: 2rem;">
@@ -963,7 +985,7 @@
     <script src="js/core_data_v11_9_1.js?v=11.8"></script>
     <script src="js/algorithm.js?v=11.6"></script>
     <script src="js/ui_modules/account_settings.js?v=2.1"></script>
-    <script src="js/ui_modules/ui_exam_management.js?v=2.6"></script>
+    <script src="js/ui_modules/ui_exam_management.js?v=2.7"></script>
     <script src="js/session_attendance_report.js?v=1.6"></script>
     <script src="js/ui.js?v=12.4"></script>
     <script src="js/teachers.js?v=11.6"></script>

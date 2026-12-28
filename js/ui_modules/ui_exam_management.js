@@ -116,6 +116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('wizSelectedSubjectsContainer').innerHTML = '';
         document.getElementById('wizClassesContainer').innerHTML = '<p style="text-align: center; color: var(--gray-500); margin-top: 2rem;">Dersler eklendiğinde, bu dersleri listesinde barındıran tüm sınıflar burada sıralanacaktır.</p>';
         document.getElementById('wizClassroomsContainer').innerHTML = '';
+        if (typeof window._updateWizKfBanner === 'function') window._updateWizKfBanner();
         updateWizardUI();
     }
 
@@ -194,6 +195,534 @@ document.addEventListener('DOMContentLoaded', async () => {
             populateWizardClassrooms();
         }
     }
+
+    // ─── Katılım Formu (kf.html) Veritabanı Kayıtlarından Öğrenci Seçme Modülü ───
+    window._fetchKfFormsAndResponses = async function () {
+        let formsMap = null;
+        let responsesList = [];
+
+        const isHttp = typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+        if (isHttp) {
+            try {
+                const res = await fetch('/api/kf_api?includeResponses=1', { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.ok) {
+                        formsMap = data.forms || {};
+                        responsesList = Array.isArray(data.responses) ? data.responses : [];
+                    }
+                }
+            } catch (_) {}
+        }
+
+        if (!formsMap) {
+            const fbBase = (window.DataManager && DataManager.firebaseDatabaseUrl) || 'https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app';
+            const [fRes, rRes] = await Promise.all([
+                fetch(`${fbBase}/app_store/kf_store/forms.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+                fetch(`${fbBase}/app_store/kf_store/responses.json`).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+            ]);
+            formsMap = fRes || {};
+            responsesList = [];
+            if (rRes && typeof rRes === 'object') {
+                Object.entries(rRes).forEach(([formId, byStudent]) => {
+                    if (!byStudent || typeof byStudent !== 'object') return;
+                    Object.entries(byStudent).forEach(([sNo, resp]) => {
+                        if (!resp) return;
+                        responsesList.push({
+                            formId,
+                            studentNo: resp.studentNo || sNo,
+                            studentName: resp.studentName || '',
+                            studentClass: resp.studentClass || '',
+                            answers: resp.answers || {},
+                            submittedAt: resp.submittedAt || 0,
+                            updatedAt: resp.updatedAt || 0
+                        });
+                    });
+                });
+            }
+        }
+
+        const forms = Object.values(formsMap || {})
+            .filter(f => f && f.id)
+            .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+        return { forms, responses: responsesList };
+    };
+
+    window._updateWizKfBanner = function () {
+        const badgeEl = document.getElementById('wizKfStatusBadge');
+        const clearBtn = document.getElementById('btnWizClearKf');
+        const info = wizardSessionData && wizardSessionData._kfFilterInfo;
+        if (badgeEl) {
+            if (info) {
+                badgeEl.innerHTML = `<span style="color:#047857; font-weight:800;"><i class="fa-solid fa-circle-check"></i> ${info.title}</span> — <b>${info.count}</b> öğrenci seçildi`;
+            } else {
+                badgeEl.textContent = 'kf.html üzerinden doldurulan kayıtlarla katılımcıları otomatik belirleyin';
+            }
+        }
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', !info);
+        }
+    };
+
+    window.clearWizardKfSelection = function () {
+        delete wizardSessionData._kfFilterInfo;
+        wizardSessionData.excludedStudents = [];
+        window._wizSuppressAutoSelect = false;
+        window._updateWizKfBanner();
+        populateWizardClasses();
+    };
+
+    window._openKfParticipantPickerDialog = async function (options = {}) {
+        const { currentSubjects = [], onApply, zIndexBoost = false } = options;
+
+        let loadingClosed = false;
+        Swal.fire({
+            title: 'Katılım Formları Yükleniyor...',
+            text: 'kf.html kayıtları veritabanından okunuyor, lütfen bekleyin.',
+            allowOutsideClick: false,
+            didOpen: () => {
+                if (zIndexBoost) {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '1000005';
+                }
+                Swal.showLoading();
+            }
+        });
+
+        let forms = [];
+        let responses = [];
+        try {
+            const data = await window._fetchKfFormsAndResponses();
+            forms = data.forms;
+            responses = data.responses;
+        } catch (err) {
+            Swal.fire('Bağlantı Hatası', 'Katılım formu verileri alınamadı: ' + (err.message || err), 'error');
+            return;
+        }
+
+        if (!forms.length) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Katılım Formu Bulunamadı',
+                text: 'Veritabanında (kf.html) henüz oluşturulmuş bir katılım formu bulunmuyor.'
+            });
+            return;
+        }
+
+        const allSchoolStudents = DataManager.getStudents() || [];
+        const studentByNo = new Map();
+        allSchoolStudents.forEach(s => {
+            if (s && s.no != null) studentByNo.set(String(s.no).trim(), s);
+        });
+
+        const cleanClsToken = (c) => String(c || '').trim().toLocaleUpperCase('tr-TR').replace(/[^0-9A-ZÇĞİÖŞÜ]/g, '');
+        const escHtml = (str) => String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+        const settingsSubjects = (DataManager.getSchoolSettings() || {}).subjects || [];
+        const needsSubjectChoice = currentSubjects.length === 0;
+        const defaultSubChoice = settingsSubjects.find(s => /deneme/i.test(s)) || settingsSubjects[0] || '';
+
+        const formOptionsHtml = forms.map(f => {
+            const rCnt = responses.filter(r => r && r.formId === f.id).length;
+            const stLabel = f.status === 'published' ? 'Yayında' : 'Taslak';
+            return `<option value="${escHtml(f.id)}">${escHtml(f.title)} (${rCnt} Yanıt • ${stLabel})</option>`;
+        }).join('');
+
+        const subjectSelectorHtml = needsSubjectChoice ? `
+            <div style="margin-bottom: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px;">
+                <label style="display:block; font-size:0.8rem; font-weight:800; color:#1e40af; margin-bottom:5px;">
+                    <i class="fa-solid fa-book"></i> Dağıtımın Eşleşeceği Sınav Dersi (Henüz ders eklemediğiniz için seçiniz):
+                </label>
+                <select id="kfPickerSubjectSelect" style="width:100%; height:38px; border-radius:8px; border:1px solid #93c5fd; padding:0 10px; font-weight:700; color:#1e293b; background:#fff;">
+                    ${settingsSubjects.map(sub => `<option value="${escHtml(sub)}" ${sub === defaultSubChoice ? 'selected' : ''}>${escHtml(sub)}</option>`).join('')}
+                </select>
+            </div>
+        ` : '';
+
+        let activeMatchedStudents = []; // [{ no, name, class, inSchoolDb, answerSummary }]
+        let manualUncheckedNos = new Set();
+
+        const renderKfPickerDynamic = () => {
+            const formId = document.getElementById('kfPickerFormSelect')?.value || forms[0].id;
+            const form = forms.find(f => f.id === formId) || forms[0];
+            const modeVal = document.getElementById('kfPickerFilterMode')?.value || 'question_filter';
+            const qWrap = document.getElementById('kfPickerQuestionsFilterWrap');
+            const previewWrap = document.getElementById('kfPickerStudentsPreview');
+            const countBadge = document.getElementById('kfPickerMatchCount');
+            if (!form || !previewWrap) return;
+
+            const formResps = responses.filter(r => r && r.formId === form.id);
+            const respByNo = new Map();
+            formResps.forEach(r => {
+                const sNo = String(r.studentNo || '').trim();
+                if (sNo) respByNo.set(sNo, r);
+            });
+
+            const questions = Array.isArray(form.questions) ? form.questions : [];
+            const choiceQuestions = questions.filter(q => (q.type === 'secmeli' || q.type === 'coklu_secmeli') && Array.isArray(q.options) && q.options.length > 0);
+
+            // Seçmeli soru filtre kutularını form değiştiğinde çiz
+            if (qWrap && qWrap.getAttribute('data-rendered-form') !== form.id) {
+                qWrap.setAttribute('data-rendered-form', form.id);
+                if (choiceQuestions.length === 0) {
+                    qWrap.innerHTML = `<div style="font-size:0.8rem; color:#64748b; padding:6px 0;">Bu formda şıklı soru bulunmuyor; formu yanıtlayan tüm öğrenciler listeleniyor.</div>`;
+                } else {
+                    qWrap.innerHTML = choiceQuestions.map((q, qIdx) => {
+                        const optsHtml = q.options.map((opt, oIdx) => {
+                            // Varsayılan olarak olumsuz ("hayır", "katılmıyorum", "istemiyorum") OLMAYAN şıkları işaretle
+                            const isNegative = /\b(hayır|hayir|katılmıyorum|katilmiyorum|katılmayacağım|istemiyorum|yok)\b/i.test(String(opt || ''));
+                            const checkedAttr = (!isNegative || q.options.length === 1) ? 'checked' : '';
+                            let optCnt = 0;
+                            formResps.forEach(r => {
+                                const a = r.answers ? r.answers[q.id] : null;
+                                if (Array.isArray(a) ? a.includes(opt) : a === opt) optCnt++;
+                            });
+                            return `
+                                <label style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; font-size:0.82rem; font-weight:600; color:#1e293b; user-select:none;">
+                                    <input type="checkbox" class="kf-opt-filter-cb" data-qid="${escHtml(q.id)}" value="${escHtml(opt)}" ${checkedAttr} style="width:15px; height:15px; accent-color:#0d9488; cursor:pointer;">
+                                    <span>${escHtml(opt)}</span>
+                                    <span style="background:#f1f5f9; color:#0f766e; font-weight:800; padding:1px 6px; border-radius:999px; font-size:0.74rem;">${optCnt}</span>
+                                </label>
+                            `;
+                        }).join('');
+                        return `
+                            <div style="margin-bottom:8px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px;">
+                                <div style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:6px;">S${qIdx + 1}: ${escHtml(q.text)}</div>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px;">${optsHtml}</div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    qWrap.querySelectorAll('.kf-opt-filter-cb').forEach(cb => {
+                        cb.addEventListener('change', () => {
+                            manualUncheckedNos.clear();
+                            renderKfPickerDynamic();
+                        });
+                    });
+                }
+            }
+
+            if (qWrap) {
+                qWrap.style.display = (modeVal === 'question_filter') ? 'block' : 'none';
+            }
+
+            // Aktif şık filtrelerini topla
+            const selectedOptsByQ = {};
+            if (qWrap) {
+                choiceQuestions.forEach(q => {
+                    const checkedVals = Array.from(qWrap.querySelectorAll(`.kf-opt-filter-cb[data-qid="${CSS.escape ? CSS.escape(q.id) : q.id}"]:checked`)).map(el => el.value);
+                    selectedOptsByQ[q.id] = checkedVals;
+                });
+            }
+
+            const targetClassSet = new Set((form.targetClasses || []).map(cleanClsToken).filter(Boolean));
+            const matched = [];
+
+            if (modeVal === 'unanswered') {
+                allSchoolStudents.forEach(st => {
+                    const sNo = String(st.no || '').trim();
+                    if (!sNo) return;
+                    const sClsClean = cleanClsToken(st.class);
+                    if (targetClassSet.size > 0 && !targetClassSet.has(sClsClean)) return;
+                    if (respByNo.has(sNo)) return;
+                    matched.push({
+                        no: sNo,
+                        name: st.name || '',
+                        class: st.class || '',
+                        inSchoolDb: true,
+                        answerSummary: 'Yanıtlamadı'
+                    });
+                });
+            } else {
+                respByNo.forEach((resp, sNo) => {
+                    if (modeVal === 'question_filter' && choiceQuestions.length > 0) {
+                        const passesAll = choiceQuestions.every(q => {
+                            const allowed = selectedOptsByQ[q.id] || [];
+                            if (allowed.length === 0) return false;
+                            const ans = resp.answers ? resp.answers[q.id] : null;
+                            if (Array.isArray(ans)) return ans.some(v => allowed.includes(v));
+                            return allowed.includes(ans);
+                        });
+                        if (!passesAll) return;
+                    }
+
+                    const dbStd = studentByNo.get(sNo);
+                    const summaryParts = [];
+                    questions.forEach(q => {
+                        const a = resp.answers ? resp.answers[q.id] : null;
+                        if (a != null && a !== '') {
+                            summaryParts.push(Array.isArray(a) ? a.join(', ') : String(a));
+                        }
+                    });
+
+                    matched.push({
+                        no: sNo,
+                        name: (dbStd && dbStd.name) || resp.studentName || `Öğrenci #${sNo}`,
+                        class: (dbStd && dbStd.class) || resp.studentClass || '-',
+                        inSchoolDb: !!dbStd,
+                        answerSummary: summaryParts.join(' | ') || 'Yanıtladı'
+                    });
+                });
+            }
+
+            matched.sort((a, b) => {
+                const cCmp = String(a.class).localeCompare(String(b.class), 'tr', { numeric: true });
+                if (cCmp !== 0) return cCmp;
+                return (parseInt(a.no, 10) || 0) - (parseInt(b.no, 10) || 0);
+            });
+
+            activeMatchedStudents = matched.filter(m => m.inSchoolDb);
+            const missingFromDbCount = matched.length - activeMatchedStudents.length;
+
+            const checkedCount = activeMatchedStudents.filter(m => !manualUncheckedNos.has(m.no)).length;
+            if (countBadge) {
+                countBadge.textContent = `${checkedCount} / ${activeMatchedStudents.length} Öğrenci Seçili`;
+            }
+
+            if (matched.length === 0) {
+                previewWrap.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b; font-size:0.86rem;">Seçilen kritere uygun öğrenci kaydı bulunamadı.</div>`;
+                return;
+            }
+
+            previewWrap.innerHTML = `
+                ${missingFromDbCount > 0 ? `<div style="padding:6px 10px; background:#fef3c7; color:#92400e; font-size:0.76rem; border-bottom:1px solid #fde68a;"><i class="fa-solid fa-triangle-exclamation"></i> Formu yanıtlayan ${missingFromDbCount} numara okul öğrenci veritabanında bulunamadığı için devre dışı bırakıldı.</div>` : ''}
+                <div style="max-height:220px; overflow-y:auto; padding:6px;">
+                    ${matched.map(m => {
+                        const isChecked = m.inSchoolDb && !manualUncheckedNos.has(m.no);
+                        return `
+                            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-bottom:1px solid #f1f5f9; cursor:${m.inSchoolDb ? 'pointer' : 'not-allowed'}; opacity:${m.inSchoolDb ? '1' : '0.5'}; font-size:0.83rem;">
+                                <span style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                    <input type="checkbox" class="kf-matched-std-cb" value="${escHtml(m.no)}" ${isChecked ? 'checked' : ''} ${m.inSchoolDb ? '' : 'disabled'} style="width:16px; height:16px; accent-color:#0d9488; cursor:pointer;">
+                                    <span style="background:#e0f2fe; color:#0369a1; font-weight:800; padding:1px 7px; border-radius:6px; font-size:0.75rem;">${escHtml(m.class)}</span>
+                                    <b style="color:#0f172a;">${escHtml(m.no)}</b>
+                                    <span style="color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(m.name)}</span>
+                                </span>
+                                <span style="font-size:0.75rem; color:#0f766e; font-weight:600; background:#f0fdfa; border:1px solid #ccfbf1; padding:1px 7px; border-radius:6px; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escHtml(m.answerSummary)}">${escHtml(m.answerSummary)}</span>
+                            </label>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            previewWrap.querySelectorAll('.kf-matched-std-cb').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    if (cb.checked) manualUncheckedNos.delete(cb.value);
+                    else manualUncheckedNos.add(cb.value);
+                    const nowChecked = activeMatchedStudents.filter(m => !manualUncheckedNos.has(m.no)).length;
+                    if (countBadge) countBadge.textContent = `${nowChecked} / ${activeMatchedStudents.length} Öğrenci Seçili`;
+                });
+            });
+        };
+
+        Swal.fire({
+            title: '<div style="display:flex;align-items:center;gap:10px;justify-content:center;font-size:1.2rem;"><i class="fa-solid fa-clipboard-question" style="color:#0d9488;"></i> <span>Katılım Formundan Öğrenci Seç</span></div>',
+            width: Math.min(680, window.innerWidth - 24),
+            html: `
+                <div style="text-align:left; font-size:0.9rem;">
+                    ${subjectSelectorHtml}
+                    <div style="margin-bottom:10px;">
+                        <label style="display:block; font-size:0.8rem; font-weight:800; color:#334155; margin-bottom:5px;">1. Katılım Formu Seçiniz (kf.html)</label>
+                        <select id="kfPickerFormSelect" style="width:100%; height:40px; border-radius:9px; border:1.5px solid #cbd5e1; padding:0 10px; font-weight:700; color:#0f172a; background:#fff;">
+                            ${formOptionsHtml}
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom:10px;">
+                        <label style="display:block; font-size:0.8rem; font-weight:800; color:#334155; margin-bottom:5px;">2. Katılım Kriteri</label>
+                        <select id="kfPickerFilterMode" style="width:100%; height:38px; border-radius:9px; border:1px solid #cbd5e1; padding:0 10px; font-weight:600; color:#1e293b; background:#fff;">
+                            <option value="question_filter">Şık / Cevap Seçimine Göre (Örn: "Evet, katılıyorum" diyenler)</option>
+                            <option value="all_answered">Formu Yanıtlayan Tüm Öğrenciler</option>
+                            <option value="unanswered">Hedef Sınıflarda Olup Henüz Yanıtlamayan Öğrenciler</option>
+                        </select>
+                    </div>
+
+                    <div id="kfPickerQuestionsFilterWrap" style="margin-bottom:10px;"></div>
+
+                    <div style="border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; background:#fff;">
+                        <div style="background:#f8fafc; padding:8px 12px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                            <span style="font-size:0.82rem; font-weight:800; color:#0f766e;"><i class="fa-solid fa-user-check"></i> Eşleşen Öğrenciler (<span id="kfPickerMatchCount">0</span>)</span>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" id="kfBtnCheckAll" class="btn btn-secondary btn-sm" style="font-size:0.72rem; padding:2px 8px;">Tümünü Seç</button>
+                                <button type="button" id="kfBtnUncheckAll" class="btn btn-secondary btn-sm" style="font-size:0.72rem; padding:2px 8px;">Temizle</button>
+                            </div>
+                        </div>
+                        <div id="kfPickerStudentsPreview"></div>
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa-solid fa-check"></i> Seçilen Öğrencileri Uygula',
+            cancelButtonText: 'İptal',
+            confirmButtonColor: '#0d9488',
+            didOpen: () => {
+                if (zIndexBoost) {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '1000005';
+                }
+                const formSel = document.getElementById('kfPickerFormSelect');
+                const modeSel = document.getElementById('kfPickerFilterMode');
+                const btnAll = document.getElementById('kfBtnCheckAll');
+                const btnNone = document.getElementById('kfBtnUncheckAll');
+
+                if (formSel) {
+                    formSel.addEventListener('change', () => {
+                        manualUncheckedNos.clear();
+                        renderKfPickerDynamic();
+                    });
+                }
+                if (modeSel) {
+                    modeSel.addEventListener('change', () => {
+                        manualUncheckedNos.clear();
+                        renderKfPickerDynamic();
+                    });
+                }
+                if (btnAll) {
+                    btnAll.addEventListener('click', () => {
+                        manualUncheckedNos.clear();
+                        renderKfPickerDynamic();
+                    });
+                }
+                if (btnNone) {
+                    btnNone.addEventListener('click', () => {
+                        activeMatchedStudents.forEach(m => manualUncheckedNos.add(m.no));
+                        renderKfPickerDynamic();
+                    });
+                }
+                renderKfPickerDynamic();
+            },
+            preConfirm: () => {
+                const chosenNos = activeMatchedStudents
+                    .filter(m => !manualUncheckedNos.has(m.no))
+                    .map(m => m.no);
+                if (chosenNos.length === 0) {
+                    Swal.showValidationMessage('Uygulanacak en az 1 öğrenci seçili olmalıdır.');
+                    return false;
+                }
+                const formId = document.getElementById('kfPickerFormSelect')?.value || forms[0].id;
+                const form = forms.find(f => f.id === formId) || forms[0];
+                const chosenSubject = needsSubjectChoice
+                    ? (document.getElementById('kfPickerSubjectSelect')?.value || '')
+                    : '';
+                if (needsSubjectChoice && !chosenSubject) {
+                    Swal.showValidationMessage('Lütfen dağıtımın eşleşeceği bir sınav dersi seçiniz.');
+                    return false;
+                }
+                return {
+                    form,
+                    selectedNos: chosenNos,
+                    chosenSubject
+                };
+            }
+        }).then(result => {
+            if (result.isConfirmed && result.value && typeof onApply === 'function') {
+                onApply(result.value);
+            }
+        });
+    };
+
+    window.openWizardKfSelector = function () {
+        window._openKfParticipantPickerDialog({
+            currentSubjects: wizardSessionData.subjects || [],
+            zIndexBoost: true,
+            onApply: ({ form, selectedNos, chosenSubject }) => {
+                const selectedSet = new Set(selectedNos.map(String));
+                const allStudents = DataManager.getStudents() || [];
+
+                // Ders seçilmemişse kullanıcının modalda seçtiği dersi ekle ve oturum adı boşsa form adını öner
+                if (wizardSessionData.subjects.length === 0 && chosenSubject) {
+                    wizardSessionData.subjects.push({
+                        name: chosenSubject,
+                        hasGroups: !!wizardSessionData.hasGroups
+                    });
+                }
+                if (!wizardSessionData.name && form && form.title) {
+                    wizardSessionData.name = form.title;
+                    const nameInp = document.getElementById('wizSessionName');
+                    if (nameInp && !nameInp.value.trim()) nameInp.value = form.title;
+                }
+
+                // Seçilen öğrencilerin bulunduğu havuzları (pid) hesapla; yalnız o havuzları seç, diğer tüm öğrencileri excludedStudents yap
+                const targetPids = new Set();
+                const normSubFn = (str) => String(str || '').trim().toLocaleUpperCase('tr-TR').replace(/I/g, 'İ');
+
+                allStudents.forEach(s => {
+                    const sno = String(s.no || '').trim();
+                    if (!selectedSet.has(sno)) return;
+                    const clsName = String(s.class || 'Bilinmeyen').trim().toLocaleUpperCase('tr-TR');
+                    const alanName = normSubFn(s.alan || 'Genel');
+                    const sDersler = (s.dersler || []).map(normSubFn);
+
+                    for (const subObj of wizardSessionData.subjects) {
+                        const subNameNorm = normSubFn(subObj.name);
+                        const takesIt = sDersler.some(dn =>
+                            dn === subNameNorm || dn.startsWith(subNameNorm + ' ') || subNameNorm.startsWith(dn + ' ')
+                        );
+                        if (takesIt) {
+                            targetPids.add(`${subNameNorm}_${clsName}_${alanName}`);
+                            break;
+                        }
+                    }
+                });
+
+                // Seçilen öğrencilerin bazılarına ilgili ders atanmamışsa (örn: Deneme dersi eksikse) onları kaybetmemek için hafızadaki ders listesine ekle
+                let autoAssignedSubjectCount = 0;
+                if (wizardSessionData.subjects.length > 0) {
+                    const primarySub = wizardSessionData.subjects[0].name;
+                    const primaryNorm = normSubFn(primarySub);
+                    allStudents.forEach(s => {
+                        const sno = String(s.no || '').trim();
+                        if (!selectedSet.has(sno)) return;
+                        const sDersler = (s.dersler || []).map(normSubFn);
+                        const takesAny = wizardSessionData.subjects.some(subObj => {
+                            const sn = normSubFn(subObj.name);
+                            return sDersler.some(dn => dn === sn || dn.startsWith(sn + ' ') || sn.startsWith(dn + ' '));
+                        });
+                        if (!takesAny) {
+                            const clsName = String(s.class || 'Bilinmeyen').trim().toLocaleUpperCase('tr-TR');
+                            const gradeMatch = clsName.match(/^\d+/);
+                            const dersWithGrade = (gradeMatch && !/\d+$/.test(primarySub)) ? `${primarySub} ${gradeMatch[0]}` : primarySub;
+                            if (!Array.isArray(s.dersler)) s.dersler = [];
+                            s.dersler.push(dersWithGrade);
+                            const alanName = normSubFn(s.alan || 'Genel');
+                            targetPids.add(`${primaryNorm}_${clsName}_${alanName}`);
+                            autoAssignedSubjectCount++;
+                        }
+                    });
+                }
+
+                wizardSessionData.selectedClasses = Array.from(targetPids);
+                wizardSessionData.excludedStudents = allStudents
+                    .map(s => String(s.no || '').trim())
+                    .filter(sno => sno && !selectedSet.has(sno));
+
+                wizardSessionData._kfFilterInfo = {
+                    formId: form.id,
+                    title: form.title,
+                    count: selectedSet.size
+                };
+
+                window._wizSeenPools = new Set(targetPids);
+                window._wizSuppressAutoSelect = true;
+                window._updateWizKfBanner();
+                populateWizardSubjects();
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: `"${form.title}" formundan ${selectedSet.size} katılımcı öğrenci seçildi!`,
+                    showConfirmButton: false,
+                    timer: 2800
+                });
+            }
+        });
+    };
 
     // Step 2 Logic: Subjects
     function populateWizardSubjects() {
@@ -1024,6 +1553,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Kopyalama bilgisini kaydetmeden önce ayır
                 const copiedFromId = wizardSessionData._copiedFrom || null;
                 delete wizardSessionData._copiedFrom;
+                delete wizardSessionData._kfFilterInfo;
                 const savedSessionId = wizardSessionData.id;
 
                 // Save Session
@@ -4465,6 +4995,132 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.renderEditorClassesList();
         };
 
+        window.selectEditorStudentsFromKf = async () => {
+            let kfData;
+            try {
+                kfData = await window._fetchKfFormsAndResponses();
+            } catch (err) {
+                alert('Katılım formları yüklenemedi: ' + (err.message || err));
+                return;
+            }
+            if (!kfData.forms.length) {
+                alert('Veritabanında (kf.html) kayıtlı katılım formu bulunamadı.');
+                return;
+            }
+
+            let overlay = document.getElementById('editor-kf-picker-overlay');
+            if (overlay) overlay.remove();
+            overlay = document.createElement('div');
+            overlay.id = 'editor-kf-picker-overlay';
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:1000005;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+            const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const formOpts = kfData.forms.map(f => {
+                const cnt = kfData.responses.filter(r => r && r.formId === f.id).length;
+                return `<option value="${esc(f.id)}">${esc(f.title)} (${cnt} Yanıt)</option>`;
+            }).join('');
+
+            overlay.innerHTML = `
+                <div style="background:#fff;border-radius:16px;max-width:600px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,0.35);text-align:left;font-family:inherit;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+                        <strong style="font-size:1.05rem;color:#0f766e;"><i class="fa-solid fa-clipboard-question"></i> Katılım Formundan Öğrenci Seç</strong>
+                        <button type="button" id="edKfCloseBtn" style="border:none;background:transparent;font-size:1.2rem;cursor:pointer;color:#64748b;">&times;</button>
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <label style="display:block;font-size:0.8rem;font-weight:700;color:#334155;margin-bottom:4px;">Katılım Formu</label>
+                        <select id="edKfFormSel" style="width:100%;height:38px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;font-weight:700;">${formOpts}</select>
+                    </div>
+                    <div id="edKfQWrap" style="margin-bottom:10px;"></div>
+                    <div id="edKfSummary" style="padding:10px 12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;font-size:0.85rem;color:#0f766e;font-weight:700;margin-bottom:14px;"></div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
+                        <button type="button" id="edKfCancelBtn" class="btn btn-secondary btn-sm">İptal</button>
+                        <button type="button" id="edKfApplyBtn" class="btn btn-primary btn-sm" style="background:#0d9488;border-color:#0d9488;"><i class="fa-solid fa-check"></i> Seçimi Uygula</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            let matchedSet = new Set();
+            const refreshEdKf = () => {
+                const fid = overlay.querySelector('#edKfFormSel').value;
+                const form = kfData.forms.find(f => f.id === fid) || kfData.forms[0];
+                const qWrap = overlay.querySelector('#edKfQWrap');
+                const resps = kfData.responses.filter(r => r && r.formId === form.id);
+                const choiceQs = (form.questions || []).filter(q => (q.type === 'secmeli' || q.type === 'coklu_secmeli') && Array.isArray(q.options) && q.options.length > 0);
+
+                if (qWrap.getAttribute('data-fid') !== form.id) {
+                    qWrap.setAttribute('data-fid', form.id);
+                    qWrap.innerHTML = choiceQs.map((q, qi) => `
+                        <div style="padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;">
+                            <div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:5px;">S${qi + 1}: ${esc(q.text)}</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                ${q.options.map(opt => {
+                                    const isNeg = /\b(hayır|hayir|katılmıyorum|katilmiyorum|katılmayacağım|istemiyorum|yok)\b/i.test(String(opt || ''));
+                                    return `<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;font-size:0.8rem;cursor:pointer;">
+                                        <input type="checkbox" class="ed-kf-opt" data-qid="${esc(q.id)}" value="${esc(opt)}" ${!isNeg ? 'checked' : ''}> ${esc(opt)}
+                                    </label>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `).join('');
+                    qWrap.querySelectorAll('.ed-kf-opt').forEach(cb => cb.addEventListener('change', refreshEdKf));
+                }
+
+                matchedSet = new Set();
+                resps.forEach(r => {
+                    const ok = choiceQs.every(q => {
+                        const allowed = Array.from(qWrap.querySelectorAll(`.ed-kf-opt[data-qid="${CSS.escape ? CSS.escape(q.id) : q.id}"]:checked`)).map(c => c.value);
+                        if (!allowed.length) return false;
+                        const a = r.answers ? r.answers[q.id] : null;
+                        return Array.isArray(a) ? a.some(v => allowed.includes(v)) : allowed.includes(a);
+                    });
+                    if (ok && r.studentNo != null) matchedSet.add(String(r.studentNo).trim());
+                });
+
+                let inPoolCount = 0;
+                sortedClassNames.forEach(cls => {
+                    (classGroups[cls] || []).forEach(s => {
+                        if (matchedSet.has(String(s.no).trim())) inPoolCount++;
+                    });
+                });
+                overlay.querySelector('#edKfSummary').innerHTML = `Formda kriteri sağlayan <b>${matchedSet.size}</b> yanıt bulundu; bu oturumun ders havuzundaki karşılığı: <b>${inPoolCount}</b> öğrenci.`;
+            };
+
+            overlay.querySelector('#edKfFormSel').addEventListener('change', refreshEdKf);
+            overlay.querySelector('#edKfCloseBtn').onclick = () => overlay.remove();
+            overlay.querySelector('#edKfCancelBtn').onclick = () => overlay.remove();
+            overlay.querySelector('#edKfApplyBtn').onclick = () => {
+                // Eğer formda seçilen öğrencilerden oturum dersini almadığı için henüz classGroups'ta olmayan varsa onları da dahil et
+                allStudents.forEach(s => {
+                    if (!s || s.no == null) return;
+                    const sno = String(s.no).trim();
+                    if (!matchedSet.has(sno)) return;
+                    const cls = (s.class || 'Bilinmeyen').trim();
+                    if (!classGroups[cls]) {
+                        classGroups[cls] = [];
+                        sortedClassNames.push(cls);
+                        sortedClassNames.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true }));
+                        editClassSelection[cls] = new Set();
+                    }
+                    if (!classGroups[cls].some(x => String(x.no).trim() === sno)) {
+                        classGroups[cls].push({ ...s });
+                        classGroups[cls].sort((a, b) => (parseInt(a.no) || 0) - (parseInt(b.no) || 0));
+                    }
+                });
+
+                sortedClassNames.forEach(cls => {
+                    editClassSelection[cls] = new Set();
+                    (classGroups[cls] || []).forEach(s => {
+                        const sno = String(s.no).trim();
+                        if (matchedSet.has(sno)) editClassSelection[cls].add(sno);
+                    });
+                });
+                window.renderEditorClassesList();
+                overlay.remove();
+            };
+            refreshEdKf();
+        };
+
         // Derslikler Listesi Render
         window.renderEditorRoomsList = () => {
             const container = document.getElementById('editorRoomsContainer');
@@ -4674,6 +5330,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <div style="display:flex; gap:8px; align-items:center;">
                                 <input type="text" id="classSearchInput" placeholder="Sınıf ara..." oninput="window.renderEditorClassesList()" 
                                        style="padding:4px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem; width:120px;">
+                                <button type="button" class="btn btn-sm" style="background:linear-gradient(135deg,#14b8a6,#0284c7); color:#fff; border:none; font-weight:700;" onclick="window.selectEditorStudentsFromKf()" title="kf.html katılım formu kayıtlarından katılımcı seç">
+                                    <i class="fa-solid fa-clipboard-question"></i> Katılım Formundan Seç
+                                </button>
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="window.toggleAllEditorClasses(true)">Tümünü Seç</button>
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="window.toggleAllEditorClasses(false)">Tümünü Kaldır</button>
                             </div>
