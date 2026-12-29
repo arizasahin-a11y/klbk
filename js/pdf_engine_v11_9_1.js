@@ -1266,13 +1266,16 @@ window.openSafePdf = function (url, title = 'PDF Görüntüleyici', existingWin 
         }
     }
 
+    const isFirefox = /Firefox\//i.test(navigator.userAgent);
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
+    if (isMobile || (isFirefox && url.startsWith('blob:'))) {
+        // Firefox'un yerleşik PDF.js görüntüleyicisinde doğrudan blob URL açmak kendi yazdırma/indirme araç çubuğunu sorunsuz çalıştırır (about:blank içi blob iframe kısıtına takılmaz)
         if (existingWin && !existingWin.closed) {
             existingWin.location.href = url;
             return existingWin;
         }
-        return window.open(url, '_blank');
+        const ffWin = window.open(url, '_blank');
+        if (ffWin) return ffWin;
     }
 
     let newWin = (existingWin && !existingWin.closed) ? existingWin : null;

@@ -21,7 +21,7 @@
     <script src="js/vendor/fontkit.umd.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
     <!-- Ortak PDF Başlık render fonksiyonu (dashboard ile aynı tema desteği) -->
-    <script src="js/pdf_engine_v11_9_1.js?v=12.5"></script>
+    <script src="js/pdf_engine_v11_9_1.js?v=12.6"></script>
 
     <style>
         .print-mode-select {
@@ -3949,6 +3949,12 @@
                     delete window._missingPapers;
                 }
 
+                if (mergedPdf.getPageCount() === 0) {
+                    Swal.fire('Uyarı', 'Seçilen öğrenciler için yazdırılabilir bir PDF soru kağıdı bulunamadı veya dosya indirilemedi.', 'warning');
+                    window._pdfTemplateCache = {};
+                    return;
+                }
+
                 const mergedBytes = await mergedPdf.save();
                 const blob = new Blob([mergedBytes], { type: 'application/pdf' });
                 const blobUrl = URL.createObjectURL(blob);
@@ -4553,6 +4559,7 @@
 
             let singleSelectedEntity = null;
             let isOyssSelectedForDeny = false;
+            let preOpenedWin = null;
 
             Swal.fire({
                 title: `Yazdırılacak ${entityTypeStr}`,
@@ -4601,7 +4608,6 @@
                     const oyssLabel = document.getElementById('swal-oyss-label');
                     const oyssCheck = document.getElementById('swal-oyss-check');
 
-                    let preOpenedWin = null;
                     const confirmBtnEl = Swal.getConfirmButton();
                     if (confirmBtnEl) {
                         // ÖNEMLİ (Firefox Uyumluluğu): SweetAlert2 `preConfirm` fonksiyonunu `Promise.resolve().then(...)` (microtask) içinde çalıştırır!
@@ -4811,7 +4817,9 @@
                             if (sub === '-') return;
                             const meta = DataManager.getSanitizedSubjectMetadata(session, sub);
                             const papers = meta.papers || {};
-                            const hasPaper = typeof papers === 'string' ? papers.trim().length > 0 : Object.values(papers).some(p => p && p.trim().length > 0);
+                            const hasPaper = typeof papers === 'string'
+                                ? papers.trim().length > 0
+                                : Object.entries(papers).some(([k, p]) => k !== 'uygulamaFiles' && typeof p === 'string' && p.trim().length > 0);
                             if (hasPaper) loaded.add(sub);
                             else missing.add(sub);
                         });
@@ -4909,7 +4917,9 @@
                     if (sub === '-') return;
                     const meta = DataManager.getSanitizedSubjectMetadata(session, sub);
                     const papers = meta.papers || {};
-                    const hasPaper = typeof papers === 'string' ? papers.trim().length > 0 : Object.values(papers).some(p => p && p.trim().length > 0);
+                    const hasPaper = typeof papers === 'string'
+                        ? papers.trim().length > 0
+                        : Object.entries(papers).some(([k, p]) => k !== 'uygulamaFiles' && typeof p === 'string' && p.trim().length > 0);
                     if (hasPaper) loaded.add(sub);
                     else missing.add(sub);
                 });
