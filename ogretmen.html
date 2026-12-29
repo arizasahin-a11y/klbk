@@ -490,10 +490,12 @@
         }
 
         const sortByNum = (a, b) => {
-            const numA = parseInt(a.replace(/[a-zA-Z\u00C0-\u024F]+$/, '')) || 0;
-            const numB = parseInt(b.replace(/[a-zA-Z\u00C0-\u024F]+$/, '')) || 0;
+            const sA = String(a || '');
+            const sB = String(b || '');
+            const numA = parseInt(sA.replace(/[a-zA-Z\u00C0-\u024F]+$/, '')) || 0;
+            const numB = parseInt(sB.replace(/[a-zA-Z\u00C0-\u024F]+$/, '')) || 0;
             if (numA !== numB) return numA - numB;
-            return a.localeCompare(b, 'tr');
+            return sA.localeCompare(sB, 'tr');
         };
         async function syncTime() {
             const statusEl = document.getElementById('timeSyncStatus');
@@ -5254,7 +5256,6 @@
 
                 for (let clsIdx = 0; clsIdx < sorted.length; clsIdx++) {
                     const cls = sorted[clsIdx];
-                    await new Promise(r => setTimeout(r, 5)); // Yield to prevent thread lock
 
                     const students = byClass[cls].sort((a, b) => parseInt(a.no) - parseInt(b.no));
                     let titleSuffix = '';
@@ -5280,7 +5281,6 @@
                 const sortedRooms = [...session.results].filter(r => filterArray.includes(r.name)).sort((a, b) => sortByNum(a.name, b.name));
                 for (let rIdx = 0; rIdx < sortedRooms.length; rIdx++) {
                     const room = sortedRooms[rIdx];
-                    await new Promise(r => setTimeout(r, 5)); // Yield to prevent thread lock
 
                     let ctr = 1; const seatToNum = {}; const seatIds = [];
                     for (let g = 1; g <= room.groups; g++) {
@@ -5296,21 +5296,21 @@
                         for (let i = 0; i < pa.length; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
                         return 0;
                     });
+                    const teacherMsg = (teacherMsgOverride !== undefined ? teacherMsgOverride : (session.teacherMsg || '')).trim();
                     const PAGE_SIZE = pageSizeOverride || 50;
                     for (let p = 0; p < sortedSeatIds.length; p += PAGE_SIZE) {
                         const chunk = sortedSeatIds.slice(p, p + PAGE_SIZE);
                         const isLastPage = (p + PAGE_SIZE >= sortedSeatIds.length);
                         const isHighDensity = PAGE_SIZE > 42 || (isLastPage && teacherMsg && PAGE_SIZE > 35);
                         const rows = chunk.map(sid => {
-                            const s = room.seats[sid];
+                            const s = room.seats ? room.seats[sid] : null;
                             const effCount = getEffectiveSubjectGroupCount(session, s?._matchedSubject);
                             const groupSuffix = (effCount > 1 && s && (s._groupLabel || s.group)) ? ` (${s._groupLabel || s.group})` : '';
-                            if (s) return `<tr><td class="text-center text-bold" style="width:8%;">${seatToNum[sid] || '-'}</td><td class="text-center" style="width:10%;">${s.class}</td><td class="text-center text-bold" style="width:10%;">${s.no}</td><td style="width:42%; text-transform:uppercase; font-weight:600;">${s.name}${groupSuffix}</td><td style="width:15%;">${abbr(s._matchedSubject || '-', 20)}</td><td style="width:15%;"></td></tr> `;
+                            if (s) return `<tr><td class="text-center text-bold" style="width:8%;">${seatToNum[sid] || '-'}</td><td class="text-center" style="width:10%;">${s.class || ''}</td><td class="text-center text-bold" style="width:10%;">${s.no || ''}</td><td style="width:42%; text-transform:uppercase; font-weight:600;">${s.name || ''}${groupSuffix}</td><td style="width:15%;">${abbr(s._matchedSubject || '-', 20)}</td><td style="width:15%;"></td></tr> `;
                             else return `<tr style="color:#94a3b8; background:#fffafa;"><td class="text-center text-bold" style="width:8%;">${seatToNum[sid] || '-'}</td><td colspan="4" class="text-center" style="font-weight:900; letter-spacing:4px; font-size:10pt; color:#ef4444;">BOŞ</td><td style="width:15%;"></td></tr> `;
                         }).join('');
-                        const studentsInRoom = Object.values(room.seats || {});
-                        const roomClasses = [...new Set(studentsInRoom.map(s => s.class))].sort(sortByNum);
-                        const teacherMsg = (teacherMsgOverride !== undefined ? teacherMsgOverride : (session.teacherMsg || '')).trim();
+                        const studentsInRoom = Object.values(room.seats || {}).filter(Boolean);
+                        const roomClasses = [...new Set(studentsInRoom.map(s => s.class).filter(Boolean))].sort(sortByNum);
                         let summaryListHtml = ''; let roomTotal = 0;
                         roomClasses.forEach(cls => {
                             const classStudents = studentsInRoom.filter(s => s.class === cls);
@@ -5362,7 +5362,6 @@
                 const sortedRooms = [...session.results].filter(r => filterArray.includes(r.name)).sort((a, b) => sortByNum(a.name, b.name));
                 for (let rIdx = 0; rIdx < sortedRooms.length; rIdx++) {
                     const room = sortedRooms[rIdx];
-                    await new Promise(r => setTimeout(r, 5)); // Yield to prevent thread lock
 
                     let ctr = 1; const seatToNum = {};
                     for (let g = 1; g <= room.groups; g++) {
