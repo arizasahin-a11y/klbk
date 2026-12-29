@@ -16,19 +16,19 @@
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- SheetJS for Excel Import -->
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <!-- SheetJS for Excel Import (Deferred so it never blocks page open) -->
+    <script defer src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css?v=11.7">
 
-    <!-- PDF Modification Library -->
-    <script src="js/vendor/pdf-lib.min.js"></script>
-    <script src="js/vendor/fontkit.umd.min.js"></script>
-    <script src="js/pdf_engine_v11_9_1.js?v=12.6"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="js/app_permissions.js"></script>
+    <!-- PDF & ZIP Libraries (Deferred so they load in parallel without blocking DOM) -->
+    <script defer src="js/vendor/pdf-lib.min.js"></script>
+    <script defer src="js/vendor/fontkit.umd.min.js"></script>
+    <script defer src="js/pdf_engine_v11_9_1.js?v=12.6"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="js/app_permissions.js?v=1.2"></script>
 </head>
 
 <body class="dashboard-body" style="background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 50%, #ede9fe 100%) !important;">
@@ -954,12 +954,12 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/core_data_v11_9_1.js?v=11.8"></script>
+    <script src="js/core_data_v11_9_1.js?v=12.5"></script>
     <script src="js/algorithm.js?v=11.6"></script>
     <script src="js/ui_modules/account_settings.js?v=2.1"></script>
     <script src="js/ui_modules/ui_exam_management.js?v=2.8"></script>
     <script src="js/session_attendance_report.js?v=1.6"></script>
-    <script src="js/ui.js?v=12.4"></script>
+    <script src="js/ui.js?v=12.5"></script>
     <script src="js/teachers.js?v=11.6"></script>
 
     <!-- Add sweetalert2 for nice modals (CDN) -->

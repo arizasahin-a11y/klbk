@@ -62,6 +62,15 @@
         return;
     }
 
+    // İdareci / Admin hesaplarında veya yakın zamanda doğrulanmış önbellek varsa body'yi hiç bekletmeden anında göster (arka planda izinleri yine güncelle)
+    const fastRole = (sessionStorage.getItem('klbk_role') || localStorage.getItem('klbk_role') || '').toLowerCase().trim();
+    const isFastAdmin = fastRole === 'admin' || fastRole === 'master' || fastRole === 'idareci' || fastRole === 'mudur' || fastRole === 'mudur_basyardimcisi' || fastRole === 'mudur_yardimcisi';
+    const cachedPermRaw = sessionStorage.getItem('klbk_cached_app_permissions');
+    if (isFastAdmin || cachedPermRaw) {
+        clearTimeout(safetyTimer);
+        removeHideStyle();
+    }
+
     try {
         const controller = new AbortController();
         const fetchTimeout = setTimeout(() => controller.abort(), 2500);
@@ -70,6 +79,7 @@
 
         if (res.ok) {
             const data = await res.json();
+            try { sessionStorage.setItem('klbk_cached_app_permissions', JSON.stringify(data || {})); } catch (e) {}
             
             // Map obfuscated Vercel URLs to their canonical HTML files
             const urlMap = {

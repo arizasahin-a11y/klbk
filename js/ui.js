@@ -56,14 +56,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // --- Cloud Sync ---
-    // Fetch user's data from Supabase before rendering the dashboard
+    // --- Cloud Sync (Hızlı Önbellek + Paralel Arka Plan Eşitleme) ---
     console.log("%c DIAGNOSIS: Path is " + path, "color: blue; font-weight: bold; font-size: 14px;");
-    await DataManager.initCloud();
-    
-    // Fetch school teachers for assignment calculations
-    if (DataManager.getSchoolTeachers) {
-        window.globalTeachersDb = await DataManager.getSchoolTeachers();
+    const hadLocalCache = (typeof DataManager.hydrateFromLocalCache === 'function') && DataManager.hydrateFromLocalCache();
+    if (hadLocalCache) {
+        try {
+            const cachedTeachers = localStorage.getItem('klbk_cached_teachers_db');
+            if (cachedTeachers) window.globalTeachersDb = JSON.parse(cachedTeachers);
+        } catch (e) {}
+        // Önbellekten ekranı milisaniyeler içinde aç, buluttan taze veriyi paralel olarak arka planda çek
+        Promise.all([
+            DataManager.initCloud(true),
+            DataManager.getSchoolTeachers ? DataManager.getSchoolTeachers() : Promise.resolve(null)
+        ]).then(([_, freshTeachers]) => {
+            if (freshTeachers) window.globalTeachersDb = freshTeachers;
+            if (Date.now() - (window._lastLocalChangeTime || 0) >= 5000) {
+                const currentHash = JSON.stringify(DataManager.getExamSessions());
+                if (currentHash !== window._lastSyncHash) {
+                    window._lastSyncHash = currentHash;
+                    if (typeof window.renderExamSessionsList === 'function') window.renderExamSessionsList();
+                }
+                const activeNav = document.querySelector('.nav-item.active');
+                const activeTarget = activeNav ? activeNav.getAttribute('data-target') : '';
+                if (activeTarget === 'view-dashboard' && typeof updateDashboardStats === 'function') updateDashboardStats();
+                if (activeTarget === 'view-students' && typeof updateClassesList === 'function') updateClassesList();
+                if (activeTarget === 'view-classrooms' && typeof updateClassroomsList === 'function') updateClassroomsList();
+            }
+        }).catch(err => console.warn("Arka plan eşitleme uyarısı:", err));
+    } else {
+        // İlk açılış (önbellek boş): bulut verisi ve öğretmen listesini sıralı değil PARALEL çek
+        const [_, freshTeachers] = await Promise.all([
+            DataManager.initCloud(),
+            DataManager.getSchoolTeachers ? DataManager.getSchoolTeachers() : Promise.resolve({})
+        ]);
+        window.globalTeachersDb = freshTeachers || {};
     }
     
     // Check what was loaded
@@ -410,9 +436,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             // Refresh view specific data conditionally
-            if (targetViewId === 'view-dashboard') setTimeout(() => updateDashboardStats(), 50);
-            if (targetViewId === 'view-students') setTimeout(() => updateClassesList(), 50);
-            if (targetViewId === 'view-school') setTimeout(() => loadSchoolSettings(), 50);
+            if (targetViewId === 'view-dashboard') setTimeout(() => updateDashboardStats(), 20);
+            if (targetViewId === 'view-students') setTimeout(() => updateClassesList(), 20);
+            if (targetViewId === 'view-classrooms') setTimeout(() => updateClassroomsList(), 20);
+            if (targetViewId === 'view-school') setTimeout(() => loadSchoolSettings(), 20);
 
             // Update Browser URL (Hash based for easy refresh)
             window.location.hash = targetViewId;
@@ -450,13 +477,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
-        // Hide loader with a slight delay to ensure rendering is smooth
+        // Veri hazır olduğu anda yükleme ekranını yapay 500ms gecikme olmadan hemen kaldır
         if (loader) {
-            setTimeout(() => {
+            requestAnimationFrame(() => {
                 loader.classList.add('fade-out');
-                // Remove from DOM after transition
-                setTimeout(() => loader.remove(), 600);
-            }, 500);
+                setTimeout(() => loader.remove(), 350);
+            });
         }
     }
 
@@ -2972,11 +2998,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- 10. Exam Session Wizard Logic --- (MOVED TO ui_modules/ui_exam_management.js)
 
 
-    // Init Calls (kept here for backward compatibility, primary init is near top)
-    updateDashboardStats();
-    updateClassesList();
-    updateClassroomsList();
+    // Init Calls: İlk açılışta yalnızca aktif olan sekmenin ağır DOM listesini çiz, diğerlerini sekme tıklandığında veya boşta (idle) hazırla
     window.renderExamSessionsList();
+    setTimeout(() => {
+        updateDashboardStats();
+        const activeNav = document.querySelector('.nav-item.active');
+        const activeTarget = activeNav ? activeNav.getAttribute('data-target') : 'view-exam';
+        if (activeTarget === 'view-students') updateClassesList();
+        if (activeTarget === 'view-classrooms') updateClassroomsList();
+    }, 50);
 
     // --- 11. Custom Global Class Bulk Assignment Methods ---
     window.assignSubjectsToClass = function (className) {
@@ -3771,14 +3801,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         setInterval(async () => {
+            // Arka plan (görünmeyen) sekmedeyken gereksiz indirme yapma
+            if (document.hidden) return;
             const sessionsTab = document.getElementById('view-exam');
+            const wizModal = document.getElementById('examWizardModal');
+            const isWizardOpen = wizModal && !wizModal.classList.contains('hidden');
             
             // Skip sync if a local change was made recently (wait for cloud to catch up)
             if (Date.now() - (window._lastLocalChangeTime || 0) < 15000) return;
 
-            // Sadece Sınav Dağıtımı sekmesi aktifse ve modal açık değilse yenile (UI akışını bozmamak için)
-            if (sessionsTab && !sessionsTab.classList.contains('hidden') && !document.querySelector('.swal2-container')) {
-                await DataManager.initCloud();
+            // Sadece Sınav Dağıtımı sekmesi aktifse ve herhangi bir modal açık değilse yenile
+            if (sessionsTab && !sessionsTab.classList.contains('hidden') && !isWizardOpen && !document.querySelector('.swal2-container')) {
+                await DataManager.initCloud(true);
                 const currentHash = JSON.stringify(DataManager.getExamSessions());
                 if (currentHash !== window._lastSyncHash) {
                     window._lastSyncHash = currentHash;
@@ -3786,7 +3820,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (typeof window.renderExamSessionsList === 'function') window.renderExamSessionsList();
                 }
             }
-        }, 5000); // Admin dashboard için 5 saniye yeterli
+        }, 25000); // Tam veritabanı eşitlemesi için 25 saniye (sekme aktifken) yeterli
 
         (async function preFetchFonts() {
             const fonts = ['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/fonts/Roboto/Roboto-Medium.ttf'];

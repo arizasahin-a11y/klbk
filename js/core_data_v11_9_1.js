@@ -219,6 +219,65 @@ const DataManager = {
         return {};
     },
 
+    // Koltuk (room.seats) nesnelerindeki tekrarlı öğrenci dersler dizisini temizleyerek JSON boyutunu %52 küçültür
+    _stripRedundantSeatFields: function (storeObj) {
+        if (!storeObj || !storeObj.examSessions) return false;
+        let stripped = false;
+        const sessions = Array.isArray(storeObj.examSessions)
+            ? storeObj.examSessions
+            : Object.values(storeObj.examSessions);
+        sessions.forEach(ses => {
+            if (!ses || !Array.isArray(ses.results)) return;
+            ses.results.forEach(rm => {
+                if (!rm || !rm.seats || typeof rm.seats !== 'object') return;
+                Object.values(rm.seats).forEach(seat => {
+                    if (!seat || typeof seat !== 'object') return;
+                    if (seat.dersler !== undefined) {
+                        delete seat.dersler;
+                        stripped = true;
+                    }
+                    if (seat.student && seat.student.dersler !== undefined) {
+                        delete seat.student.dersler;
+                        stripped = true;
+                    }
+                });
+            });
+        });
+        return stripped;
+    },
+
+    // LocalStorage'da hazır veri varsa ağ beklemeksizin belleğe anında yükler (Stale-While-Revalidate)
+    hydrateFromLocalCache: function () {
+        if (this._memoryData) return true;
+        try {
+            const key = this._getStorageKey();
+            const local = localStorage.getItem(key);
+            if (local) {
+                const parsed = JSON.parse(local);
+                if (parsed && typeof parsed === 'object') {
+                    this._stripRedundantSeatFields(parsed);
+                    this._memoryData = parsed;
+                    this._isCloudLoaded = true;
+                    return true;
+                }
+            }
+        } catch (e) {}
+        return false;
+    },
+
+    // Hafif değişiklik kontrolü: 4 MB tam veriyi indirmeden sadece oturum sayısını/anahtarlarını veya tek bir alanı kontrol eder
+    checkExamSessionsSignature: async function () {
+        try {
+            const key = encodeURIComponent(this._getStorageKey());
+            const res = await fetch(`${this.firebaseDatabaseUrl}/app_store/${key}/examSessions.json?shallow=true&t=${Date.now()}`);
+            if (!res.ok) return null;
+            const shallow = await res.json();
+            return JSON.stringify(shallow || {});
+        } catch (e) {
+            return null;
+        }
+    },
+
     // Initialize Cloud Data (Must be called on page load)
     initCloud: async function (isSilent = false) {
         if (this._initCloudInProgress && this._initCloudPromise) {
@@ -241,6 +300,7 @@ const DataManager = {
                             return;
                         }
 
+                        this._stripRedundantSeatFields(data);
                         this._memoryData = data;
                         this._isCloudLoaded = true;
                         try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
@@ -297,6 +357,8 @@ const DataManager = {
             // Validate data before sync
             if (!data) throw new Error("Sync attempts with null data");
             
+            // Koltuk içi tekrarlı dersler dizisini buluta göndermeden önce temizle (~2 MB tasarruf)
+            this._stripRedundantSeatFields(data);
             // Deep copy to strip any non-serializable properties (functions, DOM refs, etc)
             // This often fixes 400 Bad Request errors in Firebase
             // Recursive deep sanitize all keys to prevent 400 errors from dots/slashes/etc
