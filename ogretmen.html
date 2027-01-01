@@ -5687,7 +5687,7 @@
 
                         const copiedPages = await mergedPdf.copyPages(sourceDoc, indicesToCopy);
                         const firstCopiedPage = copiedPages[0];
-                        const { width } = firstCopiedPage.getSize();
+                        const { width, height } = firstCopiedPage.getSize();
                         const sf = width / A4W;
 
                         await window.renderStudentPDFHeader(mergedPdf, firstCopiedPage, {
@@ -5703,6 +5703,12 @@
 
                         copiedPages.forEach(p => mergedPdf.addPage(p));
                         totalPages += copiedPages.length;
+
+                        // Arkalı önlü yazdırma için tek sayfa adedine sahip yedek kağıtların sonuna boş sayfa ekle
+                        if (copiedPages.length % 2 !== 0) {
+                            mergedPdf.addPage([width || A4W, height || A4H]);
+                            totalPages += 1;
+                        }
                     }
                     sourceDoc = null;
                 }

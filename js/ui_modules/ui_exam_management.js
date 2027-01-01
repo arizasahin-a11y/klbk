@@ -2293,6 +2293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         `).join('');
 
+        let preSpareWin = null;
         Swal.fire({
             title: '<div style="display:flex; align-items:center; gap:10px; justify-content:center;"><i class="fa-solid fa-copy" style="color:var(--primary);"></i> <span>Yedek Kağıt Yazdır (v5.0)</span></div>',
             width: Math.min(520, window.innerWidth - 30),
@@ -2318,6 +2319,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             cancelButtonText: 'İptal',
             confirmButtonColor: '#4f46e5',
             reverseButtons: true,
+            didOpen: () => {
+                const confirmBtnEl = Swal.getConfirmButton();
+                if (confirmBtnEl) {
+                    confirmBtnEl.addEventListener('click', () => {
+                        let anyCount = false;
+                        document.querySelectorAll('.spare-count-input').forEach(inp => {
+                            if ((parseInt(inp.value) || 0) > 0) anyCount = true;
+                        });
+                        if (anyCount && (!preSpareWin || preSpareWin.closed)) {
+                            try {
+                                preSpareWin = window.open('', '_blank');
+                                if (preSpareWin && preSpareWin.document) {
+                                    preSpareWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Yedek Kağıtlar Hazırlanıyor...</title></head><body style="font-family:Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#525659;color:#fff;font-weight:700;font-size:1.1rem;">Yedek soru kağıtları hazırlanıyor, lütfen bekleyin...</body></html>');
+                                    preSpareWin.document.close();
+                                }
+                            } catch (e) { preSpareWin = null; }
+                        }
+                    }, true);
+                }
+            },
             preConfirm: () => {
                 const items = [];
                 document.querySelectorAll('.spare-count-input').forEach(inp => {
@@ -2328,16 +2349,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     Swal.showValidationMessage('Lütfen en az bir ders için adet giriniz.');
                     return false;
                 }
-                return { sessionId, items };
+                return { sessionId, items, preSpareWin };
             }
         }).then(result => {
             if (result.isConfirmed && result.value) {
-                window.printSparePapers(result.value.sessionId, result.value.items);
+                window.printSparePapers(result.value.sessionId, result.value.items, result.value.preSpareWin);
+            } else if (preSpareWin && !preSpareWin.closed) {
+                try { preSpareWin.close(); } catch (e) {}
             }
         });
     };
 
-    window.printSparePapers = async function (sessionId, items) {
+    window.printSparePapers = async function (sessionId, items, preSpareWin = null) {
         const A4W = 595.28, A4H = 841.89;
         const pdfLib = window.PDFLib;
         const PDFDocument = pdfLib.PDFDocument;
@@ -2364,6 +2387,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (missingSubjects.length > 0) {
             if (validItems.length === 0) {
+                if (preSpareWin && !preSpareWin.closed) { try { preSpareWin.close(); } catch (e) {} }
                 Swal.fire({
                     title: 'Soru Kağıdı Bulunamadı',
                     html: `Seçilen derslerin hiçbirinde soru kağıdı yüklenmemiş:<br><br><b>${missingSubjects.join('<br>')}</b>`,
@@ -2380,7 +2404,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     cancelButtonText: 'İptal',
                     confirmButtonColor: '#4f46e5'
                 });
-                if (!result.isConfirmed) return;
+                if (!result.isConfirmed) {
+                    if (preSpareWin && !preSpareWin.closed) { try { preSpareWin.close(); } catch (e) {} }
+                    return;
+                }
             }
         }
 
@@ -2466,7 +2493,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     const copiedPages = await mergedPdf.copyPages(sourceDoc, indicesToCopy);
                     const firstCopiedPage = copiedPages[0];
-                    const { width } = firstCopiedPage.getSize();
+                    const { width, height } = firstCopiedPage.getSize();
                     const sf = width / A4W;
 
                     // v5.0 STERILE HEADER (No Student Data)
@@ -2483,6 +2510,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     copiedPages.forEach(p => mergedPdf.addPage(p));
                     totalPages += copiedPages.length;
+
+                    // Arkalı önlü yazdırma için tek sayfa adedine sahip yedek kağıtların sonuna boş sayfa ekle
+                    if (copiedPages.length % 2 !== 0) {
+                        mergedPdf.addPage([width || A4W, height || A4H]);
+                        totalPages += 1;
+                    }
                 }
                 // Ensure sourceDoc is nullified after use to help with garbage collection
                 sourceDoc = null;
@@ -2493,7 +2526,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const blob = new Blob([pdfBytes], { type: 'application/pdf' });
                 const url = URL.createObjectURL(blob);
                 Swal.close();
-                if (window.openSafePdf) {
+                if (preSpareWin && !preSpareWin.closed) {
+                    preSpareWin.location.href = url;
+                } else if (window.openSafePdf) {
                     window.openSafePdf(url, 'Yedek Soru Kağıtları');
                 } else {
                     const win = window.open(url, '_blank');
@@ -2509,9 +2544,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 }
             } else {
+                if (preSpareWin && !preSpareWin.closed) { try { preSpareWin.close(); } catch (e) {} }
                 Swal.close();
             }
         } catch (err) {
+            if (preSpareWin && !preSpareWin.closed) { try { preSpareWin.close(); } catch (e) {} }
             console.error('Yedek kağıt hatası:', err);
             Swal.fire('Hata', 'Yedek kağıtlar hazırlanırken bir sorun oluştu: ' + err.message, 'error');
         }
