@@ -507,23 +507,7 @@
             trustedBaseTime = Date.now();
             performanceAtSync = performance.now();
 
-            // Run initial load (Cloud Data) instantly!
-            try {
-                if (statusEl) {
-                    statusEl.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Veriler Yükleniyor...';
-                    statusEl.style.color = 'var(--primary)';
-                }
-                await DataManager.initCloud();
-                lastSyncSessions = JSON.stringify(DataManager.getExamSessions().filter(s => s.isPublished));
-            } catch (err) {
-                console.error("Initial Cloud load failed:", err);
-            }
-
-            // Render UI instantly!
-            if (statusEl) statusEl.classList.add('hidden');
-            document.body.style.visibility = 'visible';
-
-            // First load from local cache if available so UI renders immediately with teachers
+            // 1. Önbellekten anında yükle (0 ms bekleme ile ekranı çiz)
             try {
                 const cachedTeachers = localStorage.getItem('klbk_cached_teachers_db');
                 if (cachedTeachers) {
@@ -531,27 +515,60 @@
                 }
             } catch (e) {}
 
-            if (window.DataManager && window.DataManager.getSchoolTeachers) {
-                try {
-                    const db = await window.DataManager.getSchoolTeachers();
-                    if (db && Object.keys(db).length > 0) {
-                        window.globalTeachersDb = db;
-                    }
-                } catch (err) {
-                    console.error("Initial getSchoolTeachers failed:", err);
-                }
-            }
+            const hadLocalCache = (typeof DataManager.hydrateFromLocalCache === 'function') && DataManager.hydrateFromLocalCache();
+            if (hadLocalCache) {
+                if (statusEl) statusEl.classList.add('hidden');
+                document.body.style.visibility = 'visible';
+                lastSyncSessions = JSON.stringify(DataManager.getExamSessions().filter(s => s.isPublished));
+                try { renderExams(); } catch (e) { console.error("Cached renderExams failed:", e); }
+                try { if (typeof renderPublishedFiles === 'function') renderPublishedFiles(); } catch (e) {}
 
-            try { renderExams(); } catch (e) { console.error("Initial renderExams failed:", e); }
-            try { if (typeof renderPublishedFiles === 'function') renderPublishedFiles(); } catch (e) { console.error(e); }
+                // Arka planda bulut verisi ve öğretmen listesini paralel güncelle
+                Promise.all([
+                    DataManager.initCloud(true),
+                    (window.DataManager && window.DataManager.getSchoolTeachers) ? window.DataManager.getSchoolTeachers() : Promise.resolve(null)
+                ]).then(([_, freshTeachers]) => {
+                    if (freshTeachers && Object.keys(freshTeachers).length > 0) {
+                        window.globalTeachersDb = freshTeachers;
+                    }
+                    const freshJson = JSON.stringify(DataManager.getExamSessions().filter(s => s.isPublished));
+                    if (freshJson !== lastSyncSessions || freshTeachers) {
+                        lastSyncSessions = freshJson;
+                        try { renderExams(); } catch (e) {}
+                        try { if (typeof renderPublishedFiles === 'function') renderPublishedFiles(); } catch (e) {}
+                    }
+                }).catch(err => console.warn("Background initial sync warning:", err));
+            } else {
+                // İlk açılış (önbellek boş): bulut verisi ve öğretmen listesini sıralı değil PARALEL çek
+                if (statusEl) {
+                    statusEl.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Veriler Yükleniyor...';
+                    statusEl.style.color = 'var(--primary)';
+                }
+                try {
+                    const [_, freshTeachers] = await Promise.all([
+                        DataManager.initCloud(),
+                        (window.DataManager && window.DataManager.getSchoolTeachers) ? window.DataManager.getSchoolTeachers() : Promise.resolve(null)
+                    ]);
+                    if (freshTeachers && Object.keys(freshTeachers).length > 0) {
+                        window.globalTeachersDb = freshTeachers;
+                    }
+                    lastSyncSessions = JSON.stringify(DataManager.getExamSessions().filter(s => s.isPublished));
+                } catch (err) {
+                    console.error("Initial Cloud load failed:", err);
+                }
+                if (statusEl) statusEl.classList.add('hidden');
+                document.body.style.visibility = 'visible';
+                try { renderExams(); } catch (e) { console.error("Initial renderExams failed:", e); }
+                try { if (typeof renderPublishedFiles === 'function') renderPublishedFiles(); } catch (e) { console.error(e); }
+            }
             
             if (timerInterval) clearInterval(timerInterval);
             timerInterval = setInterval(updateAllTimers, 1000);
             
-            // Set sync interval
+            // Arka plan eşitleme aralığı (her 2 saniyede 2 MB indirmek yerine 10 saniyede bir hafif kontrol)
             if (!window.hasSyncInterval) {
                 window.hasSyncInterval = true;
-                setInterval(backgroundSync, 2000);
+                setInterval(backgroundSync, 10000);
             }
 
             // Fetch high-accuracy internet clock asynchronously in the background!

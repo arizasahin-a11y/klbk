@@ -1261,7 +1261,7 @@
             const tel = document.getElementById('i_tel').value.trim();
             if (!no || !tel) return alert("Eksik bilgi!");
             try {
-                const res = await fetch("veritabani.json");
+                const res = await fetch("data/veritabani.json");
                 if (!res.ok) throw new Error(`Sunucu Hatası: ${res.status}`);
 
                 const db = await res.json();

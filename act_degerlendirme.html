@@ -1148,7 +1148,7 @@
                     fetch(`/calismaGetir?isim=${qqqName}`),
                     fetch(`/calismaGetir?isim=qwx${State.pCalisma}`),
                     fetch(`/calismaGetir?isim=www_${State.pCalisma}`),
-                    fetch('/veritabani.json')
+                    fetch('/data/veritabani.json')
                 ]);
 
                 const qqqData = await rQ.json().catch(() => ({}));
@@ -1313,7 +1313,7 @@
         const TeacherApp = {
             db: null,
             setup: async () => {
-                const rDb = await fetch('veritabani.json');
+                const rDb = await fetch('data/veritabani.json');
                 TeacherApp.db = await rDb.json();
 
                 const r = await fetch('/listeCalismalar');

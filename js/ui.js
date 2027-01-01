@@ -38,19 +38,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isLoginPage = path.includes('k9x7v2m4');
     
     if (!isLoginPage) {
-        const isLoggedIn = sessionStorage.getItem('klbk_isLoggedIn');
+        if (window.KlbkSession && typeof window.KlbkSession.restoreToSession === 'function') {
+            window.KlbkSession.restoreToSession();
+        }
+        const isLoggedIn = sessionStorage.getItem('klbk_isLoggedIn') === 'true' || localStorage.getItem('klbk_isLoggedIn') === 'true';
         if (!isLoggedIn) {
             sessionStorage.setItem('klbk_intended_url', window.location.pathname);
             window.location.href = '/enter.html';
             return;
         }
         
-        // Enforce Admin Access for Dashboard
+        // Enforce Admin/İdareci Access for Dashboard
         if (isDashboard) {
-            const currentRole = sessionStorage.getItem('klbk_role') || '';
-            if (currentRole !== 'admin' && currentRole !== 'idareci' && currentRole !== 'master') {
+            const currentRole = (sessionStorage.getItem('klbk_role') || localStorage.getItem('klbk_role') || '').toLowerCase().trim();
+            const allowedAdminRoles = ['admin', 'idareci', 'master', 'mudur', 'mudur_basyardimcisi', 'mudur_yardimcisi'];
+            if (!allowedAdminRoles.includes(currentRole)) {
                 // Not authorized to view dashboard
-                window.location.href = '/security_error.html';
+                window.location.href = '/security_error';
                 return;
             }
         }
@@ -138,9 +142,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- Logout Action ---
     document.getElementById('logoutBtn').addEventListener('click', () => {
-        sessionStorage.clear();
+        if (window.DataManager && typeof window.DataManager.logout === 'function') {
+            window.DataManager.logout('manual');
+        } else {
+            if (window.KlbkSession && typeof window.KlbkSession.clearAll === 'function') window.KlbkSession.clearAll();
+            sessionStorage.clear();
             localStorage.removeItem('klbk_currentUser');
+            localStorage.removeItem('klbk_isLoggedIn');
             window.location.href = 'enter.html?logout=true';
+        }
     });
 
     // --- Global Reset Rules Action ---

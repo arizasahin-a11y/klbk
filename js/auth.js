@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 storeKey: storeKey,
                 role: role,
                 timestamp: Date.now(),
-                expiresAt: Date.now() + (8 * 60 * 60 * 1000) // 8 saat (Öğretmen ve Admin token süresi)
+                expiresAt: Date.now() + (10 * 365 * 24 * 60 * 60 * 1000) // 10 yıl (Kullanıcı çıkış yapana kadar kalıcı)
             };
             
             await fetch(`${firebaseDatabaseUrl}/app_store/active_sessions/${token}.json`, {
@@ -146,80 +146,62 @@ document.addEventListener('DOMContentLoaded', () => {
     // Check for logout request via URL parameter
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('logout') === 'true') {
+        if (window.KlbkSession && typeof window.KlbkSession.clearAll === 'function') {
+            window.KlbkSession.clearAll();
+        }
         sessionStorage.clear();
         localStorage.removeItem('klbk_currentUser');
         localStorage.removeItem('klbk_isLoggedIn');
+        localStorage.removeItem('klbk_faaliyet_isLoggedIn');
+        localStorage.removeItem('klbk_role');
+        localStorage.removeItem('klbk_session_token');
+        localStorage.removeItem('klbk_sessionToken');
         localStorage.removeItem('klbk_persistent_session');
         // Clean the URL and perform a hard redirect to prevent ghost sessions
         window.location.href = 'enter.html';
         return;
     }
 
-    // Restore persistent session
+    // Restore persistent session (No inactivity/day timeout for teacher, admin, and idareci)
     const persistentSession = localStorage.getItem('klbk_persistent_session');
     if (persistentSession && urlParams.get('logout') !== 'true') {
         try {
             const data = JSON.parse(persistentSession);
-            const loginDate = new Date(data.klbk_loginTime);
-            const now = new Date();
-            const diffDays = (now - loginDate) / (1000 * 60 * 60 * 24);
-
-            const lastActivity = parseInt(localStorage.getItem('klbk_last_activity') || '0', 10);
-            const loginTimeMs = loginDate ? loginDate.getTime() : 0;
-            const refTime = lastActivity || loginTimeMs;
-            const FIREBASE_SESSION_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 saat (Öğretmen ve Admin)
-            if (!refTime || (now.getTime() - refTime) >= FIREBASE_SESSION_TIMEOUT_MS) {
-                console.warn("Persistent session expired due to inactivity (> 8 hours).");
-                localStorage.removeItem('klbk_persistent_session');
-                localStorage.removeItem('klbk_isLoggedIn');
-                localStorage.removeItem('klbk_session_token');
-                sessionStorage.clear();
-                return;
-            }
-            if (diffDays < 30) {
+            const roleCheck = String(data.klbk_role || localStorage.getItem('klbk_role') || 'ogretmen').toLowerCase().trim();
+            if (roleCheck !== 'student' && roleCheck !== 'ogrenci') {
                 // Restore session
                 for (const [key, value] of Object.entries(data)) {
-                    sessionStorage.setItem(key, value);
+                    if (value !== null && value !== undefined && value !== '') {
+                        sessionStorage.setItem(key, String(value));
+                    }
                 }
                 sessionStorage.setItem('klbk_isLoggedIn', 'true');
-            sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'true');
+                sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'true');
 
-                // Auto-redirect if not coming from a "Back" action
-                // We check if we are on the login page and NOT explicitly logging out
-                const role = (data.klbk_role || '').toLowerCase().trim();
+                const role = roleCheck;
                 const currentPath = window.location.pathname;
 
                 if (currentPath.includes('yoklama_idareci') && (role === 'admin' || role === 'master' || role === 'idareci' || role === 'mudur' || role === 'mudur_basyardimcisi' || role === 'mudur_yardimcisi')) {
-                    // Do not auto-redirect away from yoklama_idareci if they are authorized for it.
-                    // Instead, just clear the last_redirect to ensure normal behavior.
                     sessionStorage.removeItem('klbk_last_redirect');
                 } else if (currentPath.includes('enter.html') || currentPath === '/') {
-                    // Do not auto-redirect away from enter.html (portal).
                     sessionStorage.removeItem('klbk_last_redirect');
                     const intended = sessionStorage.getItem('klbk_intended_url');
                     if (intended && intended !== '/enter.html' && intended !== '/index.html' && intended !== '/') {
                         sessionStorage.removeItem('klbk_intended_url');
                         window.location.href = intended;
                     }
-                    // We don't reload here because enter.html's own script will show the portal UI
-                    // since we just populated sessionStorage.
                 } else if (currentPath.endsWith('index.html') || currentPath.endsWith('k9x7v2m4')) {
                     let targetUrl = '/enter.html';
-                    
-                    // Sadece giriş (login) sayfasındaysak ve aktif oturum varsa enter.html portalına yönlendir
                     const lastRedirect = sessionStorage.getItem('klbk_last_redirect');
                     if (lastRedirect !== targetUrl) {
                         sessionStorage.setItem('klbk_last_redirect', targetUrl);
                         window.location.href = targetUrl;
                     }
                 }
-                return; 
-            } else {
-                localStorage.removeItem('klbk_persistent_session');
+                return;
             }
         } catch (e) {
             console.error("Persistent session restore failed", e);
-            localStorage.removeItem('klbk_persistent_session');
         }
     }
 
@@ -415,29 +397,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     // ---------------------------------
 
-                    // Handle Remember Me (Persistent Session)
-                    if (rememberMeCheckbox && rememberMeCheckbox.checked) {
+                    // Öğretmen, Admin ve İdareci kullanıcılarını çıkış yapana kadar her zaman kalıcı tut
+                    const roleForPersist = userData.role || 'ogretmen';
+                    if (!rememberMeCheckbox || rememberMeCheckbox.checked) {
                         localStorage.setItem('klbk_rememberedUser', username);
-
-                        // Save full session to localStorage for persistence (Except students)
-                        const role = userData.role || 'ogretmen';
-                        if (role !== 'student' && role !== 'ogrenci') {
-                                const sessionData = {
-                                    klbk_currentUser: username,
-                                    klbk_name: formatTeacherName(userData.name || username),
-                                    klbk_schoolName: userData.schoolName || '',
-                                    klbk_storeKey: userData.storeKey || (`klbk_data_${username}`),
-                                    klbk_role: role,
-                                    klbk_loginTime: new Date().toISOString()
-                                };
-                            if (userData.branch) {
-                                sessionData.klbk_branch = userData.branch;
-                            }
-                            localStorage.setItem('klbk_persistent_session', JSON.stringify(sessionData));
-                        }
-                    } else {
-                        localStorage.removeItem('klbk_rememberedUser');
-                        localStorage.removeItem('klbk_persistent_session');
                     }
 
                     // Clear stale tokens to prevent permission leaks across apps
@@ -447,35 +410,60 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (intendedUrl) sessionStorage.setItem('klbk_intended_url', intendedUrl);
                     if (lastRedirectUrl) sessionStorage.setItem('klbk_last_redirect', lastRedirectUrl);
 
+                    const formattedName = formatTeacherName(userData.name || username);
+                    const computedStoreKey = userData.storeKey || (`klbk_data_${username}`);
+                    const loginIso = new Date().toISOString();
+
                     // Setup session
                     sessionStorage.setItem('klbk_isLoggedIn', 'true');
                     sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'true');
                     sessionStorage.setItem('klbk_currentUser', username);
-                    sessionStorage.setItem('klbk_name', formatTeacherName(userData.name || username));
+                    sessionStorage.setItem('klbk_name', formattedName);
                     sessionStorage.setItem('klbk_schoolName', userData.schoolName || '');
-                    sessionStorage.setItem('klbk_storeKey', userData.storeKey || (`klbk_data_${username}`));
-                    sessionStorage.setItem('klbk_role', userData.role || 'ogretmen');
+                    sessionStorage.setItem('klbk_storeKey', computedStoreKey);
+                    sessionStorage.setItem('klbk_role', roleForPersist);
                     sessionStorage.setItem('klbk_gender', userData.gender || 'erkek');
                     if (userData.branch) {
                         sessionStorage.setItem('klbk_branch', userData.branch);
                     }
-                    sessionStorage.setItem('klbk_loginTime', new Date().toISOString());
+                    sessionStorage.setItem('klbk_loginTime', loginIso);
                     localStorage.setItem('klbk_last_activity', Date.now().toString());
 
                     // === SECURITY: Save server-generated session token ===
+                    const sessionToken = loginData.token || '';
                     try {
-                        const sessionToken = loginData.token;
                         if (sessionToken) {
                             sessionStorage.setItem('klbk_session_token', sessionToken);
-                            sessionStorage.setItem('klbk_sessionToken', sessionToken); // backward compatibility
-                            
-                            if (rememberMeCheckbox && rememberMeCheckbox.checked) {
-                                localStorage.setItem('klbk_session_token', sessionToken);
-                            }
+                            sessionStorage.setItem('klbk_sessionToken', sessionToken);
                             console.log('✓ Secure session token received and stored');
                         }
                     } catch (e) {
                         console.error('Session token storage failed:', e);
+                    }
+
+                    // Personel rollerini (öğretmen, admin, idareci vb.) Çıkış yapana kadar localStorage'da daima sakla
+                    const normRole = String(roleForPersist).toLowerCase().trim();
+                    if (normRole !== 'student' && normRole !== 'ogrenci') {
+                        const persistentData = {
+                            klbk_isLoggedIn: 'true',
+                            klbk_faaliyet_isLoggedIn: 'true',
+                            klbk_currentUser: username,
+                            klbk_name: formattedName,
+                            klbk_schoolName: userData.schoolName || '',
+                            klbk_storeKey: computedStoreKey,
+                            klbk_role: roleForPersist,
+                            klbk_gender: userData.gender || 'erkek',
+                            klbk_loginTime: loginIso
+                        };
+                        if (userData.branch) persistentData.klbk_branch = userData.branch;
+                        if (sessionToken) {
+                            persistentData.klbk_session_token = sessionToken;
+                            persistentData.klbk_sessionToken = sessionToken;
+                        }
+                        for (const [pk, pv] of Object.entries(persistentData)) {
+                            localStorage.setItem(pk, pv);
+                        }
+                        localStorage.setItem('klbk_persistent_session', JSON.stringify(persistentData));
                     }
 
                     // Redirect logic

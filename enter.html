@@ -885,48 +885,16 @@
             }
         });
 
-        async function loadPortalLinks(isAdmin) {
-            let appPermissions = {};
-            try {
-                const [resLinks, resPerms] = await Promise.all([
-                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_teacher_links.json?_=${Date.now()}`, {
-                        headers: {
-                            'Cache-Control': 'no-cache',
-                            'Pragma': 'no-cache'
-                        }
-                    }),
-                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_app_permissions.json?_=${Date.now()}`, {
-                        headers: {
-                            'Cache-Control': 'no-cache',
-                            'Pragma': 'no-cache'
-                        }
-                    })
-                ]);
-                
-                if (resLinks.ok) {
-                    const data = await resLinks.json();
-                    if (data && data.links) {
-                        if (Array.isArray(data.links)) {
-                            portalLinks = data.links.filter(l => l != null);
-                        } else if (typeof data.links === 'object') {
-                            portalLinks = Object.values(data.links).filter(l => l != null);
-                        } else {
-                            portalLinks = [];
-                        }
-                    }
-                }
-                
-                if (resPerms.ok) {
-                    appPermissions = await resPerms.json() || {};
-                }
-            } catch (err) {
-                console.error("Linkler ve yetkiler alınamadı:", err);
+        function applyAndRenderPortalLinks(rawLinks, appPermissions, isAdmin) {
+            let list = [];
+            if (Array.isArray(rawLinks)) {
+                list = rawLinks.filter(l => l != null);
+            } else if (rawLinks && typeof rawLinks === 'object') {
+                list = Object.values(rawLinks).filter(l => l != null);
             }
 
-            // Sadece veritabanından gelen portalLinks kullanılır. (Güvenlik amaçlı tüm linkler veritabanında tutulur)
-            
-            if (!portalLinks.some(l => l && l.url && l.url.toLowerCase().includes('exampoint'))) {
-                portalLinks.push({
+            if (!list.some(l => l && l.url && l.url.toLowerCase().includes('exampoint'))) {
+                list.push({
                     id: 'exampoint_default',
                     title: 'Sınav Notu İşleme Ekranı',
                     desc: 'Sesli komutla hızlı sınav ve soru bazlı puan giriş ekranı',
@@ -937,8 +905,8 @@
                 });
             }
 
-            if (!portalLinks.some(l => l && l.url && l.url.toLowerCase().includes('du.html'))) {
-                portalLinks.push({
+            if (!list.some(l => l && l.url && l.url.toLowerCase().includes('du.html'))) {
+                list.push({
                     id: 'du_default',
                     title: 'Dijital Ödev Dosya Aktarma Sistemi',
                     desc: 'Öğretmen ödev tanımlama, yayınlama ve bulut dosya aktarma ayarları',
@@ -949,8 +917,8 @@
                 });
             }
 
-            if (!portalLinks.some(l => l && l.url && l.url.toLowerCase().includes('kf.html'))) {
-                portalLinks.push({
+            if (!list.some(l => l && l.url && l.url.toLowerCase().includes('kf.html'))) {
+                list.push({
                     id: 'kf_default',
                     title: 'Katılım Formu Sistemi',
                     desc: 'Etkinlik, gezi ve çalışmalar için öğrenci katılım formu oluşturma ve yanıt takibi',
@@ -961,22 +929,20 @@
                 });
             }
 
-            // Deduplicate links by URL so duplicate cards never show up
             const seenUrls = new Set();
-            portalLinks = portalLinks.filter(link => {
+            list = list.filter(link => {
                 if (!link || !link.url || seenUrls.has(link.url)) return false;
                 seenUrls.add(link.url);
                 return true;
             });
 
-            // Master.html'de genel erişime kapatılan (sadece idarecilere veya atanmış kişilere açık) linkleri filtrele
             const currentUser = sessionStorage.getItem('klbk_currentUser') || localStorage.getItem('klbk_currentUser');
-            portalLinks = portalLinks.filter(link => {
+            portalLinks = list.filter(link => {
                 let dbKey = link.url;
                 if (dbKey.startsWith('/')) dbKey = dbKey.substring(1);
                 dbKey = dbKey.replace(/\./g, '_');
                 
-                const perm = appPermissions[dbKey];
+                const perm = appPermissions && appPermissions[dbKey];
                 if (perm) {
                     let isAccessClosed = perm.globalAccess === false;
                     if (perm.globalAccess === true && perm.expiresAt && Date.now() > perm.expiresAt) {
@@ -985,7 +951,7 @@
                     if (isAccessClosed) {
                         const hasExplicitAssignment = currentUser && perm.assignments && perm.assignments[currentUser];
                         if (!isAdmin && !hasExplicitAssignment) {
-                            return false; // Sıradan kullanıcıya gösterme
+                            return false;
                         }
                     }
                 }
@@ -996,6 +962,58 @@
                 renderAdminLinks();
             }
             renderTeacherLinks(isAdmin);
+        }
+
+        async function loadPortalLinks(isAdmin) {
+            let cachedLinksStr = null;
+            let cachedPermsStr = null;
+            try {
+                cachedLinksStr = localStorage.getItem('klbk_cached_portal_links');
+                cachedPermsStr = localStorage.getItem('klbk_cached_app_permissions');
+                if (cachedLinksStr) {
+                    const parsedLinks = JSON.parse(cachedLinksStr);
+                    const parsedPerms = cachedPermsStr ? JSON.parse(cachedPermsStr) : {};
+                    applyAndRenderPortalLinks(parsedLinks, parsedPerms, isAdmin);
+                }
+            } catch (e) {}
+
+            try {
+                const [resLinks, resPerms] = await Promise.all([
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_teacher_links.json`),
+                    fetch(`${FIREBASE_DB_URL}/app_store/klbk_app_permissions.json`)
+                ]);
+                
+                let freshLinks = [];
+                let freshPerms = {};
+
+                if (resLinks.ok) {
+                    const data = await resLinks.json();
+                    if (data && data.links) {
+                        freshLinks = Array.isArray(data.links) ? data.links : Object.values(data.links);
+                    }
+                }
+                
+                if (resPerms.ok) {
+                    freshPerms = await resPerms.json() || {};
+                }
+
+                const newLinksStr = JSON.stringify(freshLinks);
+                const newPermsStr = JSON.stringify(freshPerms);
+                try {
+                    localStorage.setItem('klbk_cached_portal_links', newLinksStr);
+                    localStorage.setItem('klbk_cached_app_permissions', newPermsStr);
+                    sessionStorage.setItem('klbk_cached_app_permissions', newPermsStr);
+                } catch (e) {}
+
+                if (newLinksStr !== cachedLinksStr || newPermsStr !== cachedPermsStr || !cachedLinksStr) {
+                    applyAndRenderPortalLinks(freshLinks, freshPerms, isAdmin);
+                }
+            } catch (err) {
+                console.error("Linkler ve yetkiler alınamadı:", err);
+                if (!cachedLinksStr) {
+                    applyAndRenderPortalLinks([], {}, isAdmin);
+                }
+            }
         }
 
         let activeTeacherLinks = [];

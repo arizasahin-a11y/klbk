@@ -607,8 +607,15 @@ ul {
 }
 
 @keyframes pulse-badge {
-    0%, 100% { outline-color: var(--warning); }
-    50% { outline-color: transparent; }
+
+    0%,
+    100% {
+        outline-color: var(--warning);
+    }
+
+    50% {
+        outline-color: transparent;
+    }
 }
 
 /* Session & Subject Attendance Info Button */
@@ -671,4 +678,4 @@ ul {
 .session-attendance-btn.has-flagged:hover .flagged-count-badge {
     background: #ffffff;
     color: #dc2626;
-}
+}

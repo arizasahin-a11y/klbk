@@ -2,7 +2,12 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { seedData } from '../lib/act_seed_data.js';
+
+// Lazy-load 2.2 MB seed bundle only when explicit seed is requested (huge cold-start speedup)
+async function loadSeedData() {
+  const mod = await import('../lib/act_seed_data.js');
+  return mod.seedData;
+}
 
 const FIREBASE_DB_URL = "https://klbk-620b0-default-rtdb.europe-west1.firebasedatabase.app";
 
@@ -96,6 +101,7 @@ async function ensureSeeded() {
     const currentStudies = await fb('studies');
     if (!currentStudies || Object.keys(currentStudies).length === 0) {
       console.log('Seeding initial data to Firebase...');
+      const seedData = await loadSeedData();
       if (seedData) {
         if (seedData.studies) await fb('studies', 'PUT', seedData.studies);
         if (seedData.assignments) await fb('assignments', 'PUT', seedData.assignments);
@@ -706,6 +712,7 @@ export default async function handler(req, res) {
 
   // Handle explicit seed command
   if (req.query.action === 'seed' || req.query.seed === 'true') {
+    const seedData = await loadSeedData();
     if (seedData) {
       if (seedData.studies) await fb('studies', 'PUT', seedData.studies);
       if (seedData.assignments) await fb('assignments', 'PUT', seedData.assignments);
@@ -842,8 +849,8 @@ export default async function handler(req, res) {
         return res.status(404).send('Not Found');
       }
 
-      // Case E: veritabani.json
-      if (isim === 'veritabani.json') {
+      // Case E: veritabani.json (or data/veritabani.json)
+      if (isim === 'veritabani.json' || isim === 'data/veritabani.json') {
         const students = await fb('students') || {};
         const grouped = {};
         for (const s of Object.values(students)) {

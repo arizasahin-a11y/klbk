@@ -38,7 +38,7 @@ $(document).ready(async function() {
 
     if (!isAdmin) {
         sessionStorage.setItem('klbk_security_msg', 'Nöbetçi öğrenci planlama ekranına sadece İdareciler girebilir.');
-        window.location.href = 'security_error.html';
+        window.location.href = '/security_error';
         return;
     }
 

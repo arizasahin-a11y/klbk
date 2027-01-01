@@ -43,45 +43,79 @@
  * Manages school settings, classes, students, and classrooms using LocalStorage
  */
 
-// --- SESSION RESTORATION (AUTO-LOGIN) & WATCHDOG ---
-const FIREBASE_SESSION_TIMEOUT_MS = 8 * 60 * 60 * 1000; // 8 saat (Öğretmen ve Admin token süresi)
+// --- PERSISTENT STAFF SESSION RESTORATION (NO AUTO-LOGOUT FOR TEACHER/ADMIN/IDARECI) ---
+const FIREBASE_SESSION_TIMEOUT_MS = 10 * 365 * 24 * 60 * 60 * 1000; // 10 yıl (Kullanıcı çıkış yapana kadar kalıcı)
 
 (function() {
-    // Öğrenci sayfalarında (obfuscated veya değil) oturum geri yükleme yapma
-    const path = window.location.pathname;
-    const isStudentPage = path.includes('ogrenci') || path.includes('j2k5l0p8') || path.includes('j2k5');
+    if (window.KlbkSession && typeof window.KlbkSession.restoreToSession === 'function') {
+        window.KlbkSession.restoreToSession();
+        return;
+    }
+
+    // Öğrenci sayfalarında (obfuscated veya değil) personel oturumu geri yükleme yapma
+    const path = (window.location.pathname || '').toLowerCase();
+    const isStudentPage = path.includes('ogrenci.html') || path.includes('j2k5l0p8') || path.includes('act_ogrenci') || path.includes('oeovvb');
     if (isStudentPage) return;
 
-    if (!sessionStorage.getItem('klbk_isLoggedIn')) {
-        const persistent = localStorage.getItem('klbk_persistent_session');
-        if (persistent) {
-            try {
-                const data = JSON.parse(persistent);
-                const lastActivity = parseInt(localStorage.getItem('klbk_last_activity') || '0', 10);
-                const loginTime = data.klbk_loginTime ? new Date(data.klbk_loginTime).getTime() : 0;
-                const refTime = lastActivity || loginTime;
-                const now = Date.now();
+    const params = new URLSearchParams(window.location.search || '');
+    if (params.get('logout') === 'true') return;
 
-                // 1 saatten uzun süre hareketsiz kalınmışsa oturumu açma (Firebase token süresi)
-                if (!refTime || (now - refTime) >= FIREBASE_SESSION_TIMEOUT_MS) {
-                    console.warn("[core_data] Persistent session expired due to inactivity (> 8 hours).");
-                    localStorage.removeItem('klbk_persistent_session');
-                    localStorage.removeItem('klbk_isLoggedIn');
-                    localStorage.removeItem('klbk_session_token');
-                    sessionStorage.clear();
-                    return;
-                }
+    const PERSISTENT_KEYS = [
+        'klbk_isLoggedIn', 'klbk_faaliyet_isLoggedIn', 'klbk_faaliyet_user',
+        'klbk_currentUser', 'klbk_username', 'klbk_name', 'klbk_schoolName',
+        'klbk_storeKey', 'klbk_role', 'klbk_branch', 'klbk_gender',
+        'klbk_loginTime', 'klbk_session_token', 'klbk_sessionToken'
+    ];
+
+    if (sessionStorage.getItem('klbk_isLoggedIn') !== 'true') {
+        const persistent = localStorage.getItem('klbk_persistent_session');
+        const lsLogged = localStorage.getItem('klbk_isLoggedIn') === 'true' || !!persistent;
+        if (lsLogged) {
+            try {
+                const data = persistent ? JSON.parse(persistent) : {};
+                const role = String(data.klbk_role || localStorage.getItem('klbk_role') || 'ogretmen').toLowerCase().trim();
+                if (role === 'student' || role === 'ogrenci') return;
 
                 for (const [key, value] of Object.entries(data)) {
-                    sessionStorage.setItem(key, value);
+                    if (value !== null && value !== undefined && value !== '') {
+                        sessionStorage.setItem(key, String(value));
+                    }
+                }
+                PERSISTENT_KEYS.forEach(k => {
+                    if (!sessionStorage.getItem(k)) {
+                        const lv = localStorage.getItem(k);
+                        if (lv !== null && lv !== undefined && lv !== '') sessionStorage.setItem(k, lv);
+                    }
+                });
+                const tok = sessionStorage.getItem('klbk_session_token') ||
+                            sessionStorage.getItem('klbk_sessionToken') ||
+                            localStorage.getItem('klbk_session_token') ||
+                            localStorage.getItem('klbk_sessionToken') || '';
+                if (tok) {
+                    sessionStorage.setItem('klbk_session_token', tok);
+                    sessionStorage.setItem('klbk_sessionToken', tok);
                 }
                 sessionStorage.setItem('klbk_isLoggedIn', 'true');
-                console.log("Session restored from persistent storage.");
+                sessionStorage.setItem('klbk_faaliyet_isLoggedIn', 'true');
             } catch (e) {
                 console.error("Persistent session restoration failed", e);
-                localStorage.removeItem('klbk_persistent_session');
             }
         }
+    } else {
+        try {
+            const role = String(sessionStorage.getItem('klbk_role') || 'ogretmen').toLowerCase().trim();
+            if (role !== 'student' && role !== 'ogrenci') {
+                const snap = {};
+                PERSISTENT_KEYS.forEach(k => {
+                    const v = sessionStorage.getItem(k);
+                    if (v !== null && v !== undefined && v !== '') {
+                        snap[k] = v;
+                        localStorage.setItem(k, v);
+                    }
+                });
+                localStorage.setItem('klbk_persistent_session', JSON.stringify(snap));
+            }
+        } catch (e) {}
     }
 })();
 
@@ -112,18 +146,24 @@ const initialState = {
 };
 
 const DataManager = {
-    FIREBASE_SESSION_TIMEOUT_MS: 8 * 60 * 60 * 1000, // 8 saat
+    FIREBASE_SESSION_TIMEOUT_MS: 10 * 365 * 24 * 60 * 60 * 1000, // 10 yıl (Kullanıcı çıkış yapana kadar kalıcı)
 
     logout: function (reason = 'manual') {
         try {
+            if (window.KlbkSession && typeof window.KlbkSession.clearAll === 'function') {
+                window.KlbkSession.clearAll();
+            }
             sessionStorage.clear();
             const keysToRemove = [
                 'klbk_isLoggedIn',
                 'klbk_faaliyet_isLoggedIn',
+                'klbk_faaliyet_user',
                 'klbk_username',
                 'klbk_currentUser',
                 'klbk_name',
                 'klbk_role',
+                'klbk_gender',
+                'klbk_loginTime',
                 'klbk_session_token',
                 'klbk_sessionToken',
                 'klbk_storeKey',
@@ -134,6 +174,7 @@ const DataManager = {
                 'klbk_token_last_refresh'
             ];
             keysToRemove.forEach(k => localStorage.removeItem(k));
+            localStorage.setItem('klbk_explicit_logout', String(Date.now()));
         } catch(e) {}
 
         const targetUrl = `/enter.html?logout=true&reason=${encodeURIComponent(reason)}`;
@@ -365,28 +406,39 @@ const DataManager = {
             const cleanData = this._deepSanitizeKeys(data);
             
             // Add session token for authentication
-            let sessionToken = sessionStorage.getItem('klbk_sessionToken');
+            let sessionToken = sessionStorage.getItem('klbk_sessionToken') ||
+                               sessionStorage.getItem('klbk_session_token') ||
+                               localStorage.getItem('klbk_session_token') ||
+                               localStorage.getItem('klbk_sessionToken');
             
-            // AUTO-RECOVERY: If token is missing (e.g. user didn't relogin or non-https environment blocked crypto.subtle)
+            const registerOrRenewToken = async (tok) => {
+                const username = sessionStorage.getItem('klbk_currentUser') || localStorage.getItem('klbk_currentUser') || sessionStorage.getItem('klbk_name') || 'staff';
+                const role = sessionStorage.getItem('klbk_role') || localStorage.getItem('klbk_role') || 'ogretmen';
+                await fetch(`${this.firebaseDatabaseUrl}/app_store/active_sessions/${tok}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        token: tok,
+                        username: username,
+                        role: role,
+                        storeKey: key,
+                        timestamp: Date.now(),
+                        expiresAt: Date.now() + FIREBASE_SESSION_TIMEOUT_MS
+                    })
+                });
+            };
+
+            // AUTO-RECOVERY: If token is missing, generate & register a persistent token
             if (!sessionToken) {
-                const username = sessionStorage.getItem('klbk_name') || 'unknown';
                 sessionToken = 'auto_' + Math.random().toString(36).substring(2) + '_' + Date.now();
                 sessionStorage.setItem('klbk_sessionToken', sessionToken);
-                
-                // Register token with Firebase so write rules pass
-                try {
-                    await fetch(`${this.firebaseDatabaseUrl}/app_store/active_sessions/${sessionToken}.json`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            token: sessionToken,
-                            username: username,
-                            storeKey: key,
-                            timestamp: Date.now(),
-                            expiresAt: Date.now() + FIREBASE_SESSION_TIMEOUT_MS
-                        })
-                    });
-                } catch(e) { console.error('Auto-recovery token registration failed', e); }
+                sessionStorage.setItem('klbk_session_token', sessionToken);
+                localStorage.setItem('klbk_sessionToken', sessionToken);
+                localStorage.setItem('klbk_session_token', sessionToken);
+                try { await registerOrRenewToken(sessionToken); } catch (e) { console.error('Auto-recovery token registration failed', e); }
+            } else {
+                sessionStorage.setItem('klbk_sessionToken', sessionToken);
+                sessionStorage.setItem('klbk_session_token', sessionToken);
             }
 
             if (sessionToken) {
@@ -402,7 +454,7 @@ const DataManager = {
 
             // URL encode the key to handle Turkish characters in the path safely
             const encodedKey = encodeURIComponent(key);
-            const res = await fetch(`${this.firebaseDatabaseUrl}/app_store/${encodedKey}.json`, {
+            let res = await fetch(`${this.firebaseDatabaseUrl}/app_store/${encodedKey}.json`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json; charset=utf-8'
@@ -411,64 +463,70 @@ const DataManager = {
             });
 
             if (!res.ok) {
-                const errText = await res.text();
+                let errText = await res.text();
                 let serverMsg = errText;
                 try {
                     const errObj = JSON.parse(errText);
                     if (errObj.error) serverMsg = errObj.error;
                 } catch(e) {}
 
-                // Firebase oturum/yetki süresi dolma kontrolü (401, 403 veya permission denied)
+                // Firebase token süresi dolmuşsa kullanıcıyı sistemden ATMA; token'ı arka planda yenileyip kaydı otomatik tekrar dene!
                 const isAuthError = res.status === 401 || res.status === 403 || 
                                     /permission_denied|unauthorized|expired/i.test(serverMsg);
-                if (isAuthError) {
-                    console.error("Firebase auth/session expired. Forcing logout.");
+                if (isAuthError && sessionToken) {
+                    console.warn("Firebase token süresi yenileniyor, kayıt tekrar deneniyor...");
+                    try {
+                        await registerOrRenewToken(sessionToken);
+                        const retryRes = await fetch(`${this.firebaseDatabaseUrl}/app_store/${encodedKey}.json`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                            body: payload
+                        });
+                        if (retryRes.ok) {
+                            res = retryRes;
+                        } else {
+                            errText = await retryRes.text();
+                            serverMsg = errText;
+                        }
+                    } catch (renewErr) {
+                        console.error("Token yenileme başarısız:", renewErr);
+                    }
+                }
+
+                if (!res.ok) {
+                    const errMsg = `Firebase Kayıt Hatası (${res.status}): ${serverMsg}`;
+                    console.error(errMsg, "Key:", key);
+                    
+                    // Extract keys with forbidden characters for debugging
+                    const findForbiddenKeys = (obj, path = '') => {
+                        let forbidden = [];
+                        for (let k in obj) {
+                            if (/[\.\$\#\[\]\/]/.test(k)) {
+                                forbidden.push(`${path}${k}`);
+                            }
+                            if (obj[k] && typeof obj[k] === 'object' && obj[k] !== null && !Array.isArray(obj[k])) {
+                                forbidden = forbidden.concat(findForbiddenKeys(obj[k], `${path}${k} -> `));
+                            }
+                        }
+                        return forbidden;
+                    };
+
+                    const issues = findForbiddenKeys(cleanData);
+                    if (issues.length > 0) {
+                        console.warn("Tespit edilen geçersiz anahtarlar:", issues);
+                    }
+
                     if (window.Swal) {
                         Swal.fire({
-                            title: 'Oturum Süresi Doldu',
-                            html: 'Firebase güvenlik doğrulaması süresi dolduğu için veriler kaydedilemedi.<br>Güvenliğiniz için giriş sayfasına yönlendiriliyorsunuz.',
-                            icon: 'warning',
-                            confirmButtonColor: '#4f46e5',
-                            confirmButtonText: 'Giriş Yap'
-                        }).then(() => {
-                            DataManager.logout('session_expired');
+                            title: 'Bulut Eşitleme Hatası',
+                            html: `Verileriniz buluta kaydedilemedi.<br><br><b>Hata:</b> ${serverMsg}<br><br>${issues.length > 0 ? `<b>Geçersiz Karakter İçeren Anahtarlar:</b><br><small>${issues.join('<br>')}</small>` : 'Lütfen internetinizi veya veri formatını kontrol edin.'}`,
+                            icon: 'error'
                         });
-                    } else {
-                        DataManager.logout('session_expired');
                     }
-                    return;
                 }
+            }
 
-                const errMsg = `Firebase Kayıt Hatası (${res.status}): ${serverMsg}`;
-                console.error(errMsg, "Key:", key);
-                
-                // Extract keys with forbidden characters for debugging
-                const findForbiddenKeys = (obj, path = '') => {
-                    let forbidden = [];
-                    for (let k in obj) {
-                        if (/[\.\$\#\[\]\/]/.test(k)) {
-                            forbidden.push(`${path}${k}`);
-                        }
-                        if (obj[k] && typeof obj[k] === 'object' && obj[k] !== null && !Array.isArray(obj[k])) {
-                            forbidden = forbidden.concat(findForbiddenKeys(obj[k], `${path}${k} -> `));
-                        }
-                    }
-                    return forbidden;
-                };
-
-                const issues = findForbiddenKeys(cleanData);
-                if (issues.length > 0) {
-                    console.warn("Tespit edilen geçersiz anahtarlar:", issues);
-                }
-
-                if (window.Swal) {
-                    Swal.fire({
-                        title: 'Bulut Eşitleme Hatası',
-                        html: `Verileriniz buluta kaydedilemedi.<br><br><b>Hata:</b> ${serverMsg}<br><br>${issues.length > 0 ? `<b>Geçersiz Karakter İçeren Anahtarlar:</b><br><small>${issues.join('<br>')}</small>` : 'Lütfen internetinizi veya veri formatını kontrol edin.'}`,
-                        icon: 'error'
-                    });
-                }
-            } else {
+            if (res.ok) {
                 console.log("Data successfully synced to cloud for:", key);
                 try {
                     localStorage.setItem('klbk_last_activity', Date.now().toString());
@@ -3537,64 +3595,15 @@ window.renderQuickHolidayButton = function(containerId, retries = 0) {
     const isStudentPage = path.includes('ogrenci') || path.includes('j2k5l0p8') || path.includes('j2k5');
     if (isStudentPage) return; // Öğrenci portalının kendi 3 saatlik süresi vardır
 
-    const FIREBASE_TIMEOUT = 8 * 60 * 60 * 1000; // 8 saat (Öğretmen ve Admin token süresi)
-
-    // Kullanıcı etkileşimlerini dinleyip son işlem zamanını güncelle
-    let lastRecordedActivity = 0;
-    const recordUserActivity = () => {
-        const now = Date.now();
-        // 10 saniyede bir defadan fazla disk yazma işlemi yapma (performans koruması)
-        if (now - lastRecordedActivity >= 10000) {
-            lastRecordedActivity = now;
-            try {
-                localStorage.setItem('klbk_last_activity', now.toString());
-            } catch(e) {}
-        }
-    };
-
-    ['mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
-        window.addEventListener(evt, recordUserActivity, { passive: true });
-    });
-
-    // Oturum hareketsizlik kontrolü
-    const checkInactivity = () => {
-        const isLoggedIn = sessionStorage.getItem('klbk_isLoggedIn') === 'true' || 
-                           localStorage.getItem('klbk_isLoggedIn') === 'true';
-        if (!isLoggedIn) return;
-
-        const now = Date.now();
-        let lastActivity = parseInt(localStorage.getItem('klbk_last_activity') || '0', 10);
-        if (!lastActivity) {
-            lastActivity = now;
-            localStorage.setItem('klbk_last_activity', now.toString());
-        }
-
-        if ((now - lastActivity) >= FIREBASE_TIMEOUT) {
-            console.warn(`[SessionWatchdog] Hareketsizlik süresi (${FIREBASE_TIMEOUT / 60000} dk) doldu. Güvenli çıkış yapılıyor...`);
-            if (window.DataManager && typeof window.DataManager.logout === 'function') {
-                window.DataManager.logout('timeout');
-            } else {
-                sessionStorage.clear();
-                localStorage.removeItem('klbk_isLoggedIn');
-                localStorage.removeItem('klbk_persistent_session');
-                window.location.href = '/enter.html?logout=true&reason=timeout';
-            }
-        }
-    };
-
-    // 15 saniyede bir kontrol et
-    setInterval(checkInactivity, 15000);
-
-    // Sekmeye dönüldüğünde veya ekran açıldığında anında kontrol et
-    window.addEventListener('visibilitychange', () => {
-        if (!document.hidden) checkInactivity();
-    });
-    window.addEventListener('focus', checkInactivity);
-
-    // Başka bir sekmede çıkış yapılırsa bu sekmede de anında çıkış yap
+    // Öğretmen, admin ve idareci kullanıcıları kendi istekleriyle Çıkış yapmadıkları sürece otomatik oturum kapatılmaz.
+    // Yalnızca başka bir sekmede açıkça Çıkış butonuna basıldığında diğer sekmeleri de senkronize et:
     window.addEventListener('storage', (e) => {
-        if (e.key === 'klbk_isLoggedIn' && !e.newValue) {
-            window.location.href = '/enter.html?logout=true&reason=timeout';
+        if (e.key === 'klbk_explicit_logout' && e.newValue) {
+            const path = (window.location.pathname || '').toLowerCase();
+            const isStudentPage = path.includes('ogrenci.html') || path.includes('j2k5l0p8') || path.includes('act_ogrenci') || path.includes('oeovvb');
+            if (!isStudentPage && !path.endsWith('enter.html')) {
+                window.location.href = '/enter.html?logout=true';
+            }
         }
     });
 })();

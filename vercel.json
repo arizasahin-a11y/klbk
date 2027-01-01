@@ -10,6 +10,33 @@
       ]
     },
     {
+      "source": "/css/vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/img/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
       "source": "/models/(.*)",
       "headers": [
         {
@@ -131,8 +158,12 @@
       "dest": "/act_admin.html"
     },
     {
-      "src": "/degerlendirme",
-      "dest": "/degerlendirme.html"
+      "src": "/admin(\\.html)?$",
+      "dest": "/act_admin.html"
+    },
+    {
+      "src": "/degerlendirme(\\.html)?$",
+      "dest": "/act_degerlendirme.html"
     },
     {
       "src": "/calismaGetir",
@@ -227,8 +258,8 @@
       "dest": "/api/act_api.js?action=restart"
     },
     {
-      "src": "/veritabani.json",
-      "dest": "/veritabani.json"
+      "src": "^/(data/)?veritabani\\.json$",
+      "dest": "/data/veritabani.json"
     },
     {
       "handle": "filesystem"

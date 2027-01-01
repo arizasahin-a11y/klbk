@@ -1373,7 +1373,7 @@
         }
 
         async function veritabaniniYukle() {
-            const res = await fetch("veritabani.json");
+            const res = await fetch("data/veritabani.json");
             const data = await res.json();
             // Data is grouped by class: { "10A": [...], "10B": [...] }
             // Flatten to get all students

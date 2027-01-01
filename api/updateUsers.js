@@ -33,9 +33,15 @@ export default async function handler(req, res) {
         if (!sessionData) {
             return res.status(401).json({ error: 'Invalid or expired session' });
         }
-        
+
+        // Auto-renew expired staff session tokens instead of logging out staff users
         if (sessionData.expiresAt && sessionData.expiresAt < Date.now()) {
-            return res.status(401).json({ error: 'Session expired' });
+            const newExp = Date.now() + (10 * 365 * 24 * 60 * 60 * 1000);
+            fetch(`${firebaseDatabaseUrl}/app_store/active_sessions/${sessionToken}/expiresAt.json?auth=${firebaseSecret}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newExp)
+            }).catch(() => {});
         }
 
         // We could verify if the user has master/admin role here before allowing a full PUT

@@ -167,14 +167,17 @@ export default async function handler(req, res) {
              return res.status(401).json({ error: 'Hatalı kullanıcı adı veya şifre.' });
         }
         
-        // Generate a secure session token
+        // Generate a secure session token (persistent for teacher/admin/idareci until explicit logout)
         const sessionToken = crypto.randomUUID();
-        const expiresAt = Date.now() + (8 * 60 * 60 * 1000); // 8 saat (Öğretmen ve Admin token süresi)
+        const TEN_YEARS_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+        const expiresAt = Date.now() + TEN_YEARS_MS;
         
         const sessionData = {
+            token: sessionToken,
             username: actualUsername,
             role: matchedUser.role || 'user',
             storeKey: matchedUser.storeKey || `klbk_data_${actualUsername}`,
+            timestamp: Date.now(),
             expiresAt: expiresAt,
             createdAt: Date.now()
         };
